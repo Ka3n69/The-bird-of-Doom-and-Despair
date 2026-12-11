@@ -1,0 +1,157 @@
+class_name TitleMenu
+extends Control
+## Bird select on the title screen: flip through birds, unlock them with
+## feathers, buy each bird's own upgrades, then FLY.
+
+var main: Node
+var index := 0
+var preview: Bird
+var _name: Label
+var _tagline: Label
+var _stats: Label
+var _feathers: Label
+var _fly: Button
+var _unlock: Button
+var _rows: Array = []  # [label, pips label, button, track]
+var t := 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	index = max(0, Meta.bird_index(Meta.selected))
+
+	preview = Bird.new()
+	preview.main = main
+	preview.preview = true
+	preview.set_physics_process(false)
+	preview.position = Vector2(Arena.W / 2.0, 450)
+	preview.scale = Vector2(3.2, 3.2)
+	add_child(preview)
+
+	_feathers = _label(Vector2(0, 30), Vector2(Arena.W - 30, 50), 30, Color("f9e2af"), HORIZONTAL_ALIGNMENT_RIGHT)
+	_name = _label(Vector2(0, 560), Vector2(Arena.W, 70), 58, Color.WHITE)
+	_tagline = _label(Vector2(70, 630), Vector2(Arena.W - 140, 80), 26, Color(1, 1, 1, 0.75))
+	_tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stats = _label(Vector2(0, 710), Vector2(Arena.W, 40), 26, Color("f38ba8"))
+
+	var left := _button("<", Vector2(30, 390), Vector2(110, 120), Color("6c7086"), 60)
+	left.pressed.connect(func(): _flip(-1))
+	var right := _button(">", Vector2(Arena.W - 140, 390), Vector2(110, 120), Color("6c7086"), 60)
+	right.pressed.connect(func(): _flip(1))
+
+	for i in Meta.TRACKS.size():
+		var tr: Dictionary = Meta.TRACKS[i]
+		var y := 775.0 + i * 98.0
+		var l := _label(Vector2(60, y), Vector2(330, 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		var info := _label(Vector2(60, y + 38), Vector2(380, 30), 19, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+		info.text = tr["info"]
+		var b := _button("", Vector2(Arena.W - 250, y), Vector2(190, 76), Color("f9e2af"), 26)
+		b.pressed.connect(func(): _buy(tr["id"]))
+		_rows.append([l, info, b, tr])
+
+	_unlock = _button("", Vector2(110, 800), Vector2(Arena.W - 220, 130), Color("f9e2af"), 36)
+	_unlock.pressed.connect(_do_unlock)
+	_fly = _button("FLY", Vector2(160, 1095), Vector2(Arena.W - 320, 130), Color("a6e3a1"), 56)
+	_fly.pressed.connect(func(): main._start_run())
+	_refresh()
+
+
+func _label(pos: Vector2, size: Vector2, font_size: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = size
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	add_child(l)
+	return l
+
+
+func _button(text: String, pos: Vector2, size: Vector2, border: Color, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = pos
+	b.size = size
+	b.add_theme_font_size_override("font_size", font_size)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("1e1e2e")
+	st.border_color = border
+	st.set_border_width_all(4)
+	st.set_corner_radius_all(20)
+	var pressed := st.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(border, 0.35)
+	var off := st.duplicate() as StyleBoxFlat
+	off.border_color = Color(border, 0.25)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("hover", st)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	add_child(b)
+	return b
+
+
+func _flip(dir: int) -> void:
+	index = wrapi(index + dir, 0, Meta.BIRDS.size())
+	var b: Dictionary = Meta.BIRDS[index]
+	if Meta.is_unlocked(b["id"]):
+		Meta.selected = b["id"]
+		Meta.save_game()
+	Sfx.play("pickup", -6.0, 0.0, 1.2 + 0.1 * index)
+	_refresh()
+
+
+func _buy(track_id: String) -> void:
+	var b: Dictionary = Meta.BIRDS[index]
+	if Meta.buy_track(b["id"], track_id):
+		Sfx.play("powerup", -2.0)
+		Juice.flash(Color("f9e2af"), 0.12)
+	else:
+		Sfx.play("block", -8.0)
+	_refresh()
+
+
+func _do_unlock() -> void:
+	var b: Dictionary = Meta.BIRDS[index]
+	if Meta.unlock(b["id"]):
+		Sfx.play("rankup", 0.0, 0.0, 1.2)
+		Juice.flash(b["body"], 0.3)
+	else:
+		Sfx.play("block", -8.0)
+	_refresh()
+
+
+func _refresh() -> void:
+	var b: Dictionary = Meta.BIRDS[index]
+	var owned := Meta.is_unlocked(b["id"])
+	preview.apply_look(b)
+	preview.modulate = Color.WHITE if owned else Color(0.25, 0.25, 0.3)
+	_feathers.text = "%d FEATHERS" % Meta.feathers
+	_name.text = b["name"]
+	_name.add_theme_color_override("font_color", b["body"])
+	_tagline.text = b["tagline"]
+	_stats.text = "%d HEARTS   ·   BIRD %d OF %d" % [int(b["hearts"]), index + 1, Meta.BIRDS.size()]
+	for row in _rows:
+		var tr: Dictionary = row[3]
+		var lv := Meta.track_level(b["id"], tr["id"])
+		var cost := Meta.track_cost(b["id"], tr["id"])
+		(row[0] as Label).text = "%s  %d/%d" % [tr["name"], lv, Meta.TRACK_COSTS.size()]
+		var btn: Button = row[2]
+		btn.text = "MAX" if cost < 0 else "BUY %d" % cost
+		btn.disabled = cost < 0 or cost > Meta.feathers
+		for n in row.slice(0, 3):
+			n.visible = owned
+	_unlock.visible = not owned
+	_unlock.text = "UNLOCK  ·  %d FEATHERS" % b["cost"]
+	_unlock.disabled = Meta.feathers < int(b["cost"])
+	_fly.disabled = not owned
+	_fly.text = "FLY" if owned else "LOCKED"
+
+
+func _process(delta: float) -> void:
+	t += delta
+	visible = main.mode == "title"
+	preview.position.y = 450 + sin(t * 2.5) * 14.0

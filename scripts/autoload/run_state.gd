@@ -14,6 +14,9 @@ const BASE_STATS := {
 	"hammer_reach": 1.0,
 	"hammer_damage": 3.0,
 	"volatile": 0.0,
+	"rockets": 0.0,
+	"well": 0.0,
+	"beam": 0.0,
 }
 
 var stats: Dictionary = {}
@@ -53,7 +56,7 @@ func reset() -> void:
 
 
 func _xp_for(lv: int) -> int:
-	return 3 + lv * 2
+	return 3 + lv * 2 + int(lv * lv * 0.15)
 
 
 func stat(key: String) -> float:
@@ -92,12 +95,35 @@ func upgrade_level(id: String) -> int:
 	return upgrades.get(id, 0)
 
 
-func apply_upgrade(u: UpgradeData) -> void:
+## mult comes from rarity: rare and legendary picks give more of the same stat.
+func apply_upgrade(u: UpgradeData, mult := 1.0) -> void:
 	upgrades[u.id] = upgrade_level(u.id) + 1
 	match u.mode:
 		"add":
-			stats[u.stat] = stat(u.stat) + u.amount
+			stats[u.stat] = stat(u.stat) + u.amount * mult
 		"mul":
-			stats[u.stat] = stat(u.stat) * u.amount
+			stats[u.stat] = stat(u.stat) * pow(u.amount, mult)
 		"heal":
-			heal(u.amount)
+			heal(u.amount * mult)
+	for k in u.extra:
+		stats[k] = stat(k) + float(u.extra[k])
+	stats["fire_interval"] = max(stat("fire_interval"), 0.05)
+
+
+## Applies the chosen bird: hearts, stat tweaks, its own upgrade levels and starting weapon.
+func apply_bird(b: Dictionary) -> void:
+	max_hearts = float(b["hearts"])
+	hearts = max_hearts
+	var mods: Dictionary = b["mods"]
+	for k in mods:
+		stats[k] = stat(k) * float(mods[k])
+	for t in Meta.TRACKS:
+		var lv := Meta.track_level(b["id"], t["id"])
+		var tstats: Dictionary = t["stats"]
+		for k in tstats:
+			stats[k] = stat(k) * pow(float(tstats[k]), lv)
+	for id in b["start"]:
+		var u := Catalog.upgrade(id)
+		if u:
+			apply_upgrade(u)
+	Events.hearts_changed.emit()

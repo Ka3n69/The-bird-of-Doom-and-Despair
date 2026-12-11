@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "death_ray"
+title = "Death Ray"
+description = "Beamer + Heavy Rounds evolve: a fat beam that lasts and deletes bullets."
+max_level = 1
+stat = "evo_ray"
+mode = "add"
+amount = 1.0
+only_when_hurt = false
+requires = PackedStringArray("beamer", "heavy_rounds")
+extra = {}

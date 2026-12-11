@@ -9,6 +9,8 @@ var enemies_node: Node2D
 var pool: BulletPool
 var bird: Bird
 var director: WaveDirector
+var weapons: Weapons
+var title_menu: TitleMenu
 var fx: Fx
 var hud: Hud
 var orbs_node: Node2D
@@ -52,6 +54,12 @@ func _enter_tree() -> void:
 
 
 func _setup_input() -> void:
+	if not InputMap.has_action("start"):
+		InputMap.add_action("start")
+		for k in [KEY_SPACE, KEY_ENTER, KEY_W, KEY_UP]:
+			var se := InputEventKey.new()
+			se.physical_keycode = k
+			InputMap.action_add_event("start", se)
 	if not InputMap.has_action("pause"):
 		InputMap.add_action("pause")
 		for k in [KEY_ESCAPE, KEY_P]:
@@ -87,9 +95,13 @@ func _ready() -> void:
 	world.add_child(enemies_node)
 	orbs_node = Node2D.new()
 	world.add_child(orbs_node)
+	weapons = Weapons.new()
+	weapons.main = self
+	world.add_child(weapons)
 	bird = Bird.new()
 	bird.main = self
 	bird.position = Vector2(Arena.BIRD_X, Arena.H * 0.5)
+	bird.visible = false
 	world.add_child(bird)
 	pool = BulletPool.new()
 	world.add_child(pool)
@@ -109,6 +121,9 @@ func _ready() -> void:
 	stats_panel = StatsPanel.new()
 	stats_panel.resumed.connect(toggle_pause)
 	ui.add_child(stats_panel)
+	title_menu = TitleMenu.new()
+	title_menu.main = self
+	ui.add_child(title_menu)
 
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.level_up_ready.connect(_on_level_up_ready)
@@ -118,15 +133,22 @@ func _ready() -> void:
 	Events.run_over.connect(_on_run_over)
 	Style.rank_changed.connect(_on_rank_changed)
 	Events.beat.connect(_on_beat)
-	if _autoplay:
-		_start_run()
+	var args := OS.get_cmdline_user_args()
+	var bi := args.find("--bird")
+	if bi >= 0 and bi + 1 < args.size():
+		# dev: test a bird without unlocking it in the save
+		Meta.selected = args[bi + 1]
+		Meta.unlocked[args[bi + 1]] = true
+	if _autoplay or Meta.quick_start:
+		Meta.quick_start = false
+		_start_run.call_deferred()
 
 
 func _process(delta: float) -> void:
 	match mode:
 		"title":
 			scroll += delta * Arena.SCROLL_SPEED * 0.5
-			if Input.is_action_just_pressed("thrust"):
+			if Input.is_action_just_pressed("start") and Meta.is_unlocked(Meta.selected):
 				_start_run()
 		"play":
 			if Input.is_action_just_pressed("pause"):
@@ -134,6 +156,8 @@ func _process(delta: float) -> void:
 			if not get_tree().paused:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				if _autoplay and int(RunState.time / 10.0) != int((RunState.time - delta) / 10.0):
+					print("t=%d stage=%d-%d lv=%d hearts=%.1f kills=%d enemies=%d rank=%s" % [RunState.time, RunState.stage, RunState.wave, RunState.level, RunState.hearts, RunState.kills, enemy_count(), Style.RANKS[Style.rank()]["letter"]])
 				combo_t += delta
 				if combo_t > COMBO_WINDOW and combo > 0:
 					combo = 0
@@ -160,8 +184,8 @@ func _process(delta: float) -> void:
 			if _autoplay and over_t == 0.0:
 				print("RUN OVER stage=%d wave=%d kills=%d level=%d time=%.1f score=%d best_rank=%s upgrades=%s" % [RunState.stage, RunState.wave, RunState.kills, RunState.level, RunState.time, Style.score, Style.RANKS[Style.best_rank]["letter"], RunState.upgrades])
 			over_t += delta / max(Engine.time_scale, 0.01)
-			if over_t > 1.2 and Input.is_action_just_pressed("thrust"):
-				get_tree().reload_current_scene()
+			if over_t > 1.2 and Input.is_action_just_pressed("start"):
+				restart(true)
 	pulse = max(0.0, pulse - delta * 3.5)
 	queue_redraw()
 
@@ -190,8 +214,28 @@ func _physics_process(delta: float) -> void:
 		_collisions()
 
 
+## Back to a fresh scene: straight into a new run, or to the bird select screen.
+func restart(fly_again: bool) -> void:
+	Meta.quick_start = fly_again
+	get_tree().reload_current_scene()
+
+
 func _start_run() -> void:
+	if mode == "play":
+		return
 	mode = "play"
+	RunState.reset()
+	RunState.apply_bird(Meta.bird())
+	bird.apply_look(Meta.bird())
+	# dev: "--give a,b,c" starts the run with those upgrades (repeat an id to stack it)
+	var gi := OS.get_cmdline_user_args().find("--give")
+	if gi >= 0 and gi + 1 < OS.get_cmdline_user_args().size():
+		for id in OS.get_cmdline_user_args()[gi + 1].split(","):
+			var u := Catalog.upgrade(id)
+			if u:
+				RunState.apply_upgrade(u)
+	bird.visible = true
+	title_menu.visible = false
 	RunState.running = true
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	Sfx.play("start")
@@ -284,6 +328,15 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 			_redirect(b, 1400.0, b.damage * 3.0, b.pierce + 3, "launch", Color("fab387"), b.radius * 1.3)
 			launched += 1
 	Juice.ring(pos, reach, Color.WHITE)
+	if RunState.stat("evo_hammer") > 0.0:
+		# Doom Hammer: shockwave plus a ring of shrapnel on every swing
+		explode_from.call_deferred(pos, reach * 1.7, RunState.stat("hammer_damage") * 0.6, Color("cba6f7"), "hammer")
+		for i in 12:
+			var d := Vector2.from_angle(i * TAU / 12.0)
+			var b := pool.fire(pos + d * 30.0, d * 900.0, false, 10.0, RunState.stat("hammer_damage") * 0.5, Color("cba6f7"), 2)
+			if b:
+				b.source = "launch"
+				b.launched = true
 	if parried > 0:
 		Juice.impact_frame(0.07)
 		Juice.hitstop(0.14)
@@ -449,6 +502,12 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 			Style.add(30.0, "+ CHAIN BLAST")
 		"ram":
 			Style.add(35.0, "+ RAM KILL")
+		"rocket":
+			Style.add(22.0, "+ ROCKET KILL")
+		"beam":
+			Style.add(18.0, "+ LASERED")
+		"well":
+			Style.add(26.0, "+ CRUSHED")
 		_:
 			Style.add(12.0, "+ KILL")
 	_recent_kills.append(_clock)
@@ -506,13 +565,17 @@ func _spawn_gem(pos: Vector2, value: int) -> void:
 
 ## Volatile death blast: damages enemies nearby, which can chain into more blasts.
 func _explode(pos: Vector2, radius: float, damage: float, color: Color) -> void:
+	explode_from(pos, radius, damage, color, "blast")
+
+
+func explode_from(pos: Vector2, radius: float, damage: float, color: Color, source: String) -> void:
 	Juice.ring(pos, radius, color)
 	Juice.burst(pos, color, 14, 400.0)
 	Juice.add_shake(6.0)
 	Sfx.play("smash", -10.0, 0.2, 1.4)
 	for other in enemies_node.get_children():
 		if not other.dead and other.position.distance_to(pos) < radius + other.radius:
-			other.hit(damage, (other.position - pos).normalized(), "blast")
+			other.hit(damage, (other.position - pos).normalized(), source)
 
 
 func _on_wave_cleared(_stage: int, _wave: int) -> void:
@@ -554,11 +617,20 @@ func _offer_powerups() -> void:
 		return
 	if choices.size() == 1:
 		choices.append(choices[0])
-	Sfx.play("levelup", -2.0, 0.0)
-	hud.show_banner("LEVEL UP!  PICK A SIDE")
 	var g := ChoiceGate.new()
 	g.top_upgrade = choices[0]
 	g.bottom_upgrade = choices[1]
+	g.top_rarity = ChoiceGate.EVOLUTION if choices[0].is_evolution() else _roll_rarity()
+	g.bottom_rarity = ChoiceGate.EVOLUTION if choices[1].is_evolution() else _roll_rarity()
+	var best := maxi(g.top_rarity, g.bottom_rarity)
+	Sfx.play("levelup", -2.0, 0.0, 1.0 + 0.12 * best)
+	if best == ChoiceGate.EVOLUTION:
+		hud.show_banner("EVOLUTION READY!")
+		Juice.flash(ChoiceGate.RARITY_COLORS[best], 0.15)
+	elif best == ChoiceGate.LEGENDARY:
+		hud.show_banner("LEGENDARY PICK!")
+	else:
+		hud.show_banner("LEVEL UP!  PICK A SIDE")
 	g.position = Vector2(Arena.W + ChoiceGate.WIDTH, 0)
 	orbs_node.add_child(g)
 
@@ -567,25 +639,69 @@ func gate_active() -> bool:
 	return orbs_node.get_child_count() > 0
 
 
+func _roll_rarity() -> int:
+	var r := randf()
+	var legendary := 0.03 + 0.005 * RunState.level
+	var rare := 0.2 + 0.01 * RunState.level
+	if r < legendary:
+		return ChoiceGate.LEGENDARY
+	if r < legendary + rare:
+		return ChoiceGate.RARE
+	return ChoiceGate.COMMON
+
+
+## Two picks. A ready evolution always takes one side. New weapons are capped
+## at 3 per run so builds stay focused.
 func _roll_upgrades(count: int) -> Array:
 	var options: Array = []
+	var evolutions: Array = []
+	var weapons_owned := 0
+	for u in Catalog.UPGRADES:
+		if u.is_weapon() and RunState.upgrade_level(u.id) > 0:
+			weapons_owned += 1
 	for u in Catalog.UPGRADES:
 		if RunState.upgrade_level(u.id) >= u.max_level:
 			continue
 		if u.only_when_hurt and RunState.hearts >= RunState.max_hearts:
 			continue
+		if u.is_evolution():
+			var ready := true
+			for req in u.requires:
+				var need := Catalog.upgrade(req)
+				if need == null or RunState.upgrade_level(req) < need.max_level:
+					ready = false
+			if ready:
+				evolutions.append(u)
+			continue
+		if u.is_weapon() and RunState.upgrade_level(u.id) == 0 and weapons_owned >= 3:
+			continue
 		options.append(u)
 	options.shuffle()
-	return options.slice(0, count)
+	evolutions.shuffle()
+	var out: Array = evolutions.slice(0, 1)
+	for u in options:
+		if out.size() >= count:
+			break
+		out.append(u)
+	out.shuffle()
+	return out
 
 
 func _take_powerup(g: ChoiceGate) -> void:
 	g.resolved = true
 	var u := g.pick_for(bird.position.y)
-	var c := ChoiceGate.color_for(u)
-	RunState.apply_upgrade(u)
+	var rarity := g.rarity_for(bird.position.y)
+	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
+	RunState.apply_upgrade(u, ChoiceGate.RARITY_MULT[rarity])
 	RunState.pending_levels -= 1
 	Sfx.play("powerup", 0.0, 0.0)
+	if rarity >= ChoiceGate.LEGENDARY:
+		Sfx.play("rankup", -2.0, 0.0, 1.3)
+		Juice.impact_frame(0.06)
+		Juice.hitstop(0.08)
+		Juice.add_shake(16.0)
+		Juice.popup(ChoiceGate.RARITY_NAMES[rarity] + "!", bird.position + Vector2(90, -110), c, 34)
+		Style.add(60.0, "+ " + ChoiceGate.RARITY_NAMES[rarity])
 	Juice.burst(bird.position, c, 34, 560.0)
 	Juice.ring(bird.position, 140.0, c)
 	Juice.flash(c, 0.18)
@@ -626,6 +742,8 @@ func _on_run_over() -> void:
 	Sfx.play("death", 0.0, 0.0)
 	Sfx.stop_music()
 	bird.visible = false
+	weapons.clear()
+	Meta.finish_run()
 	Platform.gameplay_stop()
 	# slow-motion death
 	Engine.time_scale = 0.25

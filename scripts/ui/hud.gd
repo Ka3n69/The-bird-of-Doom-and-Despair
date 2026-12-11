@@ -7,6 +7,8 @@ var banner := ""
 var banner_t := 0.0
 var t := 0.0
 var _pause_button: Button
+var _again: Button
+var _birds: Button
 
 
 func _ready() -> void:
@@ -29,6 +31,29 @@ func _ready() -> void:
 	pause.pressed.connect(func(): main.toggle_pause())
 	add_child(pause)
 	_pause_button = pause
+	_again = _over_button("FLY AGAIN", Vector2(140, 980), Color("a6e3a1"))
+	_again.pressed.connect(func(): main.restart(true))
+	_birds = _over_button("CHANGE BIRD", Vector2(140, 1110), Color("f9e2af"))
+	_birds.pressed.connect(func(): main.restart(false))
+
+
+func _over_button(text: String, pos: Vector2, border: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = pos
+	b.size = Vector2(Arena.W - 280, 105)
+	b.add_theme_font_size_override("font_size", 40)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("1e1e2e")
+	st.border_color = border
+	st.set_border_width_all(4)
+	st.set_corner_radius_all(20)
+	for k in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(k, st)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.visible = false
+	add_child(b)
+	return b
 
 
 func show_banner(text: String) -> void:
@@ -45,6 +70,8 @@ func _process(delta: float) -> void:
 	banner_t -= delta
 	if _pause_button:
 		_pause_button.visible = main.mode == "play"
+	_again.visible = main.mode == "over" and main.over_t > 1.0
+	_birds.visible = _again.visible
 	queue_redraw()
 
 
@@ -74,10 +101,9 @@ func _heart_points(center: Vector2, scale: float, left_half_only: bool) -> Packe
 func _draw() -> void:
 	var c := Arena.W / 2.0
 	if main.mode == "title":
-		_text("THE BIRD OF", Vector2(c, 380), 64, Color("89dceb"), true)
-		_text("DOOM AND DESPAIR", Vector2(c, 460), 64, Color("f38ba8"), true)
-		var pulse := 0.6 + 0.4 * sin(t * 4.0)
-		_text("HOLD TO FLY", Vector2(c, 900), 44, Color(1, 1, 1, pulse), true)
+		_text("THE BIRD OF", Vector2(c, 170), 52, Color("89dceb"), true)
+		_text("DOOM AND DESPAIR", Vector2(c, 235), 56, Color("f38ba8"), true)
+		_text("PICK YOUR BIRD", Vector2(c, 300), 26, Color(1, 1, 1, 0.5), true)
 		return
 
 	# Hearts
@@ -98,7 +124,7 @@ func _draw() -> void:
 	var bar := Rect2(24, 124, Arena.W - 48, 14)
 	draw_rect(bar, Color(1, 1, 1, 0.1))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * RunState.xp / float(RunState.xp_need), bar.size.y)), Color("a6e3a1"))
-	_text("LV %d" % RunState.level, Vector2(230, 70), 26, Color("a6e3a1"))
+	_text("LV %d" % RunState.level, Vector2(30 + RunState.max_hearts * 72.0, 70), 26, Color("a6e3a1"))
 
 	_draw_style_meter()
 	if main.overdrive_t > 0.0 and main.mode == "play":
@@ -127,8 +153,9 @@ func _draw() -> void:
 		var best: Dictionary = Style.RANKS[Style.best_rank]
 		_text("SCORE %d" % Style.score, Vector2(c, 730), 48, Color("f9e2af"), true)
 		_text("Best style: %s  %s" % [best["letter"], best["name"]], Vector2(c, 790), 32, best["color"], true)
-		if main.over_t > 1.0:
-			_text("TAP TO TRY AGAIN", Vector2(c, 860), 40, Color(1, 1, 1, 0.6 + 0.4 * sin(t * 4.0)), true)
+		var pop := clampf(main.over_t * 2.0, 0.0, 1.0)
+		_text("+%d FEATHERS" % Meta.last_earned, Vector2(c, 870), int(30 + 16 * pop), Color("f9e2af"), true)
+		_text("%d total" % Meta.feathers, Vector2(c, 910), 24, Color(1, 1, 1, 0.55), true)
 
 
 ## Ultrakill-style meter: big rank letter, its name, a draining bar, and a feed of bonuses.

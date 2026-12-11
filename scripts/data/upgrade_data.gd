@@ -1,6 +1,8 @@
 class_name UpgradeData
 extends Resource
-## One level-up card. Changes a stat in RunState.stats.
+## One level-up pick. Changes a stat in RunState.stats.
+## Weapons are stats too (rockets, well, beam): 0 means you don't have it yet.
+## Evolutions list the upgrades that must be maxed first in `requires`.
 
 @export var id := ""
 @export var title := ""
@@ -11,3 +13,15 @@ extends Resource
 @export var amount := 1.0
 ## Only offered while the bird is missing hearts.
 @export var only_when_hurt := false
+## Evolution: offered once every upgrade listed here is at max level.
+@export var requires: PackedStringArray = PackedStringArray()
+## Extra stats added on top (used by evolutions).
+@export var extra: Dictionary = {}
+
+
+func is_evolution() -> bool:
+	return not requires.is_empty()
+
+
+func is_weapon() -> bool:
+	return stat in ["rockets", "well", "beam"]

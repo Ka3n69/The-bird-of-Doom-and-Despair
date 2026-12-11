@@ -25,4 +25,19 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/big_hammer.tres"),
 	preload("res://data/upgrades/heavy_hammer.tres"),
 	preload("res://data/upgrades/volatile.tres"),
+	preload("res://data/upgrades/rocket_pod.tres"),
+	preload("res://data/upgrades/gravity_well.tres"),
+	preload("res://data/upgrades/beamer.tres"),
+	preload("res://data/upgrades/bullet_storm.tres"),
+	preload("res://data/upgrades/doom_hammer.tres"),
+	preload("res://data/upgrades/napalm_pods.tres"),
+	preload("res://data/upgrades/black_hole.tres"),
+	preload("res://data/upgrades/death_ray.tres"),
 ]
+
+
+static func upgrade(id: String) -> UpgradeData:
+	for u in UPGRADES:
+		if u.id == id:
+			return u
+	return null

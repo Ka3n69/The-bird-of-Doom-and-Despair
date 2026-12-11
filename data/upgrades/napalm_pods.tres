@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "napalm_pods"
+title = "Napalm Pods"
+description = "Rocket Pod + Volatile evolve: huge double explosions."
+max_level = 1
+stat = "evo_napalm"
+mode = "add"
+amount = 1.0
+only_when_hurt = false
+requires = PackedStringArray("rocket_pod", "volatile")
+extra = {}

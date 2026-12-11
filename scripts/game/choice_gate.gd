@@ -6,8 +6,19 @@ extends Node2D
 
 const WIDTH := 150.0
 
+## Rarity of each side. Rare and legendary give a bigger dose of the same upgrade.
+const COMMON := 0
+const RARE := 1
+const LEGENDARY := 2
+const EVOLUTION := 3
+const RARITY_NAMES := ["COMMON", "RARE", "LEGENDARY", "EVOLUTION"]
+const RARITY_COLORS := [Color.WHITE, Color("89b4fa"), Color("f9e2af"), Color("f38ba8")]
+const RARITY_MULT := [1.0, 1.5, 2.0, 1.0]
+
 var top_upgrade: UpgradeData
 var bottom_upgrade: UpgradeData
+var top_rarity := COMMON
+var bottom_rarity := COMMON
 var t := 0.0
 var resolved := false
 
@@ -15,6 +26,15 @@ var resolved := false
 static func color_for(u: UpgradeData) -> Color:
 	if u.mode == "heal":
 		return Color("f38ba8")
+	if u.is_evolution():
+		return RARITY_COLORS[EVOLUTION]
+	match u.stat:
+		"rockets":
+			return Weapons.ROCKET_COLOR
+		"well":
+			return Weapons.WELL_COLOR
+		"beam":
+			return Weapons.BEAM_COLOR
 	if u.stat.begins_with("hammer"):
 		return Color("cdd6f4")
 	if u.stat == "magnet":
@@ -28,6 +48,10 @@ func mid_y() -> float:
 
 func pick_for(y: float) -> UpgradeData:
 	return top_upgrade if y < mid_y() else bottom_upgrade
+
+
+func rarity_for(y: float) -> int:
+	return top_rarity if y < mid_y() else bottom_rarity
 
 
 func _physics_process(delta: float) -> void:
@@ -49,8 +73,8 @@ func _draw() -> void:
 	var c_bottom := color_for(bottom_upgrade)
 	draw_rect(Rect2(left, top, -left - WIDTH / 2.0, mid - top), Color(c_top, 0.06))
 	draw_rect(Rect2(left, mid, -left - WIDTH / 2.0, bottom - mid), Color(c_bottom, 0.06))
-	_zone(top_upgrade, top, mid)
-	_zone(bottom_upgrade, mid, bottom)
+	_zone(top_upgrade, top_rarity, top, mid)
+	_zone(bottom_upgrade, bottom_rarity, mid, bottom)
 	var x := left
 	while x < WIDTH / 2.0:
 		draw_line(Vector2(x, mid), Vector2(min(x + 28.0, WIDTH / 2.0), mid), Color("f38ba8"), 5.0)
@@ -58,19 +82,29 @@ func _draw() -> void:
 	draw_line(Vector2(-WIDTH / 2.0, mid), Vector2(WIDTH / 2.0, mid), Color("f38ba8"), 6.0)
 
 
-func _zone(u: UpgradeData, y0: float, y1: float) -> void:
+func _zone(u: UpgradeData, rarity: int, y0: float, y1: float) -> void:
 	var c := color_for(u)
-	var glow := 0.16 + 0.06 * sin(t * 6.0)
+	var edge: Color = c if rarity == COMMON else RARITY_COLORS[rarity]
+	var glow := 0.16 + (0.06 + 0.06 * rarity) * sin(t * (6.0 + 4.0 * rarity))
 	draw_rect(Rect2(-WIDTH / 2.0, y0, WIDTH, y1 - y0), Color(c, glow))
-	draw_rect(Rect2(-WIDTH / 2.0, y0, 6, y1 - y0), Color(c, 0.9))
-	draw_rect(Rect2(WIDTH / 2.0 - 6, y0, 6, y1 - y0), Color(c, 0.9))
+	var bw := 6.0 + 4.0 * rarity
+	draw_rect(Rect2(-WIDTH / 2.0, y0, bw, y1 - y0), Color(edge, 0.9))
+	draw_rect(Rect2(WIDTH / 2.0 - bw, y0, bw, y1 - y0), Color(edge, 0.9))
+	if rarity >= LEGENDARY:
+		# sparkles climbing the edges
+		for i in 6:
+			var sy := y0 + fmod(t * 160.0 + i * (y1 - y0) / 6.0, y1 - y0)
+			draw_circle(Vector2(-WIDTH / 2.0 + bw / 2.0, sy), 5.0, Color.WHITE)
+			draw_circle(Vector2(WIDTH / 2.0 - bw / 2.0, y1 - (sy - y0)), 5.0, Color.WHITE)
 	var cy := (y0 + y1) / 2.0
 	var icon := ""
 	for w in u.title.split(" "):
 		icon += w.substr(0, 1)
 	_label(icon, Vector2(0, cy + 10), 64, c)
 	_label(u.title.to_upper(), Vector2(0, cy - 70), 26, Color.WHITE)
-	_label(StatsText.preview(u), Vector2(0, cy + 70), 20, Color(1, 1, 1, 0.85))
+	if rarity != COMMON:
+		_label(RARITY_NAMES[rarity], Vector2(0, cy - 110), 24 + 4 * rarity, edge)
+	_label(StatsText.preview(u, RARITY_MULT[rarity]), Vector2(0, cy + 70), 20, Color(1, 1, 1, 0.85))
 
 
 func _label(text: String, pos: Vector2, size: int, color: Color) -> void:

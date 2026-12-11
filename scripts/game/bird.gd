@@ -19,6 +19,24 @@ var swing_t := 0.0
 var swing_angle := 0.0
 var muzzle := 0.0
 var autoplay := "--autoplay" in OS.get_cmdline_user_args()
+var look_id := "grit"
+var body_color := Color(0.54, 0.86, 0.92)
+var wing_color := Color(0.42, 0.74, 0.84)
+## Title screen preview: just animates, no physics.
+var preview := false
+
+
+func apply_look(b: Dictionary) -> void:
+	look_id = b["id"]
+	body_color = b["body"]
+	wing_color = b["wing"]
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if preview:
+		anim += delta * 9.0
+		queue_redraw()
 
 
 ## Dev test pilot: weave through the middle, steering around obstacles ahead.
@@ -42,6 +60,8 @@ func hammer_range() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if preview:
+		return
 	iframes = max(0.0, iframes - delta)
 	thrusting = Input.is_action_pressed("thrust")
 	if autoplay:
@@ -156,7 +176,7 @@ func _draw() -> void:
 	elif hammer_cd <= 0.0:
 		draw_line(Vector2(-6, -6), Vector2(-30, -34), Color(0.73, 0.76, 0.87, a), 5.0)
 		draw_rect(Rect2(-44, -46, 28, 18), Color(0.8, 0.84, 0.96, a))
-	if main.frenzy:
+	if not preview and main.frenzy:
 		draw_circle(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, Color(0.65, 0.89, 0.63, 0.22))
 		draw_arc(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, 0.0, TAU, 32, Color("a6e3a1"), 3.0)
 	# jetpack and flame
@@ -166,10 +186,20 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-radius - 12, 16), Vector2(-radius + 3, 16), Vector2(-radius - 4.5, 16 + flame)]), Color(0.98, 0.7, 0.35, a))
 		draw_colored_polygon(PackedVector2Array([Vector2(-radius - 9, 16), Vector2(-radius, 16), Vector2(-radius - 4.5, 16 + flame * 0.6)]), Color(1, 0.95, 0.7, a))
 	# body
-	draw_circle(Vector2.ZERO, radius, Color(0.54, 0.86, 0.92, a))
+	draw_circle(Vector2.ZERO, radius, Color(body_color, a))
+	match look_id:
+		"boomer":
+			# steel helmet
+			draw_arc(Vector2.ZERO, radius - 1, PI + 0.25, TAU - 0.15, 16, Color(0.45, 0.47, 0.55, a), 9.0)
+			draw_rect(Rect2(-6, -radius - 8, 10, 8), Color(0.45, 0.47, 0.55, a))
+		"zip":
+			# swept crest feathers
+			for i in 3:
+				var bx := -4.0 - i * 7.0
+				draw_colored_polygon(PackedVector2Array([Vector2(bx, -radius + 4), Vector2(bx - 16, -radius - 16 + i * 3), Vector2(bx + 6, -radius + 2)]), Color(wing_color, a))
 	# wing
 	var wy := sin(anim) * 9.0
-	draw_colored_polygon(PackedVector2Array([Vector2(-6, 3), Vector2(-26, -6 + wy), Vector2(-4, 13)]), Color(0.42, 0.74, 0.84, a))
+	draw_colored_polygon(PackedVector2Array([Vector2(-6, 3), Vector2(-26, -6 + wy), Vector2(-4, 13)]), Color(wing_color, a))
 	# eye and angry brow
 	draw_circle(Vector2(9, -7), 6.5, Color(1, 1, 1, a))
 	draw_circle(Vector2(11, -7), 3.2, Color(0, 0, 0, a))

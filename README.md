@@ -21,3 +21,11 @@ Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse but
 - `godot --headless --path . --fixed-fps 60 --quit-after 18000 -- --autoplay` plays a run with a test pilot and prints the result.
 - Add `--shots /some/folder` (with a display) to save a screenshot every 3 seconds.
 - Web build: `godot --headless --path . --export-release "Web" build/web/index.html`.
+
+## Progression
+
+- **Birds** (`scripts/autoload/meta.gd`): GRIT (free), BOOMER, ZIP. Unlock with feathers; each bird has its own POWER / FIRE RATE / MAGNET track (5 levels, small bonuses). Saved to `user://save.cfg`.
+- **Weapons**: Rocket Pod, Gravity Well, Beamer (`scripts/game/weapons.gd`), max 3 new weapons per run.
+- **Evolutions**: max both listed upgrades and an evolution takes one side of the next gate (Bullet Storm, Doom Hammer, Napalm Pods, Black Hole, Death Ray).
+- **Rarity**: each gate side rolls common / rare (x1.5) / legendary (x2).
+- Dev flags: `-- --autoplay --bird zip --give black_hole,beamer`.

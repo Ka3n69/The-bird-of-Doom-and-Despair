@@ -16,6 +16,7 @@ Style="*res://scripts/autoload/style.gd"
 Juice="*res://scripts/autoload/juice.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Platform="*res://scripts/autoload/platform.gd"
+Meta="*res://scripts/autoload/meta.gd"
 
 [display]
 
