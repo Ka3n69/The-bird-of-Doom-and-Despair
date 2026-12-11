@@ -73,7 +73,7 @@ var skin := {}          # bird id -> chosen skin index
 var discovered := {}    # evolution id -> true
 var bosses_beaten := 0
 var wins := 0
-var fx_mode := "auto"
+var fx_mode := "low"
 var best_heat := 0
 const WIN_BONUS := 100
 var missions: Array = []  # [{kind, target, reward, text}]
@@ -159,7 +159,8 @@ func load_game() -> void:
 	discovered = cfg.get_value("meta", "discovered", {})
 	bosses_beaten = cfg.get_value("meta", "bosses_beaten", 0)
 	wins = cfg.get_value("meta", "wins", 0)
-	fx_mode = cfg.get_value("meta", "fx_mode", "auto")
+	# low effects is the default (phones); older saves move to it once
+	fx_mode = cfg.get_value("meta", "fx_mode", "low") if cfg.get_value("meta", "fx_v2", false) else "low"
 	Juice.set_fx_mode(fx_mode)
 	best_heat = cfg.get_value("meta", "best_heat", 0)
 	daily_day = cfg.get_value("meta", "daily_day", "")
@@ -185,6 +186,7 @@ func save_game() -> void:
 	cfg.set_value("meta", "bosses_beaten", bosses_beaten)
 	cfg.set_value("meta", "wins", wins)
 	cfg.set_value("meta", "fx_mode", fx_mode)
+	cfg.set_value("meta", "fx_v2", true)
 	cfg.set_value("meta", "best_heat", best_heat)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)

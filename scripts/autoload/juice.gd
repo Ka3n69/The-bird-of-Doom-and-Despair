@@ -12,8 +12,8 @@ var _flash: ColorRect
 var _flash_a := 0.0
 ## Low effects: fewer particles, no impact frames or screen flashes, fewer popups.
 ## Turns on by itself when the frame rate drops, or from the title screen setting.
-var low_fx := false
-var fx_mode := "auto"  # auto, high, low
+var low_fx := true
+var fx_mode := "low"  # auto, high, low
 var _fps_acc := 0.0
 var _fps_n := 0
 var _slow_secs := 0.0
