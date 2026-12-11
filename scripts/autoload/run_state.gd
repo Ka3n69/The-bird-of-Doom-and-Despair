@@ -81,6 +81,12 @@ var _ttk: Array[float] = []
 
 
 ## How hard everything hits and fires, from the bird's level (1.0 at level 1).
+## World speed ramps up over the run like an endless runner: starts calm,
+## reaches full speed after about 7 minutes. Overdrive adds on top.
+func base_speed() -> float:
+	return 0.72 + 0.6 * clampf(time / 420.0, 0.0, 1.0)
+
+
 func threat() -> float:
 	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat + 0.15 * curse("swift")
 
@@ -128,7 +134,7 @@ func reset() -> void:
 	pending_levels = 0
 	running = false
 	hammer_chain = 0
-	speed_mult = 1.0
+	speed_mult = 0.72
 	counters = {}
 	enemy_hp_mult = 1.0
 	won = false

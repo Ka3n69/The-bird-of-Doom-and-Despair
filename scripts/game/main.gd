@@ -215,9 +215,10 @@ func _process(delta: float) -> void:
 					if overdrive_cooldown <= 0.0 and Style.rank() >= 2:
 						_start_overdrive(3.0 + Style.rank())
 				frenzy = overdrive_t > 0.0
-				var target_speed := OVERDRIVE_SPEED if frenzy else 1.0
+				var base := RunState.base_speed()
+				var target_speed := base + (OVERDRIVE_SPEED - 1.0 if frenzy else 0.0)
 				RunState.speed_mult = move_toward(RunState.speed_mult, target_speed, delta * (3.0 if frenzy else 1.5))
-				Sfx.music.pitch_scale = lerpf(1.0, 1.12, (RunState.speed_mult - 1.0) / (OVERDRIVE_SPEED - 1.0))
+				Sfx.music.pitch_scale = 0.97 + 0.06 * (base - 0.72) / 0.6 + 0.1 * clampf((RunState.speed_mult - base) / (OVERDRIVE_SPEED - 1.0), 0.0, 1.0)
 				# afterimages of the bird while in overdrive
 				if frenzy:
 					_trail.push_front(bird.position)
@@ -1119,7 +1120,7 @@ func _draw() -> void:
 	var pal: Dictionary = PALETTES[(RunState.stage - 1) % PALETTES.size()]
 	var line_col: Color = pal["line"]
 	var bg: Color = pal["bg"]
-	var od := clampf((RunState.speed_mult - 1.0) / (OVERDRIVE_SPEED - 1.0), 0.0, 1.0)
+	var od := clampf((RunState.speed_mult - RunState.base_speed()) / (OVERDRIVE_SPEED - 1.0), 0.0, 1.0)
 	if od > 0.0:
 		# overdrive: colours cycle and the sky flashes with the beat
 		var hue := fmod(_clock * 0.6, 1.0)

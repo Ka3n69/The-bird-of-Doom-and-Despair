@@ -94,7 +94,7 @@ func _start_wave() -> void:
 	var counts: Dictionary = stage_data().waves[RunState.wave - 1]
 	var pool: Array = []
 	# bigger waves as the bird gets stronger
-	var size_scale := 1.0 + 0.12 * (RunState.level - 1)
+	var size_scale := 1.2 + 0.12 * (RunState.level - 1)
 	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level >= Catalog.ENEMIES[x].min_level)
 	for id in counts:
 		for i in int(round(counts[id] * size_scale)):
