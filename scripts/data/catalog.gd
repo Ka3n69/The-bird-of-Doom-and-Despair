@@ -5,6 +5,7 @@ const ENEMIES := {
 	"normie": preload("res://data/enemies/normie.tres"),
 	"shooter": preload("res://data/enemies/shooter.tres"),
 	"tank": preload("res://data/enemies/tank.tres"),
+	"spinner": preload("res://data/enemies/spinner.tres"),
 }
 
 const STAGES: Array[StageData] = [
@@ -23,4 +24,5 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/hot_hammer.tres"),
 	preload("res://data/upgrades/big_hammer.tres"),
 	preload("res://data/upgrades/heavy_hammer.tres"),
+	preload("res://data/upgrades/volatile.tres"),
 ]

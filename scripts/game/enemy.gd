@@ -15,6 +15,7 @@ var hover_target := Vector2.ZERO
 var bob := 0.0
 var shot_count := 0
 var charging := 0.0
+var ring_offset := 0.0
 var radius: float:
 	get:
 		return data.radius
@@ -102,8 +103,22 @@ func _fire(charged: bool) -> void:
 	var dir: Vector2 = (main.bird.position - position).normalized()
 	if charged:
 		main.pool.fire(position + dir * radius, dir * 290.0, true, 16.0, 1.0, Color("f38ba8"), 0, true)
-	else:
-		main.pool.fire(position + dir * radius, dir * 350.0, true, 9.0, 0.5, Color("fab387"))
+		return
+	var pattern := data.pattern
+	if pattern == "aimed" and RunState.stage >= 2:
+		pattern = "spread"
+	match pattern:
+		"spread":
+			for a in [-0.28, 0.0, 0.28]:
+				main.pool.fire(position + dir * radius, dir.rotated(a) * 330.0, true, 9.0, 0.5, data.color)
+		"ring":
+			var n: int = 10 + 2 * mini(RunState.stage, 3)
+			ring_offset += 0.25
+			for i in n:
+				var d := Vector2.from_angle(ring_offset + TAU * i / n)
+				main.pool.fire(position + d * radius, d * 210.0, true, 9.0, 0.5, data.color)
+		_:
+			main.pool.fire(position + dir * radius, dir * 350.0, true, 9.0, 0.5, data.color)
 
 
 func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:

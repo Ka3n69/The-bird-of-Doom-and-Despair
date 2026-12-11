@@ -73,7 +73,7 @@ func _physics_process(delta: float) -> void:
 
 	fire_t -= delta
 	if fire_t <= 0.0:
-		fire_t = RunState.stat("fire_interval")
+		fire_t = RunState.stat("fire_interval") * (0.55 if main.frenzy else 1.0)
 		_shoot()
 	muzzle = max(0.0, muzzle - delta)
 
@@ -90,8 +90,11 @@ func _shoot() -> void:
 	var n := int(RunState.stat("projectiles"))
 	for i in n:
 		var spread := (i - (n - 1) / 2.0) * 0.16
+		var col := Color("f9e2af")
+		if main.frenzy:
+			col = Color.from_hsv(fmod(anim * 0.05 + i * 0.15, 1.0), 0.6, 1.0)
 		main.pool.fire(position + dir * radius, dir.rotated(spread) * RunState.stat("bullet_speed"),
-			false, 9.0, RunState.stat("bullet_damage"), Color("f9e2af"), int(RunState.stat("pierce")))
+			false, 11.0 if main.frenzy else 9.0, RunState.stat("bullet_damage"), col, int(RunState.stat("pierce")))
 	muzzle = 0.06
 	Sfx.play("shoot", -16.0, 0.15)
 
@@ -153,6 +156,9 @@ func _draw() -> void:
 	elif hammer_cd <= 0.0:
 		draw_line(Vector2(-6, -6), Vector2(-30, -34), Color(0.73, 0.76, 0.87, a), 5.0)
 		draw_rect(Rect2(-44, -46, 28, 18), Color(0.8, 0.84, 0.96, a))
+	if main.frenzy:
+		draw_circle(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, Color(0.65, 0.89, 0.63, 0.22))
+		draw_arc(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, 0.0, TAU, 32, Color("a6e3a1"), 3.0)
 	# jetpack and flame
 	draw_rect(Rect2(-radius - 12, -10, 15, 26), Color(0.55, 0.57, 0.68, a))
 	if thrusting:

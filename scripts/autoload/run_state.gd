@@ -2,7 +2,7 @@ extends Node
 ## Everything about the current run: hearts, XP, level, stage, upgrades and stats.
 
 const BASE_STATS := {
-	"fire_interval": 0.5,
+	"fire_interval": 0.36,
 	"bullet_speed": 460.0,
 	"bullet_damage": 1.0,
 	"projectiles": 1.0,
@@ -10,9 +10,10 @@ const BASE_STATS := {
 	"magnet": 130.0,
 	"thrust": 4400.0,
 	"gravity": 2500.0,
-	"hammer_cooldown": 1.6,
+	"hammer_cooldown": 1.1,
 	"hammer_reach": 1.0,
 	"hammer_damage": 3.0,
+	"volatile": 0.0,
 }
 
 var stats: Dictionary = {}
@@ -30,6 +31,8 @@ var pending_levels := 0
 var running := false
 ## Hammer hits in a row without getting hurt. Every 6 heals half a heart.
 var hammer_chain := 0
+## World speed multiplier; overdrive pushes it up.
+var speed_mult := 1.0
 
 
 func reset() -> void:
@@ -46,6 +49,7 @@ func reset() -> void:
 	pending_levels = 0
 	running = false
 	hammer_chain = 0
+	speed_mult = 1.0
 
 
 func _xp_for(lv: int) -> int:

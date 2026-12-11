@@ -26,6 +26,23 @@ var over_t := 0.0
 var _recent_kills: Array[float] = []
 var _hurt_this_wave := false
 var _clock := 0.0
+## Kill combo: kills less than COMBO_WINDOW apart keep it going.
+const COMBO_WINDOW := 2.0
+var combo := 0
+var combo_t := 0.0
+var combo_pop := 0.0
+## Overdrive: reaching rank B or higher makes the bird OP for a few seconds:
+## invincible, smashes through obstacles, fires twice as fast, kills explode.
+var frenzy := false
+var overdrive_t := 0.0
+var overdrive_len := 1.0
+## Overdrive can only fire again once this runs out, so it stays a peak you chase.
+var overdrive_cooldown := 0.0
+const OVERDRIVE_SPEED := 1.75
+var _trail: Array = []
+const BLOCK_WORDS := ["BLOCKED!", "DENIED!", "NOPE!", "SHATTERED!", "BONK!"]
+var _pickup_streak := 0
+var _last_pickup := -10.0
 var _last_offer_check := 0.0
 var _autoplay := "--autoplay" in OS.get_cmdline_user_args()
 
@@ -115,8 +132,30 @@ func _process(delta: float) -> void:
 			if Input.is_action_just_pressed("pause"):
 				toggle_pause()
 			if not get_tree().paused:
-				scroll += delta * Arena.SCROLL_SPEED
+				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				combo_t += delta
+				if combo_t > COMBO_WINDOW and combo > 0:
+					combo = 0
+				combo_pop = max(0.0, combo_pop - delta * 4.0)
+				overdrive_t = max(0.0, overdrive_t - delta)
+				if overdrive_t <= 0.0:
+					overdrive_cooldown = max(0.0, overdrive_cooldown - delta)
+				frenzy = overdrive_t > 0.0
+				var target_speed := OVERDRIVE_SPEED if frenzy else 1.0
+				RunState.speed_mult = move_toward(RunState.speed_mult, target_speed, delta * (3.0 if frenzy else 1.5))
+				Sfx.music.pitch_scale = lerpf(1.0, 1.12, (RunState.speed_mult - 1.0) / (OVERDRIVE_SPEED - 1.0))
+				# afterimages of the bird while in overdrive
+				if frenzy:
+					_trail.push_front(bird.position)
+					if _trail.size() > 10:
+						_trail.pop_back()
+				else:
+					_trail.clear()
+				# slight zoom punch on the beat during overdrive
+				var z := 1.0 + (0.035 * pulse if frenzy else 0.0)
+				world.scale = Vector2(z, z)
+				world.position += (Vector2(Arena.W, Arena.H) * 0.5) * (1.0 - z)
 		"over":
 			if _autoplay and over_t == 0.0:
 				print("RUN OVER stage=%d wave=%d kills=%d level=%d time=%.1f score=%d best_rank=%s upgrades=%s" % [RunState.stage, RunState.wave, RunState.kills, RunState.level, RunState.time, Style.score, Style.RANKS[Style.best_rank]["letter"], RunState.upgrades])
@@ -218,6 +257,7 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 	var smashed := 0
 	var parried := 0
 	var launched := 0
+	var cleared := 0
 	for e in enemies_node.get_children():
 		if e.dead or e.position.distance_to(pos) > reach + e.radius:
 			continue
@@ -231,6 +271,12 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 		if b.hostile and b.parryable:
 			_redirect(b, 1300.0, 6.0, 3, "parry", Color("f9e2af"), 15.0)
 			parried += 1
+		elif b.hostile:
+			# the hammer swats normal enemy bullets out of the air and turns them into XP
+			_spawn_gem(b.position, 1)
+			Juice.burst(b.position, b.color, 3, 160.0)
+			b.deactivate()
+			cleared += 1
 		elif not b.hostile and not b.launched:
 			_redirect(b, 1400.0, b.damage * 3.0, b.pierce + 3, "launch", Color("fab387"), b.radius * 1.3)
 			launched += 1
@@ -253,6 +299,10 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 	if launched > 0:
 		Sfx.play("launch", -4.0)
 		Style.add(8.0 * launched, "+ LAUNCH" if launched == 1 else "+ LAUNCH x%d" % launched)
+	if cleared > 0:
+		Style.add(4.0 * cleared, "+ BULLET CLEAR x%d" % cleared)
+		if cleared >= 4:
+			Juice.popup("CLEAR x%d" % cleared, pos + Vector2(-20, 60), Color("89b4fa"), 36)
 	var hits := smashed + parried
 	if hits > 0:
 		var before := RunState.hammer_chain
@@ -292,7 +342,11 @@ func _collisions() -> void:
 		if b.hostile:
 			var d: float = b.position.distance_to(bird.position)
 			if d < bird.radius * 0.75 + b.radius:
-				if bird.hurt(b.damage):
+				if overdrive_t > 0.0:
+					_block(b.position, false)
+					Style.add(6.0, "+ BLOCK")
+					b.deactivate()
+				elif bird.hurt(b.damage):
 					b.deactivate()
 			elif d < graze + b.radius and not b.grazed and bird.iframes <= 0.0:
 				b.grazed = true
@@ -317,10 +371,20 @@ func _collisions() -> void:
 		if e.dead:
 			continue
 		if e.position.distance_to(bird.position) < (bird.radius + e.radius) * 0.8:
+			if overdrive_t > 0.0:
+				_block(e.position, true)
+				e.hit(4.0, (e.position - bird.position).normalized(), "ram")
+				continue
 			if bird.hurt(e.data.contact_damage):
 				e.position += (e.position - bird.position).normalized() * 40.0
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
+		if d < 0.0 and overdrive_t > 0.0:
+			_block(bird.position + Vector2(30, 0), true)
+			Juice.burst(o.position, Color("f38ba8"), 40, 600.0)
+			Style.add(25.0, "+ SHATTER")
+			o.queue_free()
+			continue
 		if d < 0.0:
 			o.touched = true
 			bird.hurt(0.5)
@@ -346,7 +410,11 @@ func _collisions() -> void:
 		if d < magnet:
 			g.attract = true
 		if d < bird.radius + 14.0:
-			Sfx.play("pickup", -12.0, 0.2)
+			if _clock - _last_pickup > 0.6:
+				_pickup_streak = 0
+			_pickup_streak += 1
+			_last_pickup = _clock
+			Sfx.play("pickup", -12.0, 0.0, min(0.9 + _pickup_streak * 0.06, 2.4))
 			RunState.add_xp(int(round(g.value * Style.xp_mult())))
 			g.queue_free()
 
@@ -366,6 +434,10 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 			Style.add(60.0, "+ PARRY KILL")
 		"hammer":
 			Style.add(25.0, "+ HAMMER KILL")
+		"blast":
+			Style.add(30.0, "+ CHAIN BLAST")
+		"ram":
+			Style.add(35.0, "+ RAM KILL")
 		_:
 			Style.add(12.0, "+ KILL")
 	_recent_kills.append(_clock)
@@ -374,11 +446,62 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	if _recent_kills.size() >= 3:
 		Style.add(15.0 * _recent_kills.size(), "+ MULTIKILL x%d" % _recent_kills.size())
 		Juice.popup("MULTIKILL", e.position + Vector2(0, -50), Color("cba6f7"), 40)
+	for i in e.data.xp:
+		_spawn_gem(e.position, 1)
+	combo += 1
+	combo_t = 0.0
+	combo_pop = 1.0
+	if combo % 10 == 0:
+		Style.add(40.0 + combo, "+ COMBO x%d" % combo)
+		Sfx.play("rankup", -4.0, 0.0, 1.0 + min(combo / 50.0, 1.0))
+		Juice.popup("x%d COMBO!" % combo, Vector2(Arena.W * 0.35, Arena.H * 0.3), Color("fab387"), 50)
+	if overdrive_t > 0.0:
+		_explode.call_deferred(e.position, 95.0, 1.5, Color("a6e3a1"))
+	var vol := RunState.stat("volatile")
+	if vol > 0.0:
+		_explode.call_deferred(e.position, 70.0 + 25.0 * vol, 0.8 + 0.6 * vol, e.data.color)
+
+
+func _start_overdrive(seconds: float) -> void:
+	overdrive_t = max(overdrive_t, seconds)
+	overdrive_len = overdrive_t
+	overdrive_cooldown = 15.0
+	frenzy = true
+	Juice.popup("OVERDRIVE!", bird.position + Vector2(130, -90), Color("a6e3a1"), 60)
+	Juice.flash(Color("a6e3a1"), 0.3)
+	Juice.impact_frame(0.06)
+	Juice.ring(bird.position, 260.0, Color("a6e3a1"))
+	Sfx.play("rankup", 0.0, 0.0, 1.5)
+	Sfx.play("powerup", -2.0, 0.0, 0.8)
+
+
+## Overdrive shrugs off a hit: shield-block sound and a green word.
+func _block(pos: Vector2, big: bool) -> void:
+	Sfx.play("block", 0.0 if big else -6.0, 0.12)
+	Juice.popup(BLOCK_WORDS.pick_random(), pos + Vector2(randf_range(-30, 30), -40), Color("a6e3a1"), 46 if big else 32)
+	Juice.burst(pos, Color("a6e3a1"), 18 if big else 6, 420.0)
+	if big:
+		Juice.add_shake(10.0)
+		Juice.hitstop(0.04)
+
+
+func _spawn_gem(pos: Vector2, value: int) -> void:
 	var g := Gem.new()
 	g.main = self
-	g.value = e.data.xp
-	g.position = e.position
+	g.value = value
+	g.position = pos
 	gems_node.add_child.call_deferred(g)
+
+
+## Volatile death blast: damages enemies nearby, which can chain into more blasts.
+func _explode(pos: Vector2, radius: float, damage: float, color: Color) -> void:
+	Juice.ring(pos, radius, color)
+	Juice.burst(pos, color, 14, 400.0)
+	Juice.add_shake(6.0)
+	Sfx.play("smash", -10.0, 0.2, 1.4)
+	for other in enemies_node.get_children():
+		if not other.dead and other.position.distance_to(pos) < radius + other.radius:
+			other.hit(damage, (other.position - pos).normalized(), "blast")
 
 
 func _on_wave_cleared(_stage: int, _wave: int) -> void:
@@ -391,6 +514,8 @@ func _on_wave_cleared(_stage: int, _wave: int) -> void:
 func _on_rank_changed(r: int, went_up: bool) -> void:
 	if not went_up or mode != "play":
 		return
+	if r >= 2 and overdrive_t <= 0.0 and overdrive_cooldown <= 0.0:
+		_start_overdrive(3.0 + r)
 	var info: Dictionary = Style.RANKS[r]
 	Sfx.play("rankup", -2.0, 0.0)
 	Juice.flash(info["color"], 0.18)
@@ -502,7 +627,14 @@ func _on_run_over() -> void:
 func _draw() -> void:
 	var pal: Dictionary = PALETTES[(RunState.stage - 1) % PALETTES.size()]
 	var line_col: Color = pal["line"]
-	draw_rect(Rect2(0, 0, Arena.W, Arena.H), pal["bg"])
+	var bg: Color = pal["bg"]
+	var od := clampf((RunState.speed_mult - 1.0) / (OVERDRIVE_SPEED - 1.0), 0.0, 1.0)
+	if od > 0.0:
+		# overdrive: colours cycle and the sky flashes with the beat
+		var hue := fmod(_clock * 0.6, 1.0)
+		line_col = line_col.lerp(Color.from_hsv(hue, 0.6, 1.0), od)
+		bg = bg.lerp(Color.from_hsv(hue, 0.5, 0.12 + 0.08 * pulse), od * 0.8)
+	draw_rect(Rect2(0, 0, Arena.W, Arena.H), bg)
 	# grid that pulses on the beat
 	var far := fmod(scroll * 0.35, 120.0)
 	for i in range(-1, 8):
@@ -511,12 +643,16 @@ func _draw() -> void:
 	for j in range(1, 9):
 		var y := Arena.TOP + j * (Arena.BOTTOM - Arena.TOP) / 9.0
 		draw_rect(Rect2(0, y, Arena.W, 2), Color(line_col, 0.03 + 0.05 * pulse))
-	# speed lines
-	for i in 9:
+	# speed lines (many more and brighter in overdrive)
+	for i in 9 + int(od * 21.0):
 		var y := Arena.TOP + 60.0 + fmod(i * 397.0, Arena.BOTTOM - Arena.TOP - 120.0)
 		var len := 90.0 + fmod(i * 53.0, 140.0)
 		var x := Arena.W - fmod(scroll * (2.2 + fmod(i * 0.37, 1.3)) + i * 211.0, Arena.W + len)
-		draw_line(Vector2(x, y), Vector2(x + len, y), Color(1, 1, 1, 0.05), 2.0)
+		draw_line(Vector2(x, y), Vector2(x + len * (1.0 + od * 2.0), y), Color(1, 1, 1, 0.05 + 0.25 * od), 2.0 + 2.0 * od)
+	# bird afterimages
+	for k in _trail.size():
+		var p: Vector2 = _trail[k] + world.position - Vector2(k * 18.0, 0)
+		draw_circle(p, 20.0 - k, Color.from_hsv(fmod(_clock + k * 0.08, 1.0), 0.6, 1.0, 0.35 - k * 0.03))
 	var near := fmod(scroll, 120.0)
 	for i in range(-1, 8):
 		var x := i * 120.0 - near

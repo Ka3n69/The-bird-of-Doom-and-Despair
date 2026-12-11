@@ -101,6 +101,19 @@ func _draw() -> void:
 	_text("LV %d" % RunState.level, Vector2(230, 70), 26, Color("a6e3a1"))
 
 	_draw_style_meter()
+	if main.overdrive_t > 0.0 and main.mode == "play":
+		var k: float = main.overdrive_t / main.overdrive_len
+		var g := Color("a6e3a1")
+		var edge := 10.0 + 6.0 * sin(t * 12.0)
+		draw_rect(Rect2(0, Arena.TOP, edge, Arena.BOTTOM - Arena.TOP), Color(g, 0.35))
+		draw_rect(Rect2(Arena.W - edge, Arena.TOP, edge, Arena.BOTTOM - Arena.TOP), Color(g, 0.35))
+		draw_rect(Rect2(24, 146, (Arena.W - 48) * k, 8), g)
+		_text("OVERDRIVE", Vector2(c, 1180), 34, Color(g, 0.6 + 0.4 * sin(t * 10.0)), true)
+	if main.combo >= 3 and main.mode == "play":
+		var s := int(56 + 24 * main.combo_pop)
+		var fade := clampf(1.0 - main.combo_t / main.COMBO_WINDOW, 0.25, 1.0)
+		_text("x%d" % main.combo, Vector2(28, 240), s, Color(Color("fab387"), fade))
+		_text("COMBO", Vector2(32, 272), 22, Color(1, 1, 1, 0.7 * fade))
 
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)

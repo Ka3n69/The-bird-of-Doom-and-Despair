@@ -32,7 +32,7 @@ func pick_for(y: float) -> UpgradeData:
 
 func _physics_process(delta: float) -> void:
 	t += delta
-	position.x -= Arena.SCROLL_SPEED * delta
+	position.x -= Arena.SCROLL_SPEED * RunState.speed_mult * delta
 	if position.x < -WIDTH:
 		queue_free()
 	queue_redraw()
@@ -42,10 +42,20 @@ func _draw() -> void:
 	var mid := mid_y() - position.y
 	var top := Arena.TOP - position.y
 	var bottom := Arena.BOTTOM - position.y
+	# The whole screen splits into two zones along a red line, so it is always
+	# clear which upgrade you will get: stay above or below the line.
+	var left := -position.x
+	var c_top := color_for(top_upgrade)
+	var c_bottom := color_for(bottom_upgrade)
+	draw_rect(Rect2(left, top, -left - WIDTH / 2.0, mid - top), Color(c_top, 0.06))
+	draw_rect(Rect2(left, mid, -left - WIDTH / 2.0, bottom - mid), Color(c_bottom, 0.06))
 	_zone(top_upgrade, top, mid)
 	_zone(bottom_upgrade, mid, bottom)
-	# divider
-	draw_line(Vector2(-WIDTH / 2.0, mid), Vector2(WIDTH / 2.0, mid), Color(1, 1, 1, 0.8), 4.0)
+	var x := left
+	while x < WIDTH / 2.0:
+		draw_line(Vector2(x, mid), Vector2(min(x + 28.0, WIDTH / 2.0), mid), Color("f38ba8"), 5.0)
+		x += 44.0
+	draw_line(Vector2(-WIDTH / 2.0, mid), Vector2(WIDTH / 2.0, mid), Color("f38ba8"), 6.0)
 
 
 func _zone(u: UpgradeData, y0: float, y1: float) -> void:

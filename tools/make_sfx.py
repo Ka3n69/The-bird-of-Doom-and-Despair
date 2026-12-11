@@ -84,3 +84,9 @@ def music_loop(path, bpm=128, bars=8, sr=22050):
 
 os.makedirs(os.path.join(out, "..", "music"), exist_ok=True)
 music_loop(os.path.join(out, "..", "music", "placeholder_loop_128bpm.wav"))
+
+# shield block: a dull thump plus a short wood-and-metal clank
+d = 0.18; tt = t(d)
+clank = sum(np.sin(2*np.pi*f*tt) * a for f, a in [(620, 1), (930, .6), (1480, .35)]) * env(len(tt), power=4)
+thump = sweep(180, 70, 0.12) * env(int(SR*0.12), power=2)
+save("block", mix(thump, clank * 0.8, lowpass(noise(0.05), 3) * env(int(SR*0.05), power=3) * 0.6), 0.9)

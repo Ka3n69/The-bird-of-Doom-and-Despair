@@ -17,3 +17,5 @@ extends Resource
 ## Shooters: seconds between shots, and every Nth shot is a parryable charged shot.
 @export var shot_interval := 1.6
 @export var charged_every := 4
+## Shooters: aimed (1 shot), spread (3 shots) or ring (a spinning circle of bullets).
+@export_enum("aimed", "spread", "ring") var pattern: String = "aimed"

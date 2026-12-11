@@ -16,6 +16,7 @@ const SOUNDS := {
 	"death": preload("res://assets/sfx/death.wav"),
 	"start": preload("res://assets/sfx/start.wav"),
 	"powerup": preload("res://assets/sfx/powerup.wav"),
+	"block": preload("res://assets/sfx/block.wav"),
 }
 
 const MUSIC := preload("res://assets/music/placeholder_loop_128bpm.wav")
@@ -87,7 +88,7 @@ func _process(_delta: float) -> void:
 		Events.beat.emit(b)
 
 
-func play(sound: String, volume_db := 0.0, pitch_spread := 0.08) -> void:
+func play(sound: String, volume_db := 0.0, pitch_spread := 0.08, pitch := 1.0) -> void:
 	var stream: AudioStream = SOUNDS.get(sound)
 	if stream == null:
 		return
@@ -95,6 +96,6 @@ func play(sound: String, volume_db := 0.0, pitch_spread := 0.08) -> void:
 		if not p.playing:
 			p.stream = stream
 			p.volume_db = volume_db
-			p.pitch_scale = randf_range(1.0 - pitch_spread, 1.0 + pitch_spread)
+			p.pitch_scale = pitch * randf_range(1.0 - pitch_spread, 1.0 + pitch_spread)
 			p.play()
 			return

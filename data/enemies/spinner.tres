@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spinner"
+behaviour = "shooter"
+hp = 4.0
+radius = 30.0
+speed = 220.0
+contact_damage = 1.0
+xp = 4
+color = Color(0.5373, 0.7059, 0.9804, 1)
+shot_interval = 1.0
+charged_every = 5
+pattern = "ring"

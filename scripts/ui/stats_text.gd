@@ -10,6 +10,7 @@ const LABELS := {
 	"hammer_cooldown": "Hammer cooldown",
 	"hammer_reach": "Hammer reach",
 	"magnet": "Pickup range",
+	"volatile": "Volatile",
 }
 
 
@@ -21,7 +22,7 @@ static func fmt(stat: String, v: float) -> String:
 			return "%.2fs" % v
 		"hammer_reach":
 			return "%d%%" % roundi(v * 100.0)
-		"magnet", "projectiles", "pierce":
+		"magnet", "projectiles", "pierce", "volatile":
 			return "%d" % roundi(v)
 	return "%.1f" % v
 

@@ -6,4 +6,4 @@
 script = ExtResource("1")
 number = 2
 hp_scale = 1.3
-waves = [{"normie": 7, "shooter": 1}, {"normie": 8, "shooter": 3, "tank": 1}, {"normie": 9, "shooter": 4, "tank": 3}]
+waves = [{"normie": 10, "shooter": 3, "spinner": 1}, {"normie": 12, "shooter": 4, "tank": 2, "spinner": 2}, {"normie": 14, "shooter": 5, "tank": 3, "spinner": 3}]

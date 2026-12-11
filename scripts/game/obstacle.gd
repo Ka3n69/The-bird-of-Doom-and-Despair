@@ -20,7 +20,7 @@ func half_width() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	position.x -= Arena.SCROLL_SPEED * delta
+	position.x -= Arena.SCROLL_SPEED * RunState.speed_mult * delta
 	angle += spin * delta
 	t += delta
 	if position.x < -400.0:
