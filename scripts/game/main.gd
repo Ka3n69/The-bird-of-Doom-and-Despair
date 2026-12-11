@@ -11,7 +11,7 @@ var bird: Bird
 var director: WaveDirector
 var fx: Fx
 var hud: Hud
-var level_up: LevelUpPanel
+var orbs_node: Node2D
 var stats_panel: StatsPanel
 var pulse := 0.0
 
@@ -26,6 +26,7 @@ var over_t := 0.0
 var _recent_kills: Array[float] = []
 var _hurt_this_wave := false
 var _clock := 0.0
+var _last_offer_check := 0.0
 var _autoplay := "--autoplay" in OS.get_cmdline_user_args()
 
 
@@ -67,6 +68,8 @@ func _ready() -> void:
 	world.add_child(gems_node)
 	enemies_node = Node2D.new()
 	world.add_child(enemies_node)
+	orbs_node = Node2D.new()
+	world.add_child(orbs_node)
 	bird = Bird.new()
 	bird.main = self
 	bird.position = Vector2(Arena.BIRD_X, Arena.H * 0.5)
@@ -86,9 +89,6 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.main = self
 	ui.add_child(hud)
-	level_up = LevelUpPanel.new()
-	level_up.picked.connect(_on_upgrade_picked)
-	ui.add_child(level_up)
 	stats_panel = StatsPanel.new()
 	stats_panel.resumed.connect(toggle_pause)
 	ui.add_child(stats_panel)
@@ -332,6 +332,12 @@ func _collisions() -> void:
 				Style.add(30.0, "+ CLOSE CALL")
 				Sfx.play("close", -6.0)
 				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
+	for o in orbs_node.get_children():
+		if not o.taken and o.position.distance_to(bird.position) < bird.radius + PowerupOrb.RADIUS:
+			_take_powerup(o)
+	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 1.0:
+		_last_offer_check = _clock
+		_offer_powerups()
 	var magnet := RunState.stat("magnet")
 	for g in gems_node.get_children():
 		if g.is_queued_for_deletion():
@@ -392,22 +398,34 @@ func _on_rank_changed(r: int, went_up: bool) -> void:
 
 
 func _on_level_up_ready() -> void:
-	if level_up.visible or mode != "play":
+	if mode != "play":
 		return
-	_open_level_up()
+	_offer_powerups()
 
 
-func _open_level_up() -> void:
-	var choices := _roll_upgrades(3)
+## Level-ups never pause the game: two bubbles fly in, one high and one low,
+## and the bird picks one by flying into it.
+func _offer_powerups() -> void:
+	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
+		return
+	var choices := _roll_upgrades(2)
 	if choices.is_empty():
 		RunState.pending_levels = 0
 		return
-	Sfx.play("levelup", 0.0, 0.0)
-	Sfx.duck(true)
-	get_tree().paused = true
-	level_up.open(choices)
-	if _autoplay:
-		_on_upgrade_picked.call_deferred(choices[0])
+	Sfx.play("levelup", -2.0, 0.0)
+	hud.show_banner("LEVEL UP!  FLY INTO ONE")
+	var lanes := [Arena.TOP + (Arena.BOTTOM - Arena.TOP) * 0.28, Arena.TOP + (Arena.BOTTOM - Arena.TOP) * 0.72]
+	lanes.shuffle()
+	var made: Array[PowerupOrb] = []
+	for i in choices.size():
+		var o := PowerupOrb.new()
+		o.upgrade = choices[i]
+		o.position = Vector2(Arena.W + 80.0, lanes[i])
+		orbs_node.add_child(o)
+		made.append(o)
+	if made.size() == 2:
+		made[0].partner = made[1]
+		made[1].partner = made[0]
 
 
 func _roll_upgrades(count: int) -> Array:
@@ -422,26 +440,29 @@ func _roll_upgrades(count: int) -> Array:
 	return options.slice(0, count)
 
 
-func _on_upgrade_picked(u: UpgradeData) -> void:
+func _take_powerup(o: PowerupOrb) -> void:
+	o.taken = true
+	var u := o.upgrade
 	RunState.apply_upgrade(u)
 	RunState.pending_levels -= 1
-	level_up.close()
 	Sfx.play("powerup", 0.0, 0.0)
-	Juice.burst(bird.position, Color("a6e3a1"), 30, 520.0)
-	Juice.burst(bird.position, Color("f9e2af"), 16, 300.0)
-	Juice.ring(bird.position, 140.0, Color("a6e3a1"))
-	Juice.flash(Color("a6e3a1"), 0.15)
-	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), Color("a6e3a1"), 40)
+	Juice.burst(o.position, o.ring_color(), 30, 520.0)
+	Juice.burst(bird.position, Color("f9e2af"), 14, 300.0)
+	Juice.ring(o.position, 120.0, o.ring_color())
+	Juice.flash(o.ring_color(), 0.15)
+	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), o.ring_color(), 40)
+	Style.add(20.0, "+ POWER UP")
+	if o.partner and is_instance_valid(o.partner):
+		Juice.burst(o.partner.position, Color(1, 1, 1, 0.5), 10, 200.0)
+		o.partner.queue_free()
+	o.queue_free()
 	if RunState.pending_levels > 0:
-		_open_level_up()
-	else:
-		Sfx.duck(false)
-		get_tree().paused = false
+		get_tree().create_timer(0.6).timeout.connect(_offer_powerups)
 
 
 ## Pause button and Esc/P: freezes the run and shows the stats screen.
 func toggle_pause() -> void:
-	if mode != "play" or level_up.visible:
+	if mode != "play":
 		return
 	if stats_panel.visible:
 		stats_panel.close()

@@ -31,6 +31,10 @@ func _ready() -> void:
 	_pause_button = pause
 
 
+func show_banner(text: String) -> void:
+	_show_banner(text)
+
+
 func _show_banner(text: String) -> void:
 	banner = text
 	banner_t = 1.8
@@ -100,7 +104,7 @@ func _draw() -> void:
 
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)
-		_text(banner, Vector2(c, 430), 52, Color(1, 1, 1, a), true)
+		_text(banner, Vector2(c, 690), 48, Color(1, 1, 1, a), true)
 
 	if main.mode == "over":
 		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(0, 0, 0, 0.6))
