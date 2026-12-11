@@ -332,10 +332,10 @@ func _collisions() -> void:
 				Style.add(30.0, "+ CLOSE CALL")
 				Sfx.play("close", -6.0)
 				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
-	for o in orbs_node.get_children():
-		if not o.taken and o.position.distance_to(bird.position) < bird.radius + PowerupOrb.RADIUS:
-			_take_powerup(o)
-	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 1.0:
+	for g in orbs_node.get_children():
+		if not g.resolved and g.position.x <= bird.position.x:
+			_take_powerup(g)
+	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 0.25:
 		_last_offer_check = _clock
 		_offer_powerups()
 	var magnet := RunState.stat("magnet")
@@ -403,29 +403,32 @@ func _on_level_up_ready() -> void:
 	_offer_powerups()
 
 
-## Level-ups never pause the game: two bubbles fly in, one high and one low,
-## and the bird picks one by flying into it.
+## Level-ups never pause the game: a gate split into a top and bottom zone
+## sweeps in, and whichever half the bird flies through is the upgrade it gets.
 func _offer_powerups() -> void:
 	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
 		return
+	# wait until the entry point is clear of obstacles
+	for o in obstacles_node.get_children():
+		if o.position.x + o.half_width() > Arena.W - ChoiceGate.WIDTH:
+			return
 	var choices := _roll_upgrades(2)
 	if choices.is_empty():
 		RunState.pending_levels = 0
 		return
+	if choices.size() == 1:
+		choices.append(choices[0])
 	Sfx.play("levelup", -2.0, 0.0)
-	hud.show_banner("LEVEL UP!  FLY INTO ONE")
-	var lanes := [Arena.TOP + (Arena.BOTTOM - Arena.TOP) * 0.28, Arena.TOP + (Arena.BOTTOM - Arena.TOP) * 0.72]
-	lanes.shuffle()
-	var made: Array[PowerupOrb] = []
-	for i in choices.size():
-		var o := PowerupOrb.new()
-		o.upgrade = choices[i]
-		o.position = Vector2(Arena.W + 80.0, lanes[i])
-		orbs_node.add_child(o)
-		made.append(o)
-	if made.size() == 2:
-		made[0].partner = made[1]
-		made[1].partner = made[0]
+	hud.show_banner("LEVEL UP!  PICK A SIDE")
+	var g := ChoiceGate.new()
+	g.top_upgrade = choices[0]
+	g.bottom_upgrade = choices[1]
+	g.position = Vector2(Arena.W + ChoiceGate.WIDTH, 0)
+	orbs_node.add_child(g)
+
+
+func gate_active() -> bool:
+	return orbs_node.get_child_count() > 0
 
 
 func _roll_upgrades(count: int) -> Array:
@@ -440,24 +443,21 @@ func _roll_upgrades(count: int) -> Array:
 	return options.slice(0, count)
 
 
-func _take_powerup(o: PowerupOrb) -> void:
-	o.taken = true
-	var u := o.upgrade
+func _take_powerup(g: ChoiceGate) -> void:
+	g.resolved = true
+	var u := g.pick_for(bird.position.y)
+	var c := ChoiceGate.color_for(u)
 	RunState.apply_upgrade(u)
 	RunState.pending_levels -= 1
 	Sfx.play("powerup", 0.0, 0.0)
-	Juice.burst(o.position, o.ring_color(), 30, 520.0)
-	Juice.burst(bird.position, Color("f9e2af"), 14, 300.0)
-	Juice.ring(o.position, 120.0, o.ring_color())
-	Juice.flash(o.ring_color(), 0.15)
-	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), o.ring_color(), 40)
+	Juice.burst(bird.position, c, 34, 560.0)
+	Juice.ring(bird.position, 140.0, c)
+	Juice.flash(c, 0.18)
+	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), c, 40)
 	Style.add(20.0, "+ POWER UP")
-	if o.partner and is_instance_valid(o.partner):
-		Juice.burst(o.partner.position, Color(1, 1, 1, 0.5), 10, 200.0)
-		o.partner.queue_free()
-	o.queue_free()
+	g.queue_free()
 	if RunState.pending_levels > 0:
-		get_tree().create_timer(0.6).timeout.connect(_offer_powerups)
+		get_tree().create_timer(0.8).timeout.connect(_offer_powerups)
 
 
 ## Pause button and Esc/P: freezes the run and shows the stats screen.

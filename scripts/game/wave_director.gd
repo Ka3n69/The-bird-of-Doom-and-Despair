@@ -101,6 +101,11 @@ func _draw() -> void:
 func _on_beat(b: int) -> void:
 	if not RunState.running or get_tree().paused:
 		return
+	# keep the level-up gate's path clear: no new patterns while it is on screen
+	if main.gate_active():
+		pending.clear()
+		next_pattern_beat = max(next_pattern_beat, b + 3)
+		return
 	for i in range(pending.size() - 1, -1, -1):
 		if pending[i][0] <= b:
 			_place(pending[i][1], pending[i][2])

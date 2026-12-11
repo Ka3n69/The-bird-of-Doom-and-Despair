@@ -34,8 +34,6 @@ func _pilot_goal() -> float:
 			goal = (o.position.y + o.size.y / 2.0 + 90.0) if o.from_top else (o.position.y - o.size.y / 2.0 - 90.0)
 		else:
 			goal = o.position.y + (220.0 if position.y > o.position.y else -220.0)
-	if best == INF and main.orbs_node.get_child_count() > 0:
-		goal = main.orbs_node.get_child(0).position.y
 	return clampf(goal, Arena.TOP + 60.0, Arena.BOTTOM - 60.0)
 
 
