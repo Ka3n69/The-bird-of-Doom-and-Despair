@@ -6,6 +6,7 @@ var main: Node
 var banner := ""
 var banner_t := 0.0
 var t := 0.0
+var _pause_button: Button
 
 
 func _ready() -> void:
@@ -14,6 +15,20 @@ func _ready() -> void:
 	Events.wave_started.connect(func(s: int, w: int): _show_banner("STAGE %d  ·  WAVE %d" % [s, w]))
 	Events.wave_cleared.connect(func(_s: int, _w: int): _show_banner("WAVE CLEAR"))
 	Events.stage_cleared.connect(func(s: int): _show_banner("STAGE %d CLEAR" % s))
+	var pause := Button.new()
+	pause.text = "II"
+	pause.position = Vector2(318, 34)
+	pause.size = Vector2(84, 64)
+	pause.add_theme_font_size_override("font_size", 34)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(1, 1, 1, 0.08)
+	st.set_corner_radius_all(14)
+	for k in ["normal", "hover", "pressed"]:
+		pause.add_theme_stylebox_override(k, st)
+	pause.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	pause.pressed.connect(func(): main.toggle_pause())
+	add_child(pause)
+	_pause_button = pause
 
 
 func _show_banner(text: String) -> void:
@@ -24,6 +39,8 @@ func _show_banner(text: String) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	banner_t -= delta
+	if _pause_button:
+		_pause_button.visible = main.mode == "play"
 	queue_redraw()
 
 
@@ -77,7 +94,7 @@ func _draw() -> void:
 	var bar := Rect2(24, 124, Arena.W - 48, 14)
 	draw_rect(bar, Color(1, 1, 1, 0.1))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * RunState.xp / float(RunState.xp_need), bar.size.y)), Color("a6e3a1"))
-	_text("LV %d" % RunState.level, Vector2(260, 104), 26, Color("a6e3a1"))
+	_text("LV %d" % RunState.level, Vector2(230, 70), 26, Color("a6e3a1"))
 
 	_draw_style_meter()
 

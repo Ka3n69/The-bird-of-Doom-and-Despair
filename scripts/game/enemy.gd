@@ -101,9 +101,9 @@ func _shooter(delta: float) -> void:
 func _fire(charged: bool) -> void:
 	var dir: Vector2 = (main.bird.position - position).normalized()
 	if charged:
-		main.pool.fire(position + dir * radius, dir * 230.0, true, 16.0, 1.0, Color("f38ba8"), 0, true)
+		main.pool.fire(position + dir * radius, dir * 290.0, true, 16.0, 1.0, Color("f38ba8"), 0, true)
 	else:
-		main.pool.fire(position + dir * radius, dir * 280.0, true, 9.0, 0.5, Color("fab387"))
+		main.pool.fire(position + dir * radius, dir * 350.0, true, 9.0, 0.5, Color("fab387"))
 
 
 func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:

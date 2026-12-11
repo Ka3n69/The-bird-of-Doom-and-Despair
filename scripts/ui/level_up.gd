@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(title)
 
 	_box = VBoxContainer.new()
-	_box.position = Vector2(70, 360)
+	_box.position = Vector2(70, 340)
 	_box.size = Vector2(Arena.W - 140, 700)
 	_box.add_theme_constant_override("separation", 28)
 	add_child(_box)
@@ -43,10 +43,10 @@ func open(choices: Array) -> void:
 		var b := Button.new()
 		var next_level := RunState.upgrade_level(u.id) + 1
 		var level_text := "" if u.max_level > 50 else "   Lv %d" % next_level
-		b.text = "%s%s\n%s" % [u.title, level_text, u.description]
-		b.custom_minimum_size = Vector2(Arena.W - 140, 190)
+		b.text = "%s%s\n%s\n%s" % [u.title, level_text, u.description, StatsText.preview(u)]
+		b.custom_minimum_size = Vector2(Arena.W - 140, 220)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.add_theme_font_size_override("font_size", 34)
+		b.add_theme_font_size_override("font_size", 30)
 		b.add_theme_stylebox_override("normal", _style(Color("1e1e2e"), Color("89dceb")))
 		b.add_theme_stylebox_override("hover", _style(Color("313244"), Color("f9e2af")))
 		b.add_theme_stylebox_override("pressed", _style(Color("45475a"), Color("f9e2af")))

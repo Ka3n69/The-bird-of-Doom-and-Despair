@@ -6,4 +6,4 @@ const H := 1280.0
 const TOP := 150.0
 const BOTTOM := 1200.0
 const BIRD_X := 170.0
-const SCROLL_SPEED := 200.0
+const SCROLL_SPEED := 330.0

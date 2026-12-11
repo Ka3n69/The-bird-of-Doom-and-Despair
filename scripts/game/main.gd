@@ -12,6 +12,14 @@ var director: WaveDirector
 var fx: Fx
 var hud: Hud
 var level_up: LevelUpPanel
+var stats_panel: StatsPanel
+var pulse := 0.0
+
+const PALETTES := [
+	{"bg": Color("11111b"), "line": Color("89b4fa")},
+	{"bg": Color("0c1716"), "line": Color("94e2d5")},
+	{"bg": Color("1a0d13"), "line": Color("f38ba8")},
+]
 var scroll := 0.0
 var mode := "title"  # title, play, over
 var over_t := 0.0
@@ -26,6 +34,12 @@ func _enter_tree() -> void:
 
 
 func _setup_input() -> void:
+	if not InputMap.has_action("pause"):
+		InputMap.add_action("pause")
+		for k in [KEY_ESCAPE, KEY_P]:
+			var pe := InputEventKey.new()
+			pe.physical_keycode = k
+			InputMap.action_add_event("pause", pe)
 	if InputMap.has_action("thrust"):
 		return
 	InputMap.add_action("thrust")
@@ -75,6 +89,9 @@ func _ready() -> void:
 	level_up = LevelUpPanel.new()
 	level_up.picked.connect(_on_upgrade_picked)
 	ui.add_child(level_up)
+	stats_panel = StatsPanel.new()
+	stats_panel.resumed.connect(toggle_pause)
+	ui.add_child(stats_panel)
 
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.level_up_ready.connect(_on_level_up_ready)
@@ -83,6 +100,7 @@ func _ready() -> void:
 	Events.hearts_changed.connect(func(): _hurt_this_wave = true)
 	Events.run_over.connect(_on_run_over)
 	Style.rank_changed.connect(_on_rank_changed)
+	Events.beat.connect(_on_beat)
 	if _autoplay:
 		_start_run()
 
@@ -94,14 +112,18 @@ func _process(delta: float) -> void:
 			if Input.is_action_just_pressed("thrust"):
 				_start_run()
 		"play":
-			scroll += delta * Arena.SCROLL_SPEED
-			RunState.time += delta
+			if Input.is_action_just_pressed("pause"):
+				toggle_pause()
+			if not get_tree().paused:
+				scroll += delta * Arena.SCROLL_SPEED
+				RunState.time += delta
 		"over":
 			if _autoplay and over_t == 0.0:
 				print("RUN OVER stage=%d wave=%d kills=%d level=%d time=%.1f score=%d best_rank=%s upgrades=%s" % [RunState.stage, RunState.wave, RunState.kills, RunState.level, RunState.time, Style.score, Style.RANKS[Style.best_rank]["letter"], RunState.upgrades])
 			over_t += delta / max(Engine.time_scale, 0.01)
 			if over_t > 1.2 and Input.is_action_just_pressed("thrust"):
 				get_tree().reload_current_scene()
+	pulse = max(0.0, pulse - delta * 3.5)
 	queue_redraw()
 
 
@@ -134,6 +156,7 @@ func _start_run() -> void:
 	RunState.running = true
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	Sfx.play("start")
+	Sfx.play_music()
 	Platform.gameplay_start()
 
 
@@ -380,6 +403,7 @@ func _open_level_up() -> void:
 		RunState.pending_levels = 0
 		return
 	Sfx.play("levelup", 0.0, 0.0)
+	Sfx.duck(true)
 	get_tree().paused = true
 	level_up.open(choices)
 	if _autoplay:
@@ -402,10 +426,37 @@ func _on_upgrade_picked(u: UpgradeData) -> void:
 	RunState.apply_upgrade(u)
 	RunState.pending_levels -= 1
 	level_up.close()
+	Sfx.play("powerup", 0.0, 0.0)
+	Juice.burst(bird.position, Color("a6e3a1"), 30, 520.0)
+	Juice.burst(bird.position, Color("f9e2af"), 16, 300.0)
+	Juice.ring(bird.position, 140.0, Color("a6e3a1"))
+	Juice.flash(Color("a6e3a1"), 0.15)
+	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), Color("a6e3a1"), 40)
 	if RunState.pending_levels > 0:
 		_open_level_up()
 	else:
+		Sfx.duck(false)
 		get_tree().paused = false
+
+
+## Pause button and Esc/P: freezes the run and shows the stats screen.
+func toggle_pause() -> void:
+	if mode != "play" or level_up.visible:
+		return
+	if stats_panel.visible:
+		stats_panel.close()
+		Sfx.duck(false)
+		get_tree().paused = false
+	else:
+		get_tree().paused = true
+		Sfx.duck(true)
+		stats_panel.open()
+
+
+func _on_beat(b: int) -> void:
+	if mode != "play" or get_tree().paused:
+		return
+	pulse = 1.0 if b % 4 == 0 else 0.55
 
 
 func _on_run_over() -> void:
@@ -416,6 +467,7 @@ func _on_run_over() -> void:
 	Juice.impact_frame(0.1)
 	Juice.flash(Color.WHITE, 0.6)
 	Sfx.play("death", 0.0, 0.0)
+	Sfx.stop_music()
 	bird.visible = false
 	Platform.gameplay_stop()
 	# slow-motion death
@@ -427,11 +479,17 @@ func _on_run_over() -> void:
 # --- background -------------------------------------------------------------
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color("11111b"))
-	var far := fmod(scroll * 0.35, 240.0)
-	for i in range(-1, 5):
-		var x := i * 240.0 - far
-		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(1, 1, 1, 0.03))
+	var pal: Dictionary = PALETTES[(RunState.stage - 1) % PALETTES.size()]
+	var line_col: Color = pal["line"]
+	draw_rect(Rect2(0, 0, Arena.W, Arena.H), pal["bg"])
+	# grid that pulses on the beat
+	var far := fmod(scroll * 0.35, 120.0)
+	for i in range(-1, 8):
+		var x := i * 120.0 - far
+		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(line_col, 0.04 + 0.08 * pulse))
+	for j in range(1, 9):
+		var y := Arena.TOP + j * (Arena.BOTTOM - Arena.TOP) / 9.0
+		draw_rect(Rect2(0, y, Arena.W, 2), Color(line_col, 0.03 + 0.05 * pulse))
 	# speed lines
 	for i in 9:
 		var y := Arena.TOP + 60.0 + fmod(i * 397.0, Arena.BOTTOM - Arena.TOP - 120.0)
@@ -441,7 +499,7 @@ func _draw() -> void:
 	var near := fmod(scroll, 120.0)
 	for i in range(-1, 8):
 		var x := i * 120.0 - near
-		draw_rect(Rect2(x, Arena.BOTTOM, 60, Arena.H - Arena.BOTTOM), Color("1e1e2e"))
+		draw_rect(Rect2(x, Arena.BOTTOM, 60, Arena.H - Arena.BOTTOM), Color(line_col, 0.12 + 0.2 * pulse))
 	draw_rect(Rect2(0, 0, Arena.W, Arena.TOP), Color("181825"))
-	draw_line(Vector2(0, Arena.TOP), Vector2(Arena.W, Arena.TOP), Color("313244"), 3)
-	draw_line(Vector2(0, Arena.BOTTOM), Vector2(Arena.W, Arena.BOTTOM), Color("313244"), 3)
+	draw_line(Vector2(0, Arena.TOP), Vector2(Arena.W, Arena.TOP), Color(line_col, 0.35 + 0.5 * pulse), 3)
+	draw_line(Vector2(0, Arena.BOTTOM), Vector2(Arena.W, Arena.BOTTOM), Color(line_col, 0.35 + 0.5 * pulse), 3)

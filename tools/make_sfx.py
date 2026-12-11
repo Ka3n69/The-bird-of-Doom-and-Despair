@@ -44,3 +44,43 @@ save("rankup", arp([784, 988, 1175, 1568], 0.05) * 0.6, 0.5)
 save("close", sweep(1500, 2200, 0.08) * env(int(SR*0.08)), 0.35)
 save("death", mix(sweep(400, 40, 0.9, "saw") * env(int(SR*0.9), power=1.2), lowpass(noise(0.6), 3) * env(int(SR*0.6), power=2)), 0.9)
 save("start", arp([392, 523, 784], 0.08), 0.45)
+
+# power-up: rising sparkle arpeggio over a whoosh
+spark = arp([659, 880, 1175, 1568, 2093], 0.045, kind="sine")
+save("powerup", mix(spark, lowpass(noise(0.3), 3) * np.linspace(0, 1, int(SR*0.3)) * env(int(SR*0.3), power=0.6) * 0.25), 0.6)
+
+# Placeholder music loop: 8 bars at 128 BPM in A minor (kick, clap, hats, bass, lead).
+def music_loop(path, bpm=128, bars=8, sr=22050):
+    beat = 60.0 / bpm
+    n = int(sr * beat * 4 * bars)
+    y = np.zeros(n)
+    def put(x, at):
+        i = int(at * sr); j = min(n, i + len(x)); y[i:j] += x[: j - i]
+    def tt(d): return np.arange(int(sr * d)) / sr
+    def env2(d, p=2.0): x = np.linspace(0, 1, int(sr * d)); return (1 - x) ** p
+    kick_d = 0.22; k_t = tt(kick_d)
+    kick = np.sin(2 * np.pi * np.cumsum(np.geomspace(140, 45, len(k_t))) / sr) * env2(kick_d, 1.5)
+    hat = rng.uniform(-1, 1, int(sr * 0.04)); hat = (hat - np.convolve(hat, np.ones(4) / 4, mode="same")) * env2(0.04, 3)
+    clap = rng.uniform(-1, 1, int(sr * 0.12)) * env2(0.12, 3)
+    roots = [110.0, 87.31, 130.81, 98.0]  # A, F, C, G
+    for b in range(bars * 4):
+        t0 = b * beat
+        put(kick, t0)
+        put(hat * 0.35, t0 + beat / 2)
+        if b % 2 == 1: put(clap * 0.45, t0)
+        root = roots[(b // 8) % 4]
+        for s in range(2):  # eighth-note bass, root then octave
+            f = root * (1 if s == 0 else 2)
+            d = beat / 2; x = tt(d)
+            saw = 2 * ((f * x) % 1) - 1
+            put(np.convolve(saw, np.ones(6) / 6, mode="same") * env2(d, 0.8) * 0.35, t0 + s * d)
+        chord = [root * 4, root * 4 * 1.189, root * 4 * 1.498]
+        for s in range(4):  # sixteenth-note lead arpeggio
+            f = chord[(b * 4 + s) % 3]; d = beat / 4; x = tt(d)
+            put(np.sign(np.sin(2 * np.pi * f * x)) * env2(d, 2.5) * 0.09, t0 + s * d)
+    y = y / np.max(np.abs(y)) * 0.8
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((y * 32767).astype(np.int16).tobytes())
+
+os.makedirs(os.path.join(out, "..", "music"), exist_ok=True)
+music_loop(os.path.join(out, "..", "music", "placeholder_loop_128bpm.wav"))

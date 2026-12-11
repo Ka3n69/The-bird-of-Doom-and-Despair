@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	if thrusting:
 		vel_y -= RunState.stat("thrust") * delta
 	vel_y += RunState.stat("gravity") * delta
-	vel_y = clamp(vel_y, -650.0, 800.0)
+	vel_y = clamp(vel_y, -820.0, 980.0)
 	position.y += vel_y * delta
 	if position.y < Arena.TOP + radius:
 		position.y = Arena.TOP + radius

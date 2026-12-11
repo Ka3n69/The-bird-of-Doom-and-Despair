@@ -3,16 +3,21 @@ extends Node2D
 ## Runs the stage: starts waves from StageData, warns before each spawn,
 ## and ends a wave only when every enemy on it is dead.
 
-const WARN_TIME := 1.0
+const WARN_TIME := 0.8
 
 var main: Node
 var queue: Array = []      # groups of enemy ids still to spawn this wave
 var warnings: Array = []   # [y, time_left, enemy_id]
 var spawn_t := 0.0
 var in_wave := false
-var break_t := 1.0
+var break_t := 0.6
 var blink := 0.0
-var obstacle_t := 4.0
+var next_pattern_beat := 4
+var pending: Array = []  # [beat, kind, args]
+
+
+func _ready() -> void:
+	Events.beat.connect(_on_beat)
 
 
 func stage_data() -> StageData:
@@ -30,10 +35,6 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if not RunState.running:
 		return
-	obstacle_t -= delta
-	if obstacle_t <= 0.0:
-		_spawn_obstacles()
-		obstacle_t = randf_range(3.4, 4.8) / (1.0 + 0.2 * (RunState.stage - 1) + 0.05 * RunState.wave)
 	for i in range(warnings.size() - 1, -1, -1):
 		warnings[i][1] -= delta
 		if warnings[i][1] <= 0.0:
@@ -45,7 +46,7 @@ func _physics_process(delta: float) -> void:
 			if spawn_t <= 0.0:
 				for id in queue.pop_front():
 					warnings.append([randf_range(Arena.TOP + 60.0, Arena.BOTTOM - 60.0), WARN_TIME, id])
-				spawn_t = randf_range(1.3, 2.1)
+				spawn_t = randf_range(0.6, 1.1)
 		elif warnings.is_empty() and main.enemy_count() == 0:
 			_finish_wave()
 	else:
@@ -80,9 +81,9 @@ func _finish_wave() -> void:
 		Events.stage_cleared.emit(RunState.stage)
 		RunState.stage += 1
 		RunState.wave = 0
-		break_t = 3.5
+		break_t = 1.5
 	else:
-		break_t = 2.5
+		break_t = 0.8
 
 
 func _draw() -> void:
@@ -96,23 +97,69 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x + 16, y - 20), Vector2(x + 16, y + 20), Vector2(x - 12, y)]), Color(c, 0.85))
 
 
-func _spawn_obstacles() -> void:
-	var x := Arena.W + 120.0
+## Obstacles arrive on the beat of the music, in short patterns.
+func _on_beat(b: int) -> void:
+	if not RunState.running or get_tree().paused:
+		return
+	for i in range(pending.size() - 1, -1, -1):
+		if pending[i][0] <= b:
+			_place(pending[i][1], pending[i][2])
+			pending.remove_at(i)
+	if b >= next_pattern_beat and b % 2 == 0:
+		var length := _queue_pattern(b)
+		# shorter gaps between patterns while no enemies are around, so there is no dead air
+		var gap: int = [6, 4, 4][min(RunState.stage, 3) - 1]
+		if main.enemy_count() == 0:
+			gap = 2
+		next_pattern_beat = b + length + gap
+
+
+## Queues a random pattern starting at beat b. Returns how many beats it lasts.
+func _queue_pattern(b: int) -> int:
 	var field := Arena.BOTTOM - Arena.TOP
-	var roll := randf()
-	if roll < 0.35:
-		var top := randf() < 0.5
-		var h := field * randf_range(0.25, 0.42)
-		main.spawn_pillar(x, top, h)
-	elif roll < 0.65:
-		var gap := randf_range(330.0, 400.0)
-		var center := randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
-		main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP)
-		main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0))
-	else:
-		var y := randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0)
-		var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0].pick_random()
-		var spin := 0.0
-		if RunState.stage >= 2 and randf() < 0.5:
-			spin = [-1.3, 1.3].pick_random()
-		main.spawn_zapper(x, y, angle, spin)
+	var options := ["single", "gate", "zapper"]
+	if RunState.stage >= 1 and RunState.wave >= 2:
+		options.append("stairs")
+	if RunState.stage >= 2:
+		options.append_array(["zap_pair", "stairs"])
+	match options.pick_random():
+		"single":
+			pending.append([b, "pillar", [randf() < 0.5, field * randf_range(0.28, 0.45)]])
+			return 2
+		"gate":
+			var gap := randf_range(320.0, 380.0) - 20.0 * (RunState.stage - 1)
+			var center := randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
+			pending.append([b, "gate", [center, gap]])
+			return 2
+		"zapper":
+			var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0].pick_random()
+			var spin: float = [-1.4, 1.4].pick_random() if RunState.stage >= 2 and randf() < 0.5 else 0.0
+			pending.append([b, "zapper", [randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0), angle, spin]])
+			return 2
+		"zap_pair":
+			var y := randf_range(Arena.TOP + 250.0, Arena.BOTTOM - 250.0)
+			pending.append([b, "zapper", [y - 160.0, 0.0, 0.0]])
+			pending.append([b + 2, "zapper", [y + 160.0, 0.0, 0.0]])
+			return 4
+		"stairs":
+			# alternating pillars that make you weave, one every 2 beats
+			var top := randf() < 0.5
+			for k in 3:
+				pending.append([b + k * 2, "pillar", [top, field * (0.32 + 0.05 * k)]])
+				top = not top
+			return 6
+	return 2
+
+
+func _place(kind: String, args: Array) -> void:
+	var x := Arena.W + 120.0
+	match kind:
+		"pillar":
+			main.spawn_pillar(x, args[0], args[1])
+		"gate":
+			var center: float = args[0]
+			var gap: float = args[1]
+			main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP)
+			main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0))
+		"zapper":
+			main.spawn_zapper(x, args[0], args[1], args[2])

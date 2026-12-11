@@ -3,13 +3,13 @@ extends Node
 
 const BASE_STATS := {
 	"fire_interval": 0.5,
-	"bullet_speed": 330.0,
+	"bullet_speed": 460.0,
 	"bullet_damage": 1.0,
 	"projectiles": 1.0,
 	"pierce": 0.0,
 	"magnet": 130.0,
-	"thrust": 2500.0,
-	"gravity": 1450.0,
+	"thrust": 3300.0,
+	"gravity": 1950.0,
 	"hammer_cooldown": 1.6,
 	"hammer_reach": 1.0,
 	"hammer_damage": 3.0,

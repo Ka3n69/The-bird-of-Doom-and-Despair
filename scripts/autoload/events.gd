@@ -9,3 +9,5 @@ signal wave_started(stage: int, wave: int)
 signal wave_cleared(stage: int, wave: int)
 signal stage_cleared(stage: int)
 signal run_over
+## Fires on every beat of the music (index counts up from the start of the track).
+signal beat(index: int)
