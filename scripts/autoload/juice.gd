@@ -82,10 +82,18 @@ func ring(pos: Vector2, radius: float, color: Color) -> void:
 		fx.ring(pos, radius, color)
 
 
+var _popups: Array = []
+
+
 func popup(text: String, pos: Vector2, color := Color.WHITE, size := 34) -> void:
 	if world == null or not is_instance_valid(world):
 		return
+	# too many popups at once just becomes noise and costs frames
+	_popups = _popups.filter(func(p): return is_instance_valid(p))
+	if _popups.size() >= 10 and size < 44:
+		return
 	var t := FloatText.new()
+	_popups.append(t)
 	t.text = text
 	t.color = color
 	t.size = size

@@ -6,13 +6,23 @@ var parts: Array = []  # [pos, vel, age, life, color, size]
 var rings: Array = []  # [pos, radius, age, life, color]
 
 
+const MAX_PARTS := 350
+
+
 func burst(pos: Vector2, color: Color, count: int, speed := 300.0) -> void:
+	# past the cap, bursts get thinner instead of piling up
+	if parts.size() > MAX_PARTS:
+		count = mini(count, 3)
+	if parts.size() > MAX_PARTS * 2:
+		return
 	for i in count:
 		var v := Vector2.from_angle(randf() * TAU) * randf_range(speed * 0.3, speed)
 		parts.append([pos, v, 0.0, randf_range(0.25, 0.55), color, randf_range(3.0, 6.0)])
 
 
 func ring(pos: Vector2, radius: float, color: Color) -> void:
+	if rings.size() > 30:
+		return
 	rings.append([pos, radius, 0.0, 0.3, color])
 
 
@@ -39,4 +49,4 @@ func _draw() -> void:
 		draw_rect(Rect2(p[0] - Vector2(s, s), Vector2(s, s) * 2.0), Color(p[4], t))
 	for r in rings:
 		var t: float = r[2] / r[3]
-		draw_arc(r[0], r[1] * (0.4 + 0.6 * t), 0.0, TAU, 40, Color(r[4], 1.0 - t), 6.0 * (1.0 - t) + 1.0)
+		draw_arc(r[0], r[1] * (0.4 + 0.6 * t), 0.0, TAU, 28, Color(r[4], 1.0 - t), 6.0 * (1.0 - t) + 1.0)

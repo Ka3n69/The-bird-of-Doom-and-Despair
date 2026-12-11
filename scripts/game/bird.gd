@@ -129,7 +129,7 @@ func _hammer(delta: float) -> void:
 	if hammer_cd > 0.0 or not RunState.running:
 		return
 	var reach := hammer_range()
-	var target: Node2D = null
+	var target = null
 	for e in main.enemies_node.get_children():
 		if not e.dead and e.position.distance_to(position) < reach + e.radius:
 			target = e

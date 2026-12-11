@@ -38,6 +38,40 @@ var hammer_chain := 0
 var speed_mult := 1.0
 ## Per-run counters for missions: parry, smash, risky, graze, elite, boss, max_combo.
 var counters: Dictionary = {}
+## Adaptive enemy toughness: rises when the bird kills too fast, eases off when kills are slow.
+## Keeps late-game enemies from melting instantly however strong the build gets.
+var enemy_hp_mult := 1.0
+var _ttk: Array[float] = []
+
+
+## How hard everything hits and fires, from the bird's level (1.0 at level 1).
+func threat() -> float:
+	return 1.0 + minf(0.02 * (level - 1), 0.6)
+
+
+## Called on every kill with how long the enemy lived on screen.
+func record_kill_time(seconds: float) -> void:
+	_ttk.append(seconds)
+	if _ttk.size() > 24:
+		_ttk.pop_front()
+
+
+## Called once a second during play.
+func tune_difficulty() -> void:
+	if _ttk.size() < 8:
+		return
+	var avg := 0.0
+	for x in _ttk:
+		avg += x
+	avg /= _ttk.size()
+	# target: a normal enemy takes about 1.3s of focused fire to drop
+	if avg < 0.9:
+		enemy_hp_mult *= 1.08
+	elif avg < 1.3:
+		enemy_hp_mult *= 1.03
+	elif avg > 2.4:
+		enemy_hp_mult *= 0.95
+	enemy_hp_mult = clampf(enemy_hp_mult, 1.0, 60.0)
 
 
 func count(key: String, amount := 1) -> void:
@@ -60,6 +94,8 @@ func reset() -> void:
 	hammer_chain = 0
 	speed_mult = 1.0
 	counters = {}
+	enemy_hp_mult = 1.0
+	_ttk.clear()
 
 
 func _xp_for(lv: int) -> int:

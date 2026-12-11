@@ -18,6 +18,7 @@ var charging := 0.0
 var ring_offset := 0.0
 ## Elites: bigger, gold-rimmed, much tougher, drop 4x the XP.
 var elite := false
+var born := 0.0
 var radius: float:
 	get:
 		return data.radius * (1.35 if elite else 1.0)
@@ -35,11 +36,16 @@ func setup(d: EnemyData, hp_scale: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	born += delta
 	flash = max(0.0, flash - delta)
 	if data.behaviour == "shooter":
 		_shooter(delta)
 	else:
 		_charger(delta)
+	# once on screen, never get pushed back out where the bird can't aim
+	if born > 1.5:
+		position.x = minf(position.x, Arena.W - radius * 0.6)
+		position.y = clampf(position.y, Arena.TOP + radius * 0.5, Arena.BOTTOM - radius * 0.5)
 	queue_redraw()
 
 
@@ -55,7 +61,7 @@ func _charger(delta: float) -> void:
 			vel = vel.move_toward(Vector2.ZERO, 1200.0 * delta)
 			position += vel * delta
 			if timer <= 0.0:
-				vel = (bird.position - position).normalized() * data.charge_speed
+				vel = (bird.position - position).normalized() * data.charge_speed * (0.85 + 0.25 * RunState.threat())
 				state = 2
 		2:
 			position += vel * delta
@@ -86,6 +92,8 @@ func _shooter(delta: float) -> void:
 		return
 	bob += delta * 2.0
 	position.y = hover_target.y + sin(bob) * 26.0
+	# drift back if knocked away from its spot (e.g. off the right edge)
+	position.x = move_toward(position.x, hover_target.x, data.speed * delta)
 	if charging > 0.0:
 		charging -= delta
 		if charging <= 0.0:
@@ -93,7 +101,7 @@ func _shooter(delta: float) -> void:
 		return
 	timer -= delta
 	if timer <= 0.0:
-		timer = data.shot_interval
+		timer = data.shot_interval / RunState.threat()
 		shot_count += 1
 		if data.charged_every > 0 and shot_count % data.charged_every == 0:
 			charging = 0.9
@@ -112,15 +120,15 @@ func _fire(charged: bool) -> void:
 	match pattern:
 		"spread":
 			for a in [-0.28, 0.0, 0.28]:
-				main.pool.fire(position + dir * radius, dir.rotated(a) * 330.0, true, 9.0, 0.5, data.color)
+				main.pool.fire(position + dir * radius, dir.rotated(a) * 330.0 * RunState.threat(), true, 9.0, 0.5, data.color)
 		"ring":
 			var n: int = 10 + 2 * mini(RunState.stage, 3)
 			ring_offset += 0.25
 			for i in n:
 				var d := Vector2.from_angle(ring_offset + TAU * i / n)
-				main.pool.fire(position + d * radius, d * 210.0, true, 9.0, 0.5, data.color)
+				main.pool.fire(position + d * radius, d * 210.0 * RunState.threat(), true, 9.0, 0.5, data.color)
 		_:
-			main.pool.fire(position + dir * radius, dir * 350.0, true, 9.0, 0.5, data.color)
+			main.pool.fire(position + dir * radius, dir * 350.0 * RunState.threat(), true, 9.0, 0.5, data.color)
 
 
 func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
@@ -131,8 +139,26 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 	position += dir * (4.0 if data.heavy else 10.0) * (3.0 if source != "blaster" else 1.0)
 	if hp <= 0.0:
 		dead = true
+		if not self is Boss:
+			RunState.record_kill_time(born / (3.0 if elite else 1.0))
+		_revenge()
 		Events.enemy_killed.emit(self, source)
 		queue_free()
+
+
+## Late game: some enemies burst into a ring of slow bullets when they die,
+## so mowing everything down still means dodging the fallout.
+func _revenge() -> void:
+	if RunState.level < 10 or self is Boss:
+		return
+	var chance := 1.0 if elite else clampf(0.02 * (RunState.level - 9), 0.0, 0.4)
+	if randf() >= chance:
+		return
+	var n := 8 if elite else 5
+	var off := randf() * TAU
+	for i in n:
+		var d := Vector2.from_angle(off + TAU * i / n)
+		main.pool.fire(position + d * 10.0, d * 170.0, true, 8.0, 0.5, Color("f38ba8"))
 
 
 func _facing() -> Vector2:

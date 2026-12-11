@@ -159,13 +159,14 @@ func _process(delta: float) -> void:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
 				if int(RunState.time) != int(RunState.time - delta):
+					RunState.tune_difficulty()
 					for m in Meta.check_missions():
 						Juice.popup("MISSION DONE!", Vector2(Arena.W / 2.0, Arena.H * 0.33), Color("f9e2af"), 48)
 						hud.show_banner(m["text"] + "  +%d" % m["reward"])
 						Sfx.play("powerup", 0.0, 0.0, 1.3)
 				if _autoplay and boss and is_instance_valid(boss) and int(RunState.time / 2.0) != int((RunState.time - delta) / 2.0): print("boss hp=%d/%d t=%.0f hearts=%.1f" % [boss.hp, boss.max_hp, RunState.time, RunState.hearts])
 				if _autoplay and int(RunState.time / 10.0) != int((RunState.time - delta) / 10.0):
-					print("t=%d stage=%d-%d lv=%d hearts=%.1f kills=%d enemies=%d rank=%s" % [RunState.time, RunState.stage, RunState.wave, RunState.level, RunState.hearts, RunState.kills, enemy_count(), Style.RANKS[Style.rank()]["letter"]])
+					print("t=%d stage=%d-%d lv=%d hearts=%.1f kills=%d enemies=%d rank=%s hpx=%.1f" % [RunState.time, RunState.stage, RunState.wave, RunState.level, RunState.hearts, RunState.kills, enemy_count(), Style.RANKS[Style.rank()]["letter"], RunState.enemy_hp_mult])
 				combo_t += delta
 				if combo_t > COMBO_WINDOW and combo > 0:
 					combo = 0
@@ -201,6 +202,9 @@ func _process(delta: float) -> void:
 
 
 var _shot_t := 0.0
+var _bench_acc := 0.0
+var _bench_max := 0.0
+var _bench_n := 0
 var _shot_n := 0
 
 
@@ -219,6 +223,19 @@ func _dev_screenshots(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_dev_screenshots(delta)
+	if "--bench" in OS.get_cmdline_user_args():
+		_bench_acc += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) + Performance.get_monitor(Performance.TIME_PROCESS)
+		_bench_max = maxf(_bench_max, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) + Performance.get_monitor(Performance.TIME_PROCESS))
+		_bench_n += 1
+		if _bench_n >= 300:
+			var nb := 0
+			for b in pool.bullets:
+				if b.active:
+					nb += 1
+			print("bench t=%d avg=%.2fms max=%.2fms nodes=%d bullets=%d gems=%d parts=%d enemies=%d lv=%d" % [RunState.time, _bench_acc / _bench_n * 1000.0, _bench_max * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nb, gems_node.get_child_count(), fx.parts.size(), enemy_count(), RunState.level])
+			_bench_acc = 0.0
+			_bench_max = 0.0
+			_bench_n = 0
 	_clock += delta
 	if mode == "play":
 		_collisions()
@@ -282,7 +299,7 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
-	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.3)
+	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4)
 	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
@@ -478,11 +495,7 @@ func _collisions() -> void:
 				Style.add(12.0, "+ GRAZE")
 				RunState.count("graze")
 				charge_overdrive(0.6)
-				var gg := Gem.new()
-				gg.main = self
-				gg.attract = true
-				gg.position = b.position
-				gems_node.add_child.call_deferred(gg)
+				_spawn_gem(b.position, 1, true)
 			continue
 		for e in enemies:
 			if e.dead or b.hit_ids.has(e.get_instance_id()):
@@ -696,12 +709,7 @@ func _smash_obstacle(o: Node2D) -> void:
 	explode_from.call_deferred(hit_pos, 200.0 + 25.0 * k, 3.0 + k, green, "ram")
 	# XP shower, pulled straight to the bird
 	for i in 3 + k:
-		var g := Gem.new()
-		g.main = self
-		g.value = 1
-		g.attract = true
-		g.position = o.position + Vector2(randf_range(-30, 30), randf_range(-span / 3.0, span / 3.0))
-		gems_node.add_child.call_deferred(g)
+		_spawn_gem(o.position + Vector2(randf_range(-30, 30), randf_range(-span / 3.0, span / 3.0)), 1, true)
 	# keep the high going: every smash adds overdrive time (up to 2s over the start)
 	overdrive_t = minf(overdrive_t + 0.6, overdrive_len + 2.0)
 	overdrive_len = maxf(overdrive_len, overdrive_t)
@@ -718,10 +726,18 @@ func _block(pos: Vector2, big: bool) -> void:
 		Juice.hitstop(0.04)
 
 
-func _spawn_gem(pos: Vector2, value: int) -> void:
+func _spawn_gem(pos: Vector2, value: int, attract := false) -> void:
+	# lots of gems on screen: fold the value into an existing one instead
+	if gems_node.get_child_count() > 90:
+		var others := gems_node.get_children()
+		var g0: Gem = others[randi() % others.size()]
+		if not g0.risky:
+			g0.value += value
+			return
 	var g := Gem.new()
 	g.main = self
 	g.value = value
+	g.attract = attract
 	g.position = pos
 	gems_node.add_child.call_deferred(g)
 

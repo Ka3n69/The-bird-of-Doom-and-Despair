@@ -40,5 +40,5 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -s), Vector2(s * 0.7, 0), Vector2(0, s), Vector2(-s * 0.7, 0)]), Color("f9e2af"))
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.5), Vector2(s * 0.35, 0), Vector2(0, s * 0.5), Vector2(-s * 0.35, 0)]), Color.WHITE)
 		return
-	var s := 9.0 + value * 2.0
+	var s := minf(9.0 + value * 2.0, 20.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -s), Vector2(s * 0.7, 0), Vector2(0, s), Vector2(-s * 0.7, 0)]), Color("a6e3a1"))

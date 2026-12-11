@@ -37,3 +37,7 @@ pointing/emulate_mouse_from_touch=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.067, 0.067, 0.106, 1)
+
+[physics]
+
+common/max_physics_steps_per_frame=3

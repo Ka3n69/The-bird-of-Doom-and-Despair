@@ -40,12 +40,12 @@ func stage_data() -> StageData:
 func hp_scale() -> float:
 	var extra: int = max(0, RunState.stage - Catalog.STAGES.size())
 	# enemies toughen up as the bird levels, so they keep up with its upgrades
-	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1))
+	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1)) * RunState.enemy_hp_mult
 
 
 ## How many enemies we want alive at once; grows with the bird's level.
 func min_alive() -> int:
-	return mini(3 + RunState.level / 2, 14)
+	return mini(3 + RunState.level / 2, 18)
 
 
 func _physics_process(delta: float) -> void:
@@ -123,7 +123,9 @@ func _start_boss() -> void:
 	queue.clear()
 	pending.clear()
 	# tough enough for a ~30s fight at the expected level, grows per stage
-	var hp := 160.0 * hp_scale() * (1.0 + 0.6 * (RunState.stage - 1))
+	# the adaptive multiplier counts less for bosses: one big target vs a swarm
+	var base := hp_scale() / RunState.enemy_hp_mult
+	var hp := 160.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1))
 	main.spawn_boss(hp)
 
 
