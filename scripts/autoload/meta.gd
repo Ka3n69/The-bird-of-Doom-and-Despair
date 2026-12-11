@@ -28,6 +28,25 @@ const BIRDS := [
 ]
 
 ## Per-bird upgrade tracks. Each level multiplies the listed stats.
+## Skins per bird: index 0 is the default. Unlocked by clearing that many stages with the bird.
+const SKINS := {
+	"grit": [
+		{"name": "Classic", "body": Color(0.54, 0.86, 0.92), "wing": Color(0.42, 0.74, 0.84), "stages": 0},
+		{"name": "Ember", "body": Color("f38ba8"), "wing": Color("eba0ac"), "stages": 1},
+		{"name": "Void", "body": Color("313244"), "wing": Color("cba6f7"), "stages": 3},
+	],
+	"boomer": [
+		{"name": "Classic", "body": Color("fab387"), "wing": Color("e07a4f"), "stages": 0},
+		{"name": "Army", "body": Color("8a9a5b"), "wing": Color("5c6b3a"), "stages": 1},
+		{"name": "Gold", "body": Color("f9e2af"), "wing": Color("e5c07b"), "stages": 3},
+	],
+	"zip": [
+		{"name": "Classic", "body": Color("f5c2e7"), "wing": Color("cba6f7"), "stages": 0},
+		{"name": "Neon", "body": Color("a6e3a1"), "wing": Color("94e2d5"), "stages": 1},
+		{"name": "Ghost", "body": Color("eff1f5"), "wing": Color("9399b2"), "stages": 3},
+	],
+}
+
 const TRACKS := [
 	{"id": "power", "name": "POWER", "info": "+6% bullet and hammer damage", "stats": {"bullet_damage": 1.06, "hammer_damage": 1.06}},
 	{"id": "rate", "name": "FIRE RATE", "info": "+5% fire rate", "stats": {"fire_interval": 0.952}},
@@ -49,6 +68,10 @@ const MISSION_KINDS := {
 	"boss": ["Beat %s %%d time(s)" % "GRIMBEAK", "boss", 1, 20],
 }
 
+var stage_clears := {}  # bird id -> most stages cleared in one run
+var skin := {}          # bird id -> chosen skin index
+var discovered := {}    # evolution id -> true
+var bosses_beaten := 0
 var missions: Array = []  # [{kind, target, reward, text}]
 var missions_done := 0
 var run_completed: Array = []
@@ -127,6 +150,10 @@ func load_game() -> void:
 	best_score = cfg.get_value("meta", "best_score", 0)
 	missions = cfg.get_value("meta", "missions", [])
 	missions_done = cfg.get_value("meta", "missions_done", 0)
+	stage_clears = cfg.get_value("meta", "stage_clears", {})
+	skin = cfg.get_value("meta", "skin", {})
+	discovered = cfg.get_value("meta", "discovered", {})
+	bosses_beaten = cfg.get_value("meta", "bosses_beaten", 0)
 	daily_day = cfg.get_value("meta", "daily_day", "")
 	daily_best = cfg.get_value("meta", "daily_best", 0)
 	if daily_day != today():
@@ -144,6 +171,10 @@ func save_game() -> void:
 	cfg.set_value("meta", "best_score", best_score)
 	cfg.set_value("meta", "missions", missions)
 	cfg.set_value("meta", "missions_done", missions_done)
+	cfg.set_value("meta", "stage_clears", stage_clears)
+	cfg.set_value("meta", "skin", skin)
+	cfg.set_value("meta", "discovered", discovered)
+	cfg.set_value("meta", "bosses_beaten", bosses_beaten)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
 	cfg.save(SAVE_PATH)
@@ -216,7 +247,28 @@ func daily_seed() -> int:
 	return hash("bird-of-doom-" + today())
 
 
+func skin_unlocked(bird_id: String, i: int) -> bool:
+	return stage_clears.get(bird_id, 0) >= int(SKINS[bird_id][i]["stages"])
+
+
+## The bird's look with its chosen skin applied.
+func look(bird_id := "") -> Dictionary:
+	var b := bird(bird_id).duplicate()
+	var i: int = skin.get(b["id"], 0)
+	if SKINS.has(b["id"]) and i < SKINS[b["id"]].size() and skin_unlocked(b["id"], i):
+		b["body"] = SKINS[b["id"]][i]["body"]
+		b["wing"] = SKINS[b["id"]][i]["wing"]
+	return b
+
+
 func finish_run() -> void:
+	var played: String = "grit" if daily else selected
+	stage_clears[played] = maxi(stage_clears.get(played, 0), RunState.stage - 1)
+	bosses_beaten += int(RunState.counters.get("boss", 0))
+	for id in RunState.upgrades:
+		var u := Catalog.upgrade(id)
+		if u and u.is_evolution():
+			discovered[id] = true
 	check_missions()
 	last_mission_feathers = 0
 	for m in run_completed:

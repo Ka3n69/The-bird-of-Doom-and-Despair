@@ -12,6 +12,7 @@ var _stats: Label
 var _feathers: Label
 var _fly: Button
 var _daily: Button
+var _collection: CollectionPanel
 var _unlock: Button
 var _rows: Array = []  # [label, pips label, button, track]
 var t := 0.0
@@ -57,6 +58,24 @@ func _ready() -> void:
 	_fly.pressed.connect(func(): Meta.daily = false; main._start_run())
 	_daily = _button("", Vector2(440, 1095), Vector2(240, 130), Color("89b4fa"), 26)
 	_daily.pressed.connect(func(): main.start_daily())
+	# tap the bird to cycle its skins
+	var skin_btn := Button.new()
+	skin_btn.flat = true
+	skin_btn.position = Vector2(170, 380)
+	skin_btn.size = Vector2(380, 180)
+	skin_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	skin_btn.pressed.connect(_next_skin)
+	add_child(skin_btn)
+	var coll := _button("COLLECTION", Vector2(24, 30), Vector2(230, 60), Color("cba6f7"), 22)
+	coll.pressed.connect(func(): _collection.open())
+	# own layer so it covers the whole title screen, HUD text included
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	_collection = CollectionPanel.new()
+	layer.add_child(_collection)
+	if "--collection" in OS.get_cmdline_user_args():
+		_collection.open.call_deferred()
 	_refresh()
 
 
@@ -107,6 +126,18 @@ func _flip(dir: int) -> void:
 	_refresh()
 
 
+func _next_skin() -> void:
+	var b: Dictionary = Meta.BIRDS[index]
+	var skins: Array = Meta.SKINS.get(b["id"], [])
+	if skins.is_empty() or not Meta.is_unlocked(b["id"]):
+		return
+	var i: int = (Meta.skin.get(b["id"], 0) + 1) % skins.size()
+	Meta.skin[b["id"]] = i
+	Meta.save_game()
+	Sfx.play("pickup", -4.0, 0.0, 1.0 + 0.2 * i)
+	_refresh()
+
+
 func _buy(track_id: String) -> void:
 	var b: Dictionary = Meta.BIRDS[index]
 	if Meta.buy_track(b["id"], track_id):
@@ -130,13 +161,26 @@ func _do_unlock() -> void:
 func _refresh() -> void:
 	var b: Dictionary = Meta.BIRDS[index]
 	var owned := Meta.is_unlocked(b["id"])
-	preview.apply_look(b)
-	preview.modulate = Color.WHITE if owned else Color(0.25, 0.25, 0.3)
+	var look := Meta.look(b["id"])
+	var si: int = Meta.skin.get(b["id"], 0)
+	var skins: Array = Meta.SKINS.get(b["id"], [])
+	var skin_ok := si == 0 or Meta.skin_unlocked(b["id"], si)
+	if skins.size() > si:
+		look["body"] = skins[si]["body"]
+		look["wing"] = skins[si]["wing"]
+	preview.apply_look(look)
+	preview.modulate = Color.WHITE if owned and skin_ok else Color(0.25, 0.25, 0.3)
 	_feathers.text = "%d FEATHERS" % Meta.feathers
 	_name.text = b["name"]
 	_name.add_theme_color_override("font_color", b["body"])
 	_tagline.text = b["tagline"]
 	_stats.text = "%d HEARTS   ·   BIRD %d OF %d" % [int(b["hearts"]), index + 1, Meta.BIRDS.size()]
+	if owned and skins.size() > 1:
+		var sk: Dictionary = skins[si]
+		if skin_ok:
+			_stats.text = "%d HEARTS  ·  SKIN: %s (tap bird)" % [int(b["hearts"]), sk["name"]]
+		else:
+			_stats.text = "%s SKIN LOCKED: clear %d stage%s with %s" % [sk["name"].to_upper(), sk["stages"], "" if sk["stages"] == 1 else "s", b["name"]]
 	for row in _rows:
 		var tr: Dictionary = row[3]
 		var lv := Meta.track_level(b["id"], tr["id"])

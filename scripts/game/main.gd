@@ -259,7 +259,7 @@ func _start_run() -> void:
 		randomize()
 		director.rng.randomize()
 		RunState.apply_bird(Meta.bird())
-		bird.apply_look(Meta.bird())
+		bird.apply_look(Meta.look())
 	# dev: "--give a,b,c" starts the run with those upgrades (repeat an id to stack it)
 	var gi := OS.get_cmdline_user_args().find("--give")
 	if gi >= 0 and gi + 1 < OS.get_cmdline_user_args().size():
