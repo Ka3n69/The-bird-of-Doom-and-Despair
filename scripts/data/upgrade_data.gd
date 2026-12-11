@@ -24,4 +24,4 @@ func is_evolution() -> bool:
 
 
 func is_weapon() -> bool:
-	return stat in ["rockets", "well", "beam"]
+	return stat in ["rockets", "well", "beam", "shield"]

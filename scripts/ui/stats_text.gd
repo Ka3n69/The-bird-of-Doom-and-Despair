@@ -14,8 +14,10 @@ const LABELS := {
 	"rockets": "Rocket Pod",
 	"well": "Gravity Well",
 	"beam": "Beamer",
+	"shield": "Bubble Shield",
+	"lifesteal": "Blood Feathers",
 }
-const WEAPONS := ["rockets", "well", "beam"]
+const WEAPONS := ["rockets", "well", "beam", "shield", "lifesteal"]
 
 
 static func fmt(stat: String, v: float) -> String:
@@ -28,7 +30,7 @@ static func fmt(stat: String, v: float) -> String:
 			return "%d%%" % roundi(v * 100.0)
 		"magnet", "projectiles", "pierce":
 			return "%d" % roundi(v)
-		"volatile", "rockets", "well", "beam":
+		"volatile", "rockets", "well", "beam", "shield", "lifesteal":
 			return "Lv %.1f" % v if fmod(v, 1.0) > 0.01 else "Lv %d" % roundi(v)
 	return "%.1f" % v
 

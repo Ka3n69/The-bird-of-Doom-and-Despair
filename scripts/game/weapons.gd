@@ -17,6 +17,10 @@ var beam_t := 1.5
 var beam_on := 0.0
 var beam_len := 0.3
 var beam_tick := 0.0
+var shield_t := 3.0
+var shield_on := 0.0
+var shield_len := 2.0
+const SHIELD_COLOR := Color("89dceb")
 var t := 0.0
 
 
@@ -92,6 +96,28 @@ func _physics_process(delta: float) -> void:
 					b.deactivate()
 	wells = wells.filter(func(w): return w["life"] > 0.0)
 
+	# --- Bubble Shield
+	var sp := RunState.stat("shield")
+	if sp > 0.0:
+		if shield_on > 0.0:
+			shield_on -= delta
+			var rad := shield_radius()
+			for b in main.pool.bullets:
+				if b.active and b.hostile and b.position.distance_to(bird.position) < rad + b.radius:
+					b.deactivate()
+					Juice.burst(b.position, SHIELD_COLOR, 2, 160.0)
+			for e in main.enemies_node.get_children():
+				if not e.dead and e.position.distance_to(bird.position) < rad + e.radius and fmod(t, 0.25) < delta:
+					e.hit(0.6 * sp, (e.position - bird.position).normalized(), "ram")
+		else:
+			shield_t -= delta
+			if shield_t <= 0.0:
+				shield_len = 2.0 + 0.6 * sp
+				shield_on = shield_len
+				shield_t = max(5.0, 12.0 - 2.0 * sp)
+				Sfx.play("block", -4.0, 0.0, 1.3)
+				Juice.ring(bird.position, shield_radius(), SHIELD_COLOR)
+
 	# --- Beamer
 	var bp := RunState.stat("beam")
 	var ray := RunState.stat("evo_ray") > 0.0
@@ -133,6 +159,16 @@ func _rocket_boom(pos: Vector2, power: float) -> void:
 		get_tree().create_timer(0.25).timeout.connect(func(): main.explode_from(pos, radius * 1.2, dmg, Color("f38ba8"), "rocket"))
 
 
+func shield_radius() -> float:
+	return 62.0 + 8.0 * RunState.stat("shield")
+
+
+func shield_block(pos: Vector2) -> void:
+	Sfx.play("block", -2.0, 0.1)
+	Juice.popup(["BLOCKED!", "NOPE!", "BONK!"].pick_random(), pos + Vector2(0, -60), SHIELD_COLOR, 34)
+	Juice.burst(pos, SHIELD_COLOR, 12, 360.0)
+
+
 func clear() -> void:
 	rockets.clear()
 	wells.clear()
@@ -156,6 +192,12 @@ func _draw() -> void:
 		var d: Vector2 = (r["vel"] as Vector2).normalized()
 		draw_line(p - d * 30.0, p, Color(1, 0.8, 0.5, 0.5), 6.0)
 		draw_colored_polygon(PackedVector2Array([p + d * 12.0, p + d.orthogonal() * 6.0 - d * 6.0, p - d.orthogonal() * 6.0 - d * 6.0]), ROCKET_COLOR)
+	if shield_on > 0.0:
+		var bp2: Vector2 = main.bird.position
+		var k2 := clampf(shield_on / 0.4, 0.0, 1.0)
+		var wob := 1.0 + 0.04 * sin(t * 14.0)
+		draw_circle(bp2, shield_radius() * wob, Color(SHIELD_COLOR, 0.12 * k2))
+		draw_arc(bp2, shield_radius() * wob, 0.0, TAU, 32, Color(SHIELD_COLOR, 0.8 * k2), 4.0)
 	if beam_on > 0.0:
 		var bird: Node2D = main.bird
 		var half := beam_half_width()

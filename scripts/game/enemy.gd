@@ -151,7 +151,7 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 func _revenge() -> void:
 	if RunState.level < 10 or self is Boss:
 		return
-	var chance := 1.0 if elite else clampf(0.02 * (RunState.level - 9), 0.0, 0.4)
+	var chance := 1.0 if elite else clampf(0.015 * (RunState.level - 9), 0.0, 0.25)
 	if randf() >= chance:
 		return
 	var n := 8 if elite else 5

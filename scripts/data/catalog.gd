@@ -28,6 +28,8 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/rocket_pod.tres"),
 	preload("res://data/upgrades/gravity_well.tres"),
 	preload("res://data/upgrades/beamer.tres"),
+	preload("res://data/upgrades/bubble_shield.tres"),
+	preload("res://data/upgrades/blood_feathers.tres"),
 	preload("res://data/upgrades/bullet_storm.tres"),
 	preload("res://data/upgrades/doom_hammer.tres"),
 	preload("res://data/upgrades/napalm_pods.tres"),

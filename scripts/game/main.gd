@@ -477,13 +477,13 @@ func _redirect(b: Bullet, speed: float, damage: float, pierce: int, source: Stri
 
 func _collisions() -> void:
 	var enemies := enemies_node.get_children()
-	var graze := bird.radius * 0.75 + 30.0
+	var graze := Bird.HITBOX + 38.0
 	for b in pool.bullets:
 		if not b.active:
 			continue
 		if b.hostile:
 			var d: float = b.position.distance_to(bird.position)
-			if d < bird.radius * 0.75 + b.radius:
+			if d < Bird.HITBOX + b.radius * 0.8:
 				if overdrive_t > 0.0:
 					_block(b.position, false)
 					Style.add(6.0, "+ BLOCK")
@@ -617,6 +617,16 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	for i in e.data.xp * (4 if e.elite else 1):
 		_spawn_gem(e.position + Vector2(randf_range(-20, 20), randf_range(-20, 20)), 1)
 	combo += 1
+	var ls := int(RunState.stat("lifesteal"))
+	if ls > 0:
+		RunState.count("ls_kills")
+		var need: int = [0, 36, 26, 18][mini(ls, 3)]
+		if RunState.counters["ls_kills"] >= need:
+			RunState.counters["ls_kills"] = 0
+			if RunState.hearts < RunState.max_hearts:
+				RunState.heal(0.5)
+				Juice.popup("+ HEART", bird.position + Vector2(0, -80), Color("f38ba8"), 36)
+				Sfx.play("powerup", -6.0, 0.0, 1.4)
 	RunState.counters["max_combo"] = maxi(RunState.counters.get("max_combo", 0), combo)
 	combo_t = 0.0
 	combo_pop = 1.0
@@ -852,7 +862,7 @@ func _roll_upgrades(count: int) -> Array:
 			if ready:
 				evolutions.append(u)
 			continue
-		if u.is_weapon() and RunState.upgrade_level(u.id) == 0 and weapons_owned >= 3:
+		if u.is_weapon() and RunState.upgrade_level(u.id) == 0 and weapons_owned >= 4:
 			continue
 		options.append(u)
 	options.shuffle()

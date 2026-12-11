@@ -25,9 +25,22 @@ func _ready() -> void:
 	_dot = ImageTexture.create_from_image(img)
 
 
+## Most enemy bullets allowed at once. Past this, enemies hold fire, so the
+## screen never fills with an undodgeable wall. Parryable shots always get through.
+var hostile_count := 0
+
+
+func hostile_cap() -> int:
+	return mini(60 + 2 * RunState.level, 110)
+
+
 func fire(pos: Vector2, velocity: Vector2, hostile: bool, radius: float, damage: float, color: Color, pierce := 0, parryable := false) -> Bullet:
 	if _free.is_empty():
 		return null
+	if hostile and not parryable and hostile_count >= hostile_cap():
+		return null
+	if hostile:
+		hostile_count += 1
 	var b: Bullet = _free.pop_back()
 	b.activate(pos, velocity, hostile, radius, damage, color, pierce, parryable)
 	bullets.append(b)
@@ -36,6 +49,7 @@ func fire(pos: Vector2, velocity: Vector2, hostile: bool, radius: float, damage:
 
 func _physics_process(delta: float) -> void:
 	var keep: Array[Bullet] = []
+	hostile_count = 0
 	for b in bullets:
 		if b.active:
 			b.position += b.vel * delta
@@ -45,6 +59,8 @@ func _physics_process(delta: float) -> void:
 				b.active = false
 		if b.active:
 			keep.append(b)
+			if b.hostile:
+				hostile_count += 1
 		else:
 			_free.append(b)
 	bullets = keep

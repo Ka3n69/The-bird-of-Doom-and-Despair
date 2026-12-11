@@ -17,6 +17,8 @@ const BASE_STATS := {
 	"rockets": 0.0,
 	"well": 0.0,
 	"beam": 0.0,
+	"shield": 0.0,
+	"lifesteal": 0.0,
 }
 
 var stats: Dictionary = {}
@@ -46,7 +48,7 @@ var _ttk: Array[float] = []
 
 ## How hard everything hits and fires, from the bird's level (1.0 at level 1).
 func threat() -> float:
-	return 1.0 + minf(0.02 * (level - 1), 0.6)
+	return 1.0 + minf(0.015 * (level - 1), 0.4)
 
 
 ## Called on every kill with how long the enemy lived on screen.

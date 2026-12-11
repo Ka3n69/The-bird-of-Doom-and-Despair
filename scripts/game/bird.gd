@@ -4,6 +4,8 @@ extends Node2D
 ## fly into enemies and charged shots and the hammer swings by itself.
 
 const HAMMER_RANGE := 105.0
+## Enemy bullets only hurt inside this small core (bullet-hell style), shown as a dot.
+const HITBOX := 9.0
 
 var main: Node
 var radius := 22.0
@@ -150,6 +152,10 @@ func _hammer(delta: float) -> void:
 func hurt(amount: float) -> bool:
 	if iframes > 0.0 or not RunState.running:
 		return false
+	if main.weapons.shield_on > 0.0:
+		main.weapons.shield_block(position)
+		iframes = 0.3
+		return false
 	iframes = 1.3
 	RunState.damage(amount)
 	Style.hurt()
@@ -210,5 +216,9 @@ func _draw() -> void:
 	draw_line(Vector2(1, -17), Vector2(17, -12), Color(0.07, 0.07, 0.1, a), 3.5)
 	# beak
 	draw_colored_polygon(PackedVector2Array([Vector2(radius - 5, -2), Vector2(radius + 13, 4), Vector2(radius - 5, 10)]), Color(0.98, 0.7, 0.53, a))
+	# hitbox core: only this tiny dot gets hit by bullets
+	if not preview:
+		draw_circle(Vector2.ZERO, HITBOX + 2.0, Color(0, 0, 0, 0.8))
+		draw_circle(Vector2.ZERO, HITBOX - 1.0, Color(1, 1, 1, 0.95))
 	if muzzle > 0.0:
 		draw_circle(Vector2(radius + 16, 4), 9.0 * muzzle / 0.06, Color(1, 0.95, 0.75, a))
