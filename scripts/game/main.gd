@@ -326,7 +326,7 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
-	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4)
+	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4) + 0.1 * RunState.curse("elite")
 	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
@@ -715,8 +715,19 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 		_explode.call_deferred(e.position, 70.0 + 25.0 * vol, 0.8 + 0.6 * vol, e.data.color)
 
 
+func _take_curse(id: String) -> void:
+	RunState.add_curse(id)
+	hud.show_banner("CURSED: " + RunState.CURSES[id].to_upper())
+	Juice.flash(Color("d20f39"), 0.3)
+	Juice.add_shake(14.0)
+	Sfx.play("death", -6.0, 0.0, 0.6)
+	Style.add(80.0, "+ CURSED")
+
+
 func _boss_down(e: Node2D) -> void:
 	RunState.count("boss")
+	# every boss leaves a curse behind: the run keeps getting meaner
+	_take_curse.call_deferred(RunState.random_curse())
 	if _autoplay: print("BOSS down t=%.1f" % RunState.time)
 	Juice.popup("%s DOWN!" % Boss.NAME, Vector2(Arena.W / 2.0, Arena.H * 0.4), Color("f9e2af"), 64)
 	for i in 4:
@@ -886,7 +897,15 @@ func _offer_powerups() -> void:
 	g.bottom_upgrade = choices[1]
 	g.top_rarity = ChoiceGate.EVOLUTION if choices[0].is_evolution() else _roll_rarity()
 	g.bottom_rarity = ChoiceGate.EVOLUTION if choices[1].is_evolution() else _roll_rarity()
-	var best := maxi(g.top_rarity, g.bottom_rarity)
+	# from level 40, some gates turn one side cursed: a huge pick plus a curse
+	if RunState.level >= 40 and randf() < 0.3:
+		if randf() < 0.5 and g.top_rarity != ChoiceGate.EVOLUTION:
+			g.top_rarity = ChoiceGate.CURSED
+			g.top_curse = RunState.random_curse()
+		elif g.bottom_rarity != ChoiceGate.EVOLUTION:
+			g.bottom_rarity = ChoiceGate.CURSED
+			g.bottom_curse = RunState.random_curse()
+	var best := maxi(mini(g.top_rarity, 3), mini(g.bottom_rarity, 3))
 	Sfx.play("levelup", -2.0, 0.0, 1.0 + 0.12 * best)
 	if best == ChoiceGate.EVOLUTION:
 		hud.show_banner("EVOLUTION READY!")
@@ -939,6 +958,9 @@ func _roll_upgrades(count: int) -> Array:
 			continue
 		if u.is_weapon() and RunState.upgrade_level(u.id) == 0 and weapons_owned >= 4:
 			continue
+		# stack-forever picks only show up once the build is mostly done
+		if u.id.begins_with("infinite_") and RunState.level < 30:
+			continue
 		options.append(u)
 	options.shuffle()
 	evolutions.shuffle()
@@ -957,6 +979,9 @@ func _take_powerup(g: ChoiceGate) -> void:
 	var rarity := g.rarity_for(bird.position.y)
 	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
 	RunState.apply_upgrade(u, ChoiceGate.RARITY_MULT[rarity])
+	var cid := g.curse_for(bird.position.y)
+	if cid != "":
+		_take_curse(cid)
 	RunState.pending_levels -= 1
 	Sfx.play("powerup", 0.0, 0.0)
 	if rarity >= ChoiceGate.LEGENDARY:

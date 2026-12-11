@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "infinite_hammer"
+title = "Temper"
+description = "+15% hammer damage. Can stack forever."
+max_level = 99
+stat = "hammer_damage"
+mode = "mul"
+amount = 1.15
+only_when_hurt = false
+requires = PackedStringArray()
+extra = {}

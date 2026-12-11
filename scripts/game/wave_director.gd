@@ -40,12 +40,12 @@ func stage_data() -> StageData:
 func hp_scale() -> float:
 	var extra: int = max(0, RunState.stage - Catalog.STAGES.size())
 	# enemies toughen up as the bird levels, so they keep up with its upgrades
-	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1)) * RunState.enemy_hp_mult * pow(1.3, RunState.heat)
+	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1)) * RunState.enemy_hp_mult * pow(1.3, RunState.heat) * pow(1.35, RunState.curse("heavy"))
 
 
 ## How many enemies we want alive at once; grows with the bird's level.
 func min_alive() -> int:
-	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14)
+	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde")
 
 
 func _physics_process(delta: float) -> void:
@@ -163,6 +163,7 @@ func _on_beat(b: int) -> void:
 		var gap: int = [6, 4, 4][min(RunState.stage, 3) - 1]
 		if main.enemy_count() == 0:
 			gap = 2
+		gap = maxi(1, gap - RunState.curse("spikes"))
 		next_pattern_beat = b + length + gap
 
 

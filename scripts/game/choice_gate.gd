@@ -11,14 +11,22 @@ const COMMON := 0
 const RARE := 1
 const LEGENDARY := 2
 const EVOLUTION := 3
-const RARITY_NAMES := ["COMMON", "RARE", "LEGENDARY", "EVOLUTION"]
-const RARITY_COLORS := [Color.WHITE, Color("89b4fa"), Color("f9e2af"), Color("f38ba8")]
-const RARITY_MULT := [1.0, 1.5, 2.0, 1.0]
+## Cursed: a huge pick (x2.5) that also adds a curse for the rest of the run.
+const CURSED := 4
+const RARITY_NAMES := ["COMMON", "RARE", "LEGENDARY", "EVOLUTION", "CURSED"]
+const RARITY_COLORS := [Color.WHITE, Color("89b4fa"), Color("f9e2af"), Color("f38ba8"), Color("d20f39")]
+const RARITY_MULT := [1.0, 1.5, 2.0, 1.0, 2.5]
 
 var top_upgrade: UpgradeData
 var bottom_upgrade: UpgradeData
 var top_rarity := COMMON
 var bottom_rarity := COMMON
+var top_curse := ""
+var bottom_curse := ""
+
+
+func curse_for(y: float) -> String:
+	return top_curse if y < mid_y() else bottom_curse
 var t := 0.0
 var resolved := false
 
@@ -73,8 +81,8 @@ func _draw() -> void:
 	var c_bottom := color_for(bottom_upgrade)
 	draw_rect(Rect2(left, top, -left - WIDTH / 2.0, mid - top), Color(c_top, 0.06))
 	draw_rect(Rect2(left, mid, -left - WIDTH / 2.0, bottom - mid), Color(c_bottom, 0.06))
-	_zone(top_upgrade, top_rarity, top, mid)
-	_zone(bottom_upgrade, bottom_rarity, mid, bottom)
+	_zone(top_upgrade, top_rarity, top, mid, top_curse)
+	_zone(bottom_upgrade, bottom_rarity, mid, bottom, bottom_curse)
 	var x := left
 	while x < WIDTH / 2.0:
 		draw_line(Vector2(x, mid), Vector2(min(x + 28.0, WIDTH / 2.0), mid), Color("f38ba8"), 5.0)
@@ -82,12 +90,14 @@ func _draw() -> void:
 	draw_line(Vector2(-WIDTH / 2.0, mid), Vector2(WIDTH / 2.0, mid), Color("f38ba8"), 6.0)
 
 
-func _zone(u: UpgradeData, rarity: int, y0: float, y1: float) -> void:
+func _zone(u: UpgradeData, rarity: int, y0: float, y1: float, curse_id := "") -> void:
 	var c := color_for(u)
 	var edge: Color = c if rarity == COMMON else RARITY_COLORS[rarity]
 	var glow := 0.16 + (0.06 + 0.06 * rarity) * sin(t * (6.0 + 4.0 * rarity))
 	draw_rect(Rect2(-WIDTH / 2.0, y0, WIDTH, y1 - y0), Color(c, glow))
-	var bw := 6.0 + 4.0 * rarity
+	var bw := 6.0 + 4.0 * mini(rarity, 3)
+	if rarity == CURSED:
+		draw_rect(Rect2(-WIDTH / 2.0, y0, WIDTH, y1 - y0), Color(0.3, 0.0, 0.05, 0.35 + 0.15 * sin(t * 9.0)))
 	draw_rect(Rect2(-WIDTH / 2.0, y0, bw, y1 - y0), Color(edge, 0.9))
 	draw_rect(Rect2(WIDTH / 2.0 - bw, y0, bw, y1 - y0), Color(edge, 0.9))
 	if rarity >= LEGENDARY:
@@ -103,7 +113,10 @@ func _zone(u: UpgradeData, rarity: int, y0: float, y1: float) -> void:
 	_label(icon, Vector2(0, cy + 10), 64, c)
 	_label(u.title.to_upper(), Vector2(0, cy - 70), 26, Color.WHITE)
 	if rarity != COMMON:
-		_label(RARITY_NAMES[rarity], Vector2(0, cy - 110), 24 + 4 * rarity, edge)
+		_label(RARITY_NAMES[rarity], Vector2(0, cy - 110), 24 + 4 * mini(rarity, 3), edge)
+	if curse_id != "":
+		_label("+ CURSE:", Vector2(0, cy + 110), 18, Color("f38ba8"))
+		_label(RunState.CURSES[curse_id], Vector2(0, cy + 134), 15, Color("f38ba8"))
 	_label(StatsText.preview(u, RARITY_MULT[rarity]), Vector2(0, cy + 70), 20, Color(1, 1, 1, 0.85))
 
 

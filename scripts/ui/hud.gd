@@ -167,6 +167,12 @@ func _draw() -> void:
 			draw_rect(r, Color(1, 0.25, 0.35, 0.55))
 			var core := Rect2(0, y0 + main.EDGE_ZONE * 0.3, Arena.W, main.EDGE_ZONE * 0.4)
 			draw_rect(core, Color(1, 0.9, 0.9, 0.85))
+	if not RunState.curses.is_empty() and main.mode == "play":
+		var cy := 200.0 if main.combo < 3 else 300.0
+		_text("CURSES", Vector2(24, cy), 18, Color("f38ba8"))
+		for id in RunState.curses:
+			cy += 22.0
+			_text("%s x%d" % [id.to_upper(), RunState.curses[id]], Vector2(24, cy), 18, Color(1, 0.55, 0.6, 0.85))
 	_draw_style_meter()
 	if main.overdrive_t > 0.0 and main.mode == "play":
 		var k: float = main.overdrive_t / main.overdrive_len

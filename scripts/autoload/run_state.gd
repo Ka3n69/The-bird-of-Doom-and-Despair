@@ -48,6 +48,32 @@ var enemy_hp_mult := 1.0
 const WIN_LEVEL := 100
 const HEAT_EVERY := 30.0
 var won := false
+## Curses stack for the rest of the run. Bosses leave one when they die, and
+## cursed gate sides trade a curse for a huge pick.
+const CURSES := {
+	"swift": "Enemy bullets and charges 15% faster",
+	"horde": "3 more enemies on screen",
+	"elite": "+10% elite enemies",
+	"heavy": "Enemies have 35% more HP",
+	"rust": "Hammer cooldown 20% longer",
+	"spikes": "Obstacles come more often",
+	"revenge": "More enemies burst into bullets on death",
+}
+var curses: Dictionary = {}
+
+
+func curse(id: String) -> int:
+	return curses.get(id, 0)
+
+
+func add_curse(id: String) -> void:
+	curses[id] = curse(id) + 1
+	if id == "rust":
+		stats["hammer_cooldown"] = stat("hammer_cooldown") * 1.2
+
+
+func random_curse() -> String:
+	return CURSES.keys().pick_random()
 var endless := false
 var heat := 0
 var endless_t := 0.0
@@ -56,7 +82,7 @@ var _ttk: Array[float] = []
 
 ## How hard everything hits and fires, from the bird's level (1.0 at level 1).
 func threat() -> float:
-	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat
+	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat + 0.15 * curse("swift")
 
 
 ## Called on every kill with how long the enemy lived on screen.
@@ -106,6 +132,7 @@ func reset() -> void:
 	counters = {}
 	enemy_hp_mult = 1.0
 	won = false
+	curses = {}
 	endless = false
 	heat = 0
 	endless_t = 0.0
