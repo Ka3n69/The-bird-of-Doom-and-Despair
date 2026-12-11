@@ -19,7 +19,7 @@ func _ready() -> void:
 	Events.stage_cleared.connect(func(s: int): _show_banner("STAGE %d CLEAR" % s))
 	var pause := Button.new()
 	pause.text = "II"
-	pause.position = Vector2(318, 34)
+	pause.position = Vector2(396, 34)
 	pause.size = Vector2(84, 64)
 	pause.add_theme_font_size_override("font_size", 34)
 	var st := StyleBoxFlat.new()
