@@ -101,9 +101,13 @@ func _heart_points(center: Vector2, scale: float, left_half_only: bool) -> Packe
 func _draw() -> void:
 	var c := Arena.W / 2.0
 	if main.mode == "title":
-		_text("THE BIRD OF", Vector2(c, 170), 52, Color("89dceb"), true)
-		_text("DOOM AND DESPAIR", Vector2(c, 235), 56, Color("f38ba8"), true)
-		_text("PICK YOUR BIRD", Vector2(c, 300), 26, Color(1, 1, 1, 0.5), true)
+		_text("THE BIRD OF", Vector2(c, 150), 46, Color("89dceb"), true)
+		_text("DOOM AND DESPAIR", Vector2(c, 208), 52, Color("f38ba8"), true)
+		_text("MISSIONS", Vector2(40, 258), 20, Color("f9e2af"))
+		var my := 284.0
+		for m in Meta.missions:
+			_text("· %s   +%d" % [m["text"], m["reward"]], Vector2(40, my), 20, Color(1, 1, 1, 0.75))
+			my += 26.0
 		return
 
 	# Hearts
@@ -169,7 +173,10 @@ func _draw() -> void:
 		_text("Best style: %s  %s" % [best["letter"], best["name"]], Vector2(c, 790), 32, best["color"], true)
 		var pop := clampf(main.over_t * 2.0, 0.0, 1.0)
 		_text("+%d FEATHERS" % Meta.last_earned, Vector2(c, 870), int(30 + 16 * pop), Color("f9e2af"), true)
-		_text("%d total" % Meta.feathers, Vector2(c, 910), 24, Color(1, 1, 1, 0.55), true)
+		var extra := ""
+		if not Meta.last_completed.is_empty():
+			extra = "  ·  %d mission%s done" % [Meta.last_completed.size(), "" if Meta.last_completed.size() == 1 else "s"]
+		_text("%d total%s" % [Meta.feathers, extra], Vector2(c, 910), 24, Color(1, 1, 1, 0.55), true)
 
 
 ## Ultrakill-style meter: big rank letter, its name, a draining bar, and a feed of bonuses.

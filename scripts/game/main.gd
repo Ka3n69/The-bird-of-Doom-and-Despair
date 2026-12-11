@@ -158,6 +158,11 @@ func _process(delta: float) -> void:
 			if not get_tree().paused:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				if int(RunState.time) != int(RunState.time - delta):
+					for m in Meta.check_missions():
+						Juice.popup("MISSION DONE!", Vector2(Arena.W / 2.0, Arena.H * 0.33), Color("f9e2af"), 48)
+						hud.show_banner(m["text"] + "  +%d" % m["reward"])
+						Sfx.play("powerup", 0.0, 0.0, 1.3)
 				if _autoplay and boss and is_instance_valid(boss) and int(RunState.time / 2.0) != int((RunState.time - delta) / 2.0): print("boss hp=%d/%d t=%.0f hearts=%.1f" % [boss.hp, boss.max_hp, RunState.time, RunState.hearts])
 				if _autoplay and int(RunState.time / 10.0) != int((RunState.time - delta) / 10.0):
 					print("t=%d stage=%d-%d lv=%d hearts=%.1f kills=%d enemies=%d rank=%s" % [RunState.time, RunState.stage, RunState.wave, RunState.level, RunState.hearts, RunState.kills, enemy_count(), Style.RANKS[Style.rank()]["letter"]])
@@ -384,6 +389,7 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 		Sfx.play("parry")
 		Juice.popup("PARRY!", pos + Vector2(0, -60), Color("f9e2af"), 54)
 		Style.add(80.0 * parried, "+ PARRY")
+		RunState.count("parry", parried)
 	if smashed > 0:
 		if parried == 0:
 			Juice.impact_frame(0.045)
@@ -447,6 +453,7 @@ func _collisions() -> void:
 			elif d < graze + b.radius and not b.grazed and bird.iframes <= 0.0:
 				b.grazed = true
 				Style.add(12.0, "+ GRAZE")
+				RunState.count("graze")
 				charge_overdrive(0.6)
 				var gg := Gem.new()
 				gg.main = self
@@ -511,6 +518,7 @@ func _collisions() -> void:
 			if d < bird.radius + 26.0:
 				g.attract = true
 				Style.add(20.0, "+ RISKY GRAB")
+				RunState.count("risky")
 				charge_overdrive(0.8)
 				Juice.burst(g.position, Color("f9e2af"), 10, 300.0)
 			continue
@@ -533,6 +541,7 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	if e is Boss:
 		_boss_down(e)
 	if e.elite:
+		RunState.count("elite")
 		Juice.popup("ELITE DOWN!", e.position + Vector2(0, -70), Color("f9e2af"), 48)
 		Juice.ring(e.position, 160.0, Color("f9e2af"))
 		Juice.burst(e.position, Color("f9e2af"), 40, 650.0)
@@ -572,6 +581,7 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	for i in e.data.xp * (4 if e.elite else 1):
 		_spawn_gem(e.position + Vector2(randf_range(-20, 20), randf_range(-20, 20)), 1)
 	combo += 1
+	RunState.counters["max_combo"] = maxi(RunState.counters.get("max_combo", 0), combo)
 	combo_t = 0.0
 	combo_pop = 1.0
 	if combo % 10 == 0:
@@ -586,6 +596,7 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 
 
 func _boss_down(e: Node2D) -> void:
+	RunState.count("boss")
 	if _autoplay: print("BOSS down t=%.1f" % RunState.time)
 	Juice.popup("%s DOWN!" % Boss.NAME, Vector2(Arena.W / 2.0, Arena.H * 0.4), Color("f9e2af"), 64)
 	for i in 4:
@@ -632,6 +643,7 @@ func _start_overdrive(seconds: float) -> void:
 ## nearby enemies, a shower of XP, and extra overdrive time. Chaining smashes
 ## escalates everything.
 func _smash_obstacle(o: Node2D) -> void:
+	RunState.count("smash")
 	smash_streak += 1
 	var k := mini(smash_streak, 8)
 	var green := Color("a6e3a1")

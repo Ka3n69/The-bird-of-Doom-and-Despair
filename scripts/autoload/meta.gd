@@ -35,6 +35,24 @@ const TRACKS := [
 ]
 const TRACK_COSTS := [15, 30, 50, 80, 120]
 
+## Mission kinds: text, counter, base target, base reward. All are "in one run".
+## Targets and rewards grow with how many missions you have finished.
+const MISSION_KINDS := {
+	"kills": ["Kill %d enemies", "kills", 40, 10],
+	"parry": ["Parry %d shots", "parry", 3, 12],
+	"smash": ["Smash %d obstacles in Overdrive", "smash", 2, 12],
+	"risky": ["Grab %d risky gold gems", "risky", 6, 10],
+	"graze": ["Graze %d bullets", "graze", 15, 10],
+	"elite": ["Kill %d elites", "elite", 2, 12],
+	"combo": ["Hit a x%d combo", "max_combo", 20, 10],
+	"stage": ["Reach stage %d", "stage", 2, 15],
+	"boss": ["Beat %s %%d time(s)" % "GRIMBEAK", "boss", 1, 20],
+}
+
+var missions: Array = []  # [{kind, target, reward, text}]
+var missions_done := 0
+var run_completed: Array = []
+
 var feathers := 0
 var unlocked := {"grit": true}
 var levels := {}  # bird id -> {track id -> level}
@@ -43,10 +61,52 @@ var best_score := 0
 ## Set by "fly again" so the reloaded scene starts straight away.
 var quick_start := false
 var last_earned := 0
+var last_mission_feathers := 0
+var last_completed: Array = []
 
 
 func _ready() -> void:
 	load_game()
+	_fill_missions()
+
+
+func _fill_missions() -> void:
+	var tier := missions_done / 3
+	while missions.size() < 3:
+		var used: Array = missions.map(func(m): return m["kind"])
+		var kinds: Array = MISSION_KINDS.keys().filter(func(k): return not k in used)
+		var kind: String = kinds.pick_random()
+		var info: Array = MISSION_KINDS[kind]
+		var target: int = int(info[2])
+		if kind == "stage":
+			target = mini(2 + tier, 4)
+		elif kind == "boss":
+			target = mini(1 + tier / 2, 3)
+		else:
+			target = int(round(target * (1.0 + 0.5 * tier)))
+		var reward: int = int(info[3]) + 5 * tier
+		missions.append({"kind": kind, "target": target, "reward": reward, "text": info[0] % target})
+
+
+func mission_progress(m: Dictionary) -> int:
+	var key: String = MISSION_KINDS[m["kind"]][1]
+	match key:
+		"kills":
+			return RunState.kills
+		"stage":
+			return RunState.stage
+	return RunState.counters.get(key, 0)
+
+
+## Marks missions finished during the current run. Returns the newly finished ones.
+func check_missions() -> Array:
+	var out: Array = []
+	for m in missions:
+		if not m.get("done", false) and mission_progress(m) >= int(m["target"]):
+			m["done"] = true
+			out.append(m)
+			run_completed.append(m)
+	return out
 
 
 func load_game() -> void:
@@ -58,6 +118,8 @@ func load_game() -> void:
 	levels = cfg.get_value("meta", "levels", {})
 	selected = cfg.get_value("meta", "selected", "grit")
 	best_score = cfg.get_value("meta", "best_score", 0)
+	missions = cfg.get_value("meta", "missions", [])
+	missions_done = cfg.get_value("meta", "missions_done", 0)
 	if bird_index(selected) < 0 or not is_unlocked(selected):
 		selected = "grit"
 
@@ -69,6 +131,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "levels", levels)
 	cfg.set_value("meta", "selected", selected)
 	cfg.set_value("meta", "best_score", best_score)
+	cfg.set_value("meta", "missions", missions)
+	cfg.set_value("meta", "missions_done", missions_done)
 	cfg.save(SAVE_PATH)
 
 
@@ -130,7 +194,16 @@ func run_reward() -> int:
 
 
 func finish_run() -> void:
-	last_earned = run_reward()
+	check_missions()
+	last_mission_feathers = 0
+	for m in run_completed:
+		last_mission_feathers += int(m["reward"])
+		missions_done += 1
+	missions = missions.filter(func(m): return not m.get("done", false))
+	last_completed = run_completed.duplicate()
+	run_completed.clear()
+	_fill_missions()
+	last_earned = run_reward() + last_mission_feathers
 	feathers += last_earned
 	best_score = max(best_score, Style.score)
 	save_game()

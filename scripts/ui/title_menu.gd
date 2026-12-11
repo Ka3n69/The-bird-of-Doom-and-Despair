@@ -25,8 +25,8 @@ func _ready() -> void:
 	preview.main = main
 	preview.preview = true
 	preview.set_physics_process(false)
-	preview.position = Vector2(Arena.W / 2.0, 450)
-	preview.scale = Vector2(3.2, 3.2)
+	preview.position = Vector2(Arena.W / 2.0, 470)
+	preview.scale = Vector2(2.5, 2.5)
 	add_child(preview)
 
 	_feathers = _label(Vector2(0, 30), Vector2(Arena.W - 30, 50), 30, Color("f9e2af"), HORIZONTAL_ALIGNMENT_RIGHT)
@@ -35,9 +35,9 @@ func _ready() -> void:
 	_tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stats = _label(Vector2(0, 710), Vector2(Arena.W, 40), 26, Color("f38ba8"))
 
-	var left := _button("<", Vector2(30, 390), Vector2(110, 120), Color("6c7086"), 60)
+	var left := _button("<", Vector2(30, 410), Vector2(110, 120), Color("6c7086"), 60)
 	left.pressed.connect(func(): _flip(-1))
-	var right := _button(">", Vector2(Arena.W - 140, 390), Vector2(110, 120), Color("6c7086"), 60)
+	var right := _button(">", Vector2(Arena.W - 140, 410), Vector2(110, 120), Color("6c7086"), 60)
 	right.pressed.connect(func(): _flip(1))
 
 	for i in Meta.TRACKS.size():
@@ -154,4 +154,4 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	t += delta
 	visible = main.mode == "title"
-	preview.position.y = 450 + sin(t * 2.5) * 14.0
+	preview.position.y = 470 + sin(t * 2.5) * 10.0

@@ -36,6 +36,12 @@ var running := false
 var hammer_chain := 0
 ## World speed multiplier; overdrive pushes it up.
 var speed_mult := 1.0
+## Per-run counters for missions: parry, smash, risky, graze, elite, boss, max_combo.
+var counters: Dictionary = {}
+
+
+func count(key: String, amount := 1) -> void:
+	counters[key] = counters.get(key, 0) + amount
 
 
 func reset() -> void:
@@ -53,6 +59,7 @@ func reset() -> void:
 	running = false
 	hammer_chain = 0
 	speed_mult = 1.0
+	counters = {}
 
 
 func _xp_for(lv: int) -> int:
