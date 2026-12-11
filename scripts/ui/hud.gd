@@ -121,7 +121,10 @@ func _draw() -> void:
 			draw_colored_polygon(_heart_points(pos, 1.6, true), Color("f38ba8"))
 
 	# Stage, wave, kills
-	_text("STAGE %d-%d" % [RunState.stage, max(1, RunState.wave)], Vector2(Arena.W - 230, 66), 32)
+	if RunState.endless:
+		_text("HEAT %d" % RunState.heat, Vector2(Arena.W - 230, 66), 32, Color("fab387"))
+	else:
+		_text("STAGE %d-%d" % [RunState.stage, max(1, RunState.wave)], Vector2(Arena.W - 230, 66), 32)
 	_text("SCORE %d" % Style.score, Vector2(Arena.W - 230, 104), 26, Color(1, 1, 1, 0.7))
 
 	# XP bar
@@ -138,12 +141,20 @@ func _draw() -> void:
 		draw_rect(Rect2(24, 146, (Arena.W - 48) * ch, 6), Color(g2, 0.35 if ch < 1.0 else 0.6 + 0.4 * sin(t * 8.0)))
 		if ch >= 1.0 and Style.rank() < 2:
 			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
-	if main.boss and is_instance_valid(main.boss) and not main.boss.dead and main.mode == "play":
-		var bb: Boss = main.boss
+	var live: Array = main.bosses.filter(func(x): return is_instance_valid(x) and not x.dead)
+	if not live.is_empty() and main.mode == "play":
+		var hp := 0.0
+		var mx := 0.0
+		var rage := false
+		for bb in live:
+			hp += bb.hp
+			mx += bb.max_hp
+			rage = rage or bb.enraged
 		var r := Rect2(40, 1206, Arena.W - 80, 18)
 		draw_rect(r.grow(4), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(r.position, Vector2(r.size.x * bb.hp / bb.max_hp, r.size.y)), Color("f38ba8") if bb.enraged else Color("cba6f7"))
-		_text(Boss.NAME + ("  ·  ENRAGED" if bb.enraged else ""), Vector2(c, 1196), 26, Color.WHITE, true)
+		draw_rect(Rect2(r.position, Vector2(r.size.x * hp / mx, r.size.y)), Color("f38ba8") if rage else Color("cba6f7"))
+		var nm: String = Boss.NAME if main.bosses.size() <= 1 else "TWIN %sS  ·  %d LEFT" % [Boss.NAME, live.size()]
+		_text(nm + ("  ·  ENRAGED" if rage else ""), Vector2(c, 1196), 26, Color.WHITE, true)
 	if main.edge_side != "" and main.mode == "play":
 		var top: bool = main.edge_side == "top"
 		var y0: float = Arena.TOP if top else Arena.BOTTOM - main.EDGE_ZONE
@@ -177,7 +188,12 @@ func _draw() -> void:
 
 	if main.mode == "over":
 		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(0, 0, 0, 0.6))
-		_text("DOOMED", Vector2(c, 470), 96, Color("f38ba8"), true)
+		if RunState.won:
+			_text("VICTORY", Vector2(c, 470), 96, Color("f9e2af"), true)
+			if RunState.endless:
+				_text("Endless HEAT %d" % RunState.heat, Vector2(c, 395), 32, Color("fab387"), true)
+		else:
+			_text("DOOMED", Vector2(c, 470), 96, Color("f38ba8"), true)
 		_text("Stage %d  ·  Wave %d" % [RunState.stage, RunState.wave], Vector2(c, 580), 36, Color.WHITE, true)
 		_text("%d kills  ·  level %d  ·  %ds" % [RunState.kills, RunState.level, int(RunState.time)], Vector2(c, 640), 32, Color(1, 1, 1, 0.75), true)
 		if Meta.daily:

@@ -43,12 +43,20 @@ var counters: Dictionary = {}
 ## Adaptive enemy toughness: rises when the bird kills too fast, eases off when kills are slow.
 ## Keeps late-game enemies from melting instantly however strong the build gets.
 var enemy_hp_mult := 1.0
+## Reaching WIN_LEVEL wins the run. Players can then keep going in endless,
+## where HEAT rises every 30 seconds and everything scales exponentially.
+const WIN_LEVEL := 100
+const HEAT_EVERY := 30.0
+var won := false
+var endless := false
+var heat := 0
+var endless_t := 0.0
 var _ttk: Array[float] = []
 
 
 ## How hard everything hits and fires, from the bird's level (1.0 at level 1).
 func threat() -> float:
-	return 1.0 + minf(0.015 * (level - 1), 0.4)
+	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat
 
 
 ## Called on every kill with how long the enemy lived on screen.
@@ -97,11 +105,15 @@ func reset() -> void:
 	speed_mult = 1.0
 	counters = {}
 	enemy_hp_mult = 1.0
+	won = false
+	endless = false
+	heat = 0
+	endless_t = 0.0
 	_ttk.clear()
 
 
 func _xp_for(lv: int) -> int:
-	return 3 + lv * 2 + int(lv * lv * 0.15)
+	return 5 + lv * 3
 
 
 func stat(key: String) -> float:

@@ -130,6 +130,10 @@ func _ready() -> void:
 	stats_panel = StatsPanel.new()
 	stats_panel.resumed.connect(toggle_pause)
 	ui.add_child(stats_panel)
+	win_panel = WinPanel.new()
+	win_panel.claimed.connect(_claim_win)
+	win_panel.endless.connect(_continue_endless)
+	ui.add_child(win_panel)
 	title_menu = TitleMenu.new()
 	title_menu.main = self
 	ui.add_child(title_menu)
@@ -165,6 +169,16 @@ func _process(delta: float) -> void:
 			if not get_tree().paused:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				if not RunState.won and RunState.level >= RunState.WIN_LEVEL:
+					_show_win()
+				if RunState.endless:
+					RunState.endless_t += delta
+					if RunState.endless_t >= RunState.HEAT_EVERY * (RunState.heat + 1):
+						RunState.heat += 1
+						hud.show_banner("HEAT %d  ·  EVERYTHING x%.1f" % [RunState.heat, pow(1.3, RunState.heat)])
+						Juice.flash(Color("fab387"), 0.3)
+						Juice.add_shake(16.0)
+						Sfx.play("rankup", 0.0, 0.0, 0.7)
 				if int(RunState.time) != int(RunState.time - delta):
 					RunState.tune_difficulty()
 					for m in Meta.check_missions():
@@ -286,6 +300,11 @@ func _start_run() -> void:
 		RunState.apply_bird(Meta.bird())
 		bird.apply_look(Meta.look())
 	# dev: "--give a,b,c" starts the run with those upgrades (repeat an id to stack it)
+	# dev: "--level N" starts the run at that level
+	var li := OS.get_cmdline_user_args().find("--level")
+	if li >= 0 and li + 1 < OS.get_cmdline_user_args().size():
+		RunState.level = int(OS.get_cmdline_user_args()[li + 1])
+		RunState.xp_need = 5 + RunState.level * 3
 	var gi := OS.get_cmdline_user_args().find("--give")
 	if gi >= 0 and gi + 1 < OS.get_cmdline_user_args().size():
 		for id in OS.get_cmdline_user_args()[gi + 1].split(","):
@@ -315,15 +334,27 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 
 
 var boss: Boss
+var bosses: Array = []
 
 
+## From level 50 the stage boss comes as a pair of GRIMBEAKs.
 func spawn_boss(hp: float) -> void:
-	if _autoplay: print("BOSS spawn t=%.1f lv=%d hp=%d" % [RunState.time, RunState.level, hp])
-	boss = Boss.new()
-	boss.main = self
-	boss.setup_boss(hp)
-	enemies_node.add_child(boss)
-	hud.show_banner("WARNING: %s" % Boss.NAME)
+	var count := 2 if RunState.level >= 50 else 1
+	if _autoplay: print("BOSS spawn t=%.1f lv=%d hp=%d x%d" % [RunState.time, RunState.level, hp, count])
+	bosses.clear()
+	for i in count:
+		var bb := Boss.new()
+		bb.main = self
+		bb.setup_boss(hp * (0.75 if count > 1 else 1.0))
+		if count > 1:
+			bb.lane = -220.0 if i == 0 else 220.0
+			bb.attack_t = 1.2 + i * 1.3
+			bb.cycle = i * 2
+			bb.position.y = Arena.H * 0.5 + bb.lane
+		enemies_node.add_child(bb)
+		bosses.append(bb)
+	boss = bosses[0]
+	hud.show_banner("WARNING: %s" % Boss.NAME if count == 1 else "WARNING: TWIN %sS" % Boss.NAME)
 	Juice.flash(Color("f38ba8"), 0.3)
 	Juice.add_shake(18.0)
 	Sfx.play("rankup", 0.0, 0.0, 0.5)
@@ -706,7 +737,8 @@ func _boss_down(e: Node2D) -> void:
 	for g in gems_node.get_children():
 		g.attract = true
 	RunState.heal(1.0)
-	boss = null
+	bosses.erase(e)
+	boss = bosses[0] if not bosses.is_empty() else null
 	# slow-mo moment
 	Engine.time_scale = 0.3
 	await get_tree().create_timer(0.7, true, false, true).timeout
@@ -962,6 +994,44 @@ func _on_beat(b: int) -> void:
 	if mode != "play" or get_tree().paused:
 		return
 	pulse = 1.0 if b % 4 == 0 else 0.55
+
+
+var win_panel: WinPanel
+
+
+## Level 100: the run is won. The game pauses once (the only pause besides the
+## pause button) to offer: take the win, or keep going in endless.
+func _show_win() -> void:
+	RunState.won = true
+	Sfx.play("rankup", 0.0, 0.0, 1.0)
+	Juice.flash(Color("f9e2af"), 0.5)
+	if _autoplay:
+		print("WIN t=%.1f" % RunState.time)
+		_continue_endless()
+		return
+	get_tree().paused = true
+	Sfx.duck(true)
+	win_panel.open()
+
+
+func _continue_endless() -> void:
+	RunState.endless = true
+	RunState.endless_t = 0.0
+	get_tree().paused = false
+	Sfx.duck(false)
+	hud.show_banner("ENDLESS  ·  HEAT RISES EVERY 30s")
+
+
+func _claim_win() -> void:
+	get_tree().paused = false
+	Sfx.duck(false)
+	RunState.running = false
+	mode = "over"
+	over_t = 0.0
+	Sfx.stop_music()
+	Platform.gameplay_stop()
+	weapons.clear()
+	Meta.finish_run()
 
 
 func _on_run_over() -> void:

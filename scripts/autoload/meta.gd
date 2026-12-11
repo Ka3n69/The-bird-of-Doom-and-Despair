@@ -72,6 +72,9 @@ var stage_clears := {}  # bird id -> most stages cleared in one run
 var skin := {}          # bird id -> chosen skin index
 var discovered := {}    # evolution id -> true
 var bosses_beaten := 0
+var wins := 0
+var best_heat := 0
+const WIN_BONUS := 100
 var missions: Array = []  # [{kind, target, reward, text}]
 var missions_done := 0
 var run_completed: Array = []
@@ -154,6 +157,8 @@ func load_game() -> void:
 	skin = cfg.get_value("meta", "skin", {})
 	discovered = cfg.get_value("meta", "discovered", {})
 	bosses_beaten = cfg.get_value("meta", "bosses_beaten", 0)
+	wins = cfg.get_value("meta", "wins", 0)
+	best_heat = cfg.get_value("meta", "best_heat", 0)
 	daily_day = cfg.get_value("meta", "daily_day", "")
 	daily_best = cfg.get_value("meta", "daily_best", 0)
 	if daily_day != today():
@@ -175,6 +180,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "skin", skin)
 	cfg.set_value("meta", "discovered", discovered)
 	cfg.set_value("meta", "bosses_beaten", bosses_beaten)
+	cfg.set_value("meta", "wins", wins)
+	cfg.set_value("meta", "best_heat", best_heat)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
 	cfg.save(SAVE_PATH)
@@ -289,7 +296,12 @@ func finish_run() -> void:
 			daily_best = Style.score
 			daily_new_best = true
 		Platform.submit_daily_score(Style.score)
-	last_earned = run_reward() + last_mission_feathers + last_daily_bonus
+	var win_bonus := 0
+	if RunState.won:
+		wins += 1
+		win_bonus = WIN_BONUS + 15 * RunState.heat
+		best_heat = maxi(best_heat, RunState.heat)
+	last_earned = run_reward() + last_mission_feathers + last_daily_bonus + win_bonus
 	feathers += last_earned
 	best_score = max(best_score, Style.score)
 	save_game()

@@ -18,6 +18,8 @@ var shots_left := 0
 var lunge_dir := Vector2.ZERO
 var t := 0.0
 var entering := true
+## Twin bosses keep apart: each one hovers above or below the bird by this much.
+var lane := 0.0
 
 
 static func make_data() -> EnemyData:
@@ -65,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if attack != "lunge":
 		# drift toward the bird's height, slowly, with a bob
-		home_y = move_toward(home_y, clampf(bird.position.y, Arena.TOP + 120.0, Arena.BOTTOM - 120.0), 120.0 * delta)
+		home_y = move_toward(home_y, clampf(bird.position.y + lane, Arena.TOP + 120.0, Arena.BOTTOM - 120.0), 120.0 * delta)
 		position.y = home_y + sin(t * 1.7) * 40.0
 		position.x = move_toward(position.x, HOME_X, 500.0 * delta)
 	attack_t -= delta * speed

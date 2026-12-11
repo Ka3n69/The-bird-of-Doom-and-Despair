@@ -31,7 +31,7 @@ var hostile_count := 0
 
 
 func hostile_cap() -> int:
-	return mini(60 + 2 * RunState.level, 110)
+	return mini(60 + 2 * RunState.level, 110) + 10 * RunState.heat
 
 
 func fire(pos: Vector2, velocity: Vector2, hostile: bool, radius: float, damage: float, color: Color, pierce := 0, parryable := false) -> Bullet:
