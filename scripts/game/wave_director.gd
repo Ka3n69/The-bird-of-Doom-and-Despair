@@ -27,7 +27,13 @@ func stage_data() -> StageData:
 ## Past the last stage file, keep scaling enemy HP so farming gets harder.
 func hp_scale() -> float:
 	var extra: int = max(0, RunState.stage - Catalog.STAGES.size())
-	return stage_data().hp_scale + extra * 0.5
+	# enemies toughen up as the bird levels, so they keep up with its upgrades
+	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1))
+
+
+## How many enemies we want alive at once; grows with the bird's level.
+func min_alive() -> int:
+	return mini(3 + RunState.level / 2, 14)
 
 
 func _physics_process(delta: float) -> void:
@@ -43,6 +49,9 @@ func _physics_process(delta: float) -> void:
 	if in_wave:
 		if not queue.is_empty():
 			spawn_t -= delta
+			# never let the screen go quiet: pull the next group early if it's thin
+			if main.enemy_count() + warnings.size() < min_alive():
+				spawn_t = min(spawn_t, 0.0)
 			if spawn_t <= 0.0:
 				for id in queue.pop_front():
 					warnings.append([randf_range(Arena.TOP + 60.0, Arena.BOTTOM - 60.0), WARN_TIME, id])
@@ -61,8 +70,10 @@ func _start_wave() -> void:
 	spawn_t = 0.3
 	var counts: Dictionary = stage_data().waves[RunState.wave - 1]
 	var pool: Array = []
+	# bigger waves as the bird gets stronger
+	var size_scale := 1.0 + 0.12 * (RunState.level - 1)
 	for id in counts:
-		for i in int(counts[id]):
+		for i in int(round(counts[id] * size_scale)):
 			pool.append(id)
 	pool.shuffle()
 	queue.clear()

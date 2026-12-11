@@ -16,14 +16,16 @@ var bob := 0.0
 var shot_count := 0
 var charging := 0.0
 var ring_offset := 0.0
+## Elites: bigger, gold-rimmed, much tougher, drop 4x the XP.
+var elite := false
 var radius: float:
 	get:
-		return data.radius
+		return data.radius * (1.35 if elite else 1.0)
 
 
 func setup(d: EnemyData, hp_scale: float) -> void:
 	data = d
-	hp = d.hp * hp_scale
+	hp = d.hp * hp_scale * (3.5 if elite else 1.0)
 	max_hp = hp
 	vel = Vector2(-d.speed, 0)
 	if d.behaviour == "shooter":
@@ -147,7 +149,14 @@ func _draw() -> void:
 	var r := radius
 	var c := Color.WHITE if flash > 0.0 else data.color
 	var pts := PackedVector2Array([f * r * 1.25, f.rotated(2.4) * r, f.rotated(-2.4) * r])
+	if elite:
+		var glow := 0.25 + 0.15 * sin(Time.get_ticks_msec() / 120.0)
+		draw_circle(Vector2.ZERO, r * 1.35, Color(0.98, 0.89, 0.69, glow))
 	draw_colored_polygon(pts, c)
+	if elite:
+		var rim := pts.duplicate()
+		rim.append(pts[0])
+		draw_polyline(rim, Color("f9e2af"), 5.0)
 	if data.heavy:
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0.07, 0.07, 0.1), 5.0)

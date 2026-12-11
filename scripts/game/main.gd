@@ -204,6 +204,9 @@ func _start_run() -> void:
 func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
 	e.main = self
+	# elites appear from level 3 and get more common as the bird levels up
+	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.3)
+	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
 	enemies_node.add_child(e)
@@ -423,6 +426,14 @@ func _collisions() -> void:
 
 func _on_enemy_killed(e: Node2D, source: String) -> void:
 	RunState.kills += 1
+	if e.elite:
+		Juice.popup("ELITE DOWN!", e.position + Vector2(0, -70), Color("f9e2af"), 48)
+		Juice.ring(e.position, 160.0, Color("f9e2af"))
+		Juice.burst(e.position, Color("f9e2af"), 40, 650.0)
+		Juice.hitstop(0.06)
+		Juice.add_shake(14.0)
+		Sfx.play("parry", -4.0, 0.0, 0.7)
+		Style.add(60.0, "+ ELITE KILL")
 	Juice.burst(e.position, e.data.color, 22, 460.0)
 	Juice.burst(e.position, Color.WHITE, 6, 200.0)
 	Juice.add_shake(7.0)
@@ -446,8 +457,8 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	if _recent_kills.size() >= 3:
 		Style.add(15.0 * _recent_kills.size(), "+ MULTIKILL x%d" % _recent_kills.size())
 		Juice.popup("MULTIKILL", e.position + Vector2(0, -50), Color("cba6f7"), 40)
-	for i in e.data.xp:
-		_spawn_gem(e.position, 1)
+	for i in e.data.xp * (4 if e.elite else 1):
+		_spawn_gem(e.position + Vector2(randf_range(-20, 20), randf_range(-20, 20)), 1)
 	combo += 1
 	combo_t = 0.0
 	combo_pop = 1.0
