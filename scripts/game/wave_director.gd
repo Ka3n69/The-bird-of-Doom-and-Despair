@@ -241,24 +241,51 @@ func _on_beat(b: int) -> void:
 		var gap: int = [6, 4, 4][min(RunState.stage, 3) - 1]
 		if main.enemy_count() == 0:
 			gap = 2
-		gap = maxi(1, gap - RunState.curse("spikes") - (1 if RunState.doomed(3) else 0))
+		gap = maxi(1, gap - RunState.curse("spikes") - (1 if RunState.doomed(3) else 0) - (1 if obstacle_tier() >= 2 else 0))
 		next_pattern_beat = b + length + gap
+
+
+## How nasty obstacle patterns get: 0 at the start, up to 4. Rises with the
+## bird's level and stage; DOOM 3 adds one.
+func obstacle_tier() -> int:
+	var tier := 0
+	for need in [6, 16, 30, 50]:
+		if RunState.level >= need:
+			tier += 1
+	tier += mini(RunState.stage - 1, 2)
+	if RunState.doomed(3):
+		tier += 1
+	return mini(tier, 4)
 
 
 ## Queues a random pattern starting at beat b. Returns how many beats it lasts.
 func _queue_pattern(b: int) -> int:
 	var field := Arena.BOTTOM - Arena.TOP
+	var tier := obstacle_tier()
 	var options := ["single", "gate", "zapper"]
-	if RunState.stage >= 1 and RunState.wave >= 2:
-		options.append("stairs")
-	if RunState.stage >= 2 or RunState.doomed(3):
-		options.append_array(["zap_pair", "stairs"])
-	match options[rng.randi() % options.size()]:
+	if tier >= 1:
+		options.append_array(["stairs", "slider", "saw"])
+	if tier >= 2:
+		options.append_array(["pipes", "crusher", "saw_rail", "zap_pair", "slider"])
+	if tier >= 3:
+		options.append_array(["lanes", "saw_pair", "crusher_run", "pipes"])
+	if tier >= 4:
+		options.append_array(["pipes_saws", "crusher_run", "gauntlet"])
+	# the easy ones fade out as the run heats up
+	if tier >= 3:
+		options.erase("single")
+		options.erase("zapper")
+	var kind: String = options[rng.randi() % options.size()]
+	# dev: "--pattern NAME" forces one obstacle pattern
+	var pi := OS.get_cmdline_user_args().find("--pattern")
+	if pi >= 0 and pi + 1 < OS.get_cmdline_user_args().size():
+		kind = OS.get_cmdline_user_args()[pi + 1]
+	match kind:
 		"single":
 			pending.append([b, "pillar", [rng.randf() < 0.5, field * rng.randf_range(0.28, 0.45)]])
 			return 2
 		"gate":
-			var gap := rng.randf_range(320.0, 380.0) - 20.0 * (RunState.stage - 1)
+			var gap := rng.randf_range(320.0, 380.0) - 20.0 * (RunState.stage - 1) - 15.0 * tier
 			var center := rng.randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
 			pending.append([b, "gate", [center, gap]])
 			return 2
@@ -276,9 +303,66 @@ func _queue_pattern(b: int) -> int:
 			# alternating pillars that make you weave, one every 2 beats
 			var top := rng.randf() < 0.5
 			for k in 3:
-				pending.append([b + k * 2, "pillar", [top, field * (0.32 + 0.05 * k)]])
+				pending.append([b + k * 2, "pillar", [top, field * (0.32 + 0.05 * k + 0.03 * tier)]])
 				top = not top
 			return 6
+		"slider":
+			# a gate whose gap slides up and down: read it, then commit
+			var gap := 330.0 - 15.0 * tier
+			var amp := 150.0 + 25.0 * tier
+			pending.append([b, "slider", [Arena.H * 0.5 + rng.randf_range(-60.0, 60.0), gap, amp, 2.2 + 0.3 * tier, rng.randf() * TAU]])
+			return 3
+		"saw":
+			pending.append([b, "saw", [rng.randf_range(Arena.TOP + 200.0, Arena.BOTTOM - 200.0), 52.0 + 8.0 * tier, 0.0, 0.0, 0.0]])
+			return 2
+		"saw_rail":
+			pending.append([b, "saw", [Arena.H * 0.5, 48.0, 300.0 + 30.0 * tier, 1.8 + 0.25 * tier, rng.randf() * TAU]])
+			return 2
+		"saw_pair":
+			# two blades on one rail line, swinging opposite ways: the middle snaps shut
+			var sp := 1.9 + 0.2 * tier
+			var ph := rng.randf() * TAU
+			pending.append([b, "saw", [Arena.H * 0.5 - 200.0, 46.0, 200.0, sp, ph]])
+			pending.append([b, "saw", [Arena.H * 0.5 + 200.0, 46.0, 200.0, sp, ph + PI]])
+			return 3
+		"pipes", "pipes_saws":
+			# a flappy run of gates, one per beat, gap drifting along a wave
+			var n := 4 + mini(tier, 3)
+			var gap := 300.0 - 15.0 * tier
+			var c0 := Arena.H * 0.5 + rng.randf_range(-150.0, 150.0)
+			var amp := rng.randf_range(160.0, 260.0)
+			var ph := rng.randf() * TAU
+			for k in n:
+				var c := clampf(c0 + sin(ph + k * 0.9) * amp, Arena.TOP + gap / 2.0 + 60.0, Arena.BOTTOM - gap / 2.0 - 60.0)
+				pending.append([b + k, "gate", [c, gap, kind == "pipes_saws" and k % 2 == 1]])
+			return n + 1
+		"crusher":
+			pending.append([b, "crusher", [rng.randf_range(Arena.TOP + 260.0, Arena.BOTTOM - 260.0), 2, 0.0]])
+			return 3
+		"crusher_run":
+			# three crushers in a row, each slamming a beat after the last
+			var c := rng.randf_range(Arena.TOP + 300.0, Arena.BOTTOM - 300.0)
+			for k in 3:
+				c = clampf(c + rng.randf_range(-140.0, 140.0), Arena.TOP + 260.0, Arena.BOTTOM - 260.0)
+				pending.append([b + k * 2, "crusher", [c, 2, k * Obstacle.BEAT]])
+			return 7
+		"lanes":
+			# long beams across the field that switch on and off with the beat
+			var odd := rng.randf() < 0.5
+			var y := Arena.TOP + 130.0
+			while y < Arena.BOTTOM - 80.0:
+				pending.append([b, "lane", [y, 900.0, odd]])
+				odd = not odd
+				y += 175.0
+			return 6
+		"gauntlet":
+			# pipes with a sliding gate in the middle
+			var c := Arena.H * 0.5
+			pending.append([b, "gate", [c - 140.0, 280.0, false]])
+			pending.append([b + 1, "gate", [c, 270.0, true]])
+			pending.append([b + 3, "slider", [c, 300.0, 220.0, 2.8, 0.0]])
+			pending.append([b + 5, "gate", [c + 140.0, 270.0, false]])
+			return 7
 	return 2
 
 
@@ -298,9 +382,38 @@ func _place(kind: String, args: Array) -> void:
 			var gap: float = args[1]
 			main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP)
 			main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0))
+			if args.size() > 2 and args[2]:
+				# saw parked on the gap's edge: thread it, don't graze it
+				var up := rng.randf() < 0.5
+				main.spawn_saw(x + 110.0, center + (-1.0 if up else 1.0) * (gap / 2.0 - 10.0), 34.0)
+				return
 			# a tight line of gems threading the gap
 			for k in 3:
 				main.spawn_risky_gem(Vector2(x - 50.0 + k * 50.0, center + (k - 1) * gap * 0.22))
+		"slider":
+			var center: float = args[0]
+			var gap: float = args[1]
+			var amp: float = args[2]
+			# pillars are long enough to always reach the edges while sliding
+			var top: Obstacle = main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP + amp)
+			top.position.y = center - gap / 2.0 - top.size.y / 2.0
+			var bot: Obstacle = main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0) + amp)
+			bot.position.y = center + gap / 2.0 + bot.size.y / 2.0
+			for o in [top, bot]:
+				o.base_y = o.position.y
+				o.bob_amp = amp
+				o.bob_speed = args[3]
+				o.bob_phase = args[4]
+			main.spawn_risky_gem(Vector2(x, center))
+		"saw":
+			main.spawn_saw(x, args[0], args[1], args[2], args[3], args[4])
+		"crusher":
+			main.spawn_crusher(x, args[0], 340.0, 92.0, args[2])
+			# gems right in the jaws
+			for k in 2:
+				main.spawn_risky_gem(Vector2(x - 30.0 + k * 60.0, args[0]))
+		"lane":
+			main.spawn_lane(x, args[0], args[1], args[2])
 		"zapper":
 			main.spawn_zapper(x, args[0], args[1], args[2])
 			if args[2] == 0.0 and rng.randf() < 0.7:

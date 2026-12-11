@@ -394,12 +394,52 @@ func spawn_boss(hp: float) -> void:
 	Sfx.play("death", -8.0, 0.0, 1.5)
 
 
-func spawn_pillar(x: float, from_top: bool, height: float) -> void:
+func spawn_pillar(x: float, from_top: bool, height: float) -> Obstacle:
 	var o := Obstacle.new()
 	o.kind = "pillar"
 	o.from_top = from_top
 	o.size = Vector2(80, height)
 	o.position = Vector2(x, Arena.TOP + height / 2.0 if from_top else Arena.BOTTOM - height / 2.0)
+	o.base_y = o.position.y
+	obstacles_node.add_child(o)
+	return o
+
+
+## Spinning saw blade; with amp > 0 it rides a vertical rail.
+func spawn_saw(x: float, y: float, radius: float, amp := 0.0, speed := 0.0, phase := 0.0) -> Obstacle:
+	var o := Obstacle.new()
+	o.kind = "saw"
+	o.radius = radius
+	o.spin = 7.0
+	o.position = Vector2(x, y)
+	o.base_y = y
+	o.bob_amp = amp
+	o.bob_speed = speed
+	o.bob_phase = phase
+	obstacles_node.add_child(o)
+	return o
+
+
+## A pair of pillars that slam together on the beat around center.
+func spawn_crusher(x: float, center: float, gap: float, min_gap: float, offset := 0.0) -> void:
+	for top in [true, false]:
+		var o := spawn_pillar(x, top, 100.0)
+		o.size.x = 70.0
+		o.crush = true
+		o.crush_center = center
+		o.crush_gap = gap
+		o.crush_min = min_gap
+		o.t = offset
+
+
+## Long horizontal beam that switches on and off with the beat.
+func spawn_lane(x: float, y: float, length: float, odd: bool) -> void:
+	var o := Obstacle.new()
+	o.kind = "zapper"
+	o.length = length
+	o.pulse = true
+	o.pulse_odd = odd
+	o.position = Vector2(x + length / 2.0 - 60.0, y)
 	obstacles_node.add_child(o)
 
 
