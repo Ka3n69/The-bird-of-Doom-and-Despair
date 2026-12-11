@@ -144,6 +144,18 @@ func _draw() -> void:
 		draw_rect(r.grow(4), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * bb.hp / bb.max_hp, r.size.y)), Color("f38ba8") if bb.enraged else Color("cba6f7"))
 		_text(Boss.NAME + ("  ·  ENRAGED" if bb.enraged else ""), Vector2(c, 1196), 26, Color.WHITE, true)
+	if main.edge_side != "" and main.mode == "play":
+		var top: bool = main.edge_side == "top"
+		var y0: float = Arena.TOP if top else Arena.BOTTOM - main.EDGE_ZONE
+		var r := Rect2(0, y0, Arena.W, main.EDGE_ZONE)
+		if main.edge_warn > 0.0:
+			var blink := 0.12 + 0.12 * sin(t * 30.0)
+			draw_rect(r, Color(1, 0.2, 0.3, blink))
+			_text("MOVE!", Vector2(c, y0 + main.EDGE_ZONE / 2.0 + 14), 40, Color(1, 0.4, 0.5, 0.9), true)
+		else:
+			draw_rect(r, Color(1, 0.25, 0.35, 0.55))
+			var core := Rect2(0, y0 + main.EDGE_ZONE * 0.3, Arena.W, main.EDGE_ZONE * 0.4)
+			draw_rect(core, Color(1, 0.9, 0.9, 0.85))
 	_draw_style_meter()
 	if main.overdrive_t > 0.0 and main.mode == "play":
 		var k: float = main.overdrive_t / main.overdrive_len

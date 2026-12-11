@@ -73,6 +73,8 @@ func _physics_process(delta: float) -> void:
 	if autoplay:
 		# Test pilot: weave up and down through the middle of the screen.
 		thrusting = position.y > _pilot_goal() and vel_y > -300.0
+		if "--camp" in OS.get_cmdline_user_args():
+			thrusting = false
 	# Instant response: pressing kills any fall and kicks upward right away,
 	# releasing cuts the climb so the bird starts dropping immediately.
 	if thrusting and not was_thrusting:

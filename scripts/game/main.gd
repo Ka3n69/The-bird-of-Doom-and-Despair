@@ -44,6 +44,13 @@ const OVERDRIVE_SPEED := 1.75
 var _trail: Array = []
 ## Obstacles smashed in the current overdrive. Each one hits harder and pays more.
 var smash_streak := 0
+## Anti-camping: hugging the floor or ceiling charges an edge laser along that edge.
+const EDGE_ZONE := 110.0
+var camp_t := 0.0
+var edge_side := ""      # "top" or "bottom" while a laser is warning or firing
+var edge_warn := 0.0
+var edge_fire := 0.0
+var edge_strikes := 0
 const BLOCK_WORDS := ["BLOCKED!", "DENIED!", "NOPE!", "SHATTERED!", "BONK!"]
 var _pickup_streak := 0
 var _last_pickup := -10.0
@@ -239,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	if mode == "play":
 		_collisions()
+		_edge_laser(delta)
 
 
 ## Back to a fresh scene: straight into a new run, or to the bird select screen.
@@ -474,6 +482,41 @@ func _redirect(b: Bullet, speed: float, damage: float, pierce: int, source: Stri
 
 
 # --- collisions -------------------------------------------------------------
+
+func _edge_laser(delta: float) -> void:
+	var y := bird.position.y
+	var side := "bottom" if y > Arena.BOTTOM - EDGE_ZONE else ("top" if y < Arena.TOP + EDGE_ZONE else "")
+	if edge_side == "":
+		if side != "":
+			camp_t += delta
+		else:
+			camp_t = maxf(0.0, camp_t - delta * 2.0)
+			if camp_t <= 0.0:
+				edge_strikes = 0
+		if camp_t > 1.6:
+			edge_side = side
+			edge_warn = maxf(0.5, 0.9 - 0.1 * edge_strikes)
+			camp_t = 0.0
+			Sfx.play("close", 0.0, 0.0, 0.5)
+	elif edge_warn > 0.0:
+		edge_warn -= delta
+		if edge_warn <= 0.0:
+			edge_fire = 0.45
+			edge_strikes += 1
+			Sfx.play("launch", 0.0, 0.0, 0.5)
+			Juice.add_shake(10.0)
+	elif edge_fire > 0.0:
+		edge_fire -= delta
+		var hit := (edge_side == "bottom" and y > Arena.BOTTOM - EDGE_ZONE) or (edge_side == "top" and y < Arena.TOP + EDGE_ZONE)
+		# the laser ignores the shield: the only answer is to leave the edge
+		if hit and overdrive_t <= 0.0 and bird.iframes <= 0.0 and RunState.running:
+			bird.iframes = 0.0
+			weapons.shield_on = 0.0
+			bird.hurt(minf(0.5 * edge_strikes, 1.5))
+			bird.vel_y = -700.0 if edge_side == "bottom" else 700.0
+		if edge_fire <= 0.0:
+			edge_side = ""
+
 
 func _collisions() -> void:
 	var enemies := enemies_node.get_children()
