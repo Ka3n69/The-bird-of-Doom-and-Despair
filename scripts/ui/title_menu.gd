@@ -11,6 +11,7 @@ var _tagline: Label
 var _stats: Label
 var _feathers: Label
 var _fly: Button
+var _daily: Button
 var _unlock: Button
 var _rows: Array = []  # [label, pips label, button, track]
 var t := 0.0
@@ -52,8 +53,10 @@ func _ready() -> void:
 
 	_unlock = _button("", Vector2(110, 800), Vector2(Arena.W - 220, 130), Color("f9e2af"), 36)
 	_unlock.pressed.connect(_do_unlock)
-	_fly = _button("FLY", Vector2(160, 1095), Vector2(Arena.W - 320, 130), Color("a6e3a1"), 56)
-	_fly.pressed.connect(func(): main._start_run())
+	_fly = _button("FLY", Vector2(40, 1095), Vector2(380, 130), Color("a6e3a1"), 56)
+	_fly.pressed.connect(func(): Meta.daily = false; main._start_run())
+	_daily = _button("", Vector2(440, 1095), Vector2(240, 130), Color("89b4fa"), 26)
+	_daily.pressed.connect(func(): main.start_daily())
 	_refresh()
 
 
@@ -149,6 +152,8 @@ func _refresh() -> void:
 	_unlock.disabled = Meta.feathers < int(b["cost"])
 	_fly.disabled = not owned
 	_fly.text = "FLY" if owned else "LOCKED"
+	var played := Meta.daily_day == Meta.today()
+	_daily.text = "DAILY RUN\nbest %d" % Meta.daily_best if played else "DAILY RUN\n+%d first try" % Meta.DAILY_BONUS
 
 
 func _process(delta: float) -> void:

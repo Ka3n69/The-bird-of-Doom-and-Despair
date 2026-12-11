@@ -168,6 +168,9 @@ func _draw() -> void:
 		_text("DOOMED", Vector2(c, 470), 96, Color("f38ba8"), true)
 		_text("Stage %d  ·  Wave %d" % [RunState.stage, RunState.wave], Vector2(c, 580), 36, Color.WHITE, true)
 		_text("%d kills  ·  level %d  ·  %ds" % [RunState.kills, RunState.level, int(RunState.time)], Vector2(c, 640), 32, Color(1, 1, 1, 0.75), true)
+		if Meta.daily:
+			var dl := "NEW DAILY BEST!" if Meta.daily_new_best else "Daily best %d" % Meta.daily_best
+			_text(dl, Vector2(c, 420), 30, Color("89b4fa"), true)
 		var best: Dictionary = Style.RANKS[Style.best_rank]
 		_text("SCORE %d" % Style.score, Vector2(c, 730), 48, Color("f9e2af"), true)
 		_text("Best style: %s  %s" % [best["letter"], best["name"]], Vector2(c, 790), 32, best["color"], true)

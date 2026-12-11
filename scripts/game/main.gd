@@ -227,7 +227,14 @@ func _physics_process(delta: float) -> void:
 ## Back to a fresh scene: straight into a new run, or to the bird select screen.
 func restart(fly_again: bool) -> void:
 	Meta.quick_start = fly_again
+	if not fly_again:
+		Meta.daily = false
 	get_tree().reload_current_scene()
+
+
+func start_daily() -> void:
+	Meta.daily = true
+	_start_run()
 
 
 func _start_run() -> void:
@@ -235,8 +242,24 @@ func _start_run() -> void:
 		return
 	mode = "play"
 	RunState.reset()
-	RunState.apply_bird(Meta.bird())
-	bird.apply_look(Meta.bird())
+	if "--daily" in OS.get_cmdline_user_args():
+		Meta.daily = true
+	if Meta.daily:
+		seed(Meta.daily_seed())
+		director.rng.seed = Meta.daily_seed()
+		var plain: Dictionary = Meta.bird("grit")
+		RunState.apply_bird(plain)
+		# daily is fair: no per-bird upgrades
+		RunState.stats = RunState.BASE_STATS.duplicate()
+		for k in plain["mods"]:
+			RunState.stats[k] = RunState.stat(k) * float(plain["mods"][k])
+		bird.apply_look(plain)
+		hud.show_banner("DAILY RUN  ·  " + Meta.today())
+	else:
+		randomize()
+		director.rng.randomize()
+		RunState.apply_bird(Meta.bird())
+		bird.apply_look(Meta.bird())
 	# dev: "--give a,b,c" starts the run with those upgrades (repeat an id to stack it)
 	var gi := OS.get_cmdline_user_args().find("--give")
 	if gi >= 0 and gi + 1 < OS.get_cmdline_user_args().size():

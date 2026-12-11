@@ -16,6 +16,16 @@ var next_pattern_beat := 4
 var pending: Array = []  # [beat, kind, args]
 ## Boss fight at the end of each stage: "" (not yet), "fight", "done".
 var boss_state := ""
+## Own random stream so the daily run lays out the same waves and obstacles for everyone.
+var rng := RandomNumberGenerator.new()
+
+
+func _shuffle(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = a[i]
+		a[i] = a[j]
+		a[j] = tmp
 
 
 func _ready() -> void:
@@ -56,8 +66,8 @@ func _physics_process(delta: float) -> void:
 				spawn_t = min(spawn_t, 0.0)
 			if spawn_t <= 0.0:
 				for id in queue.pop_front():
-					warnings.append([randf_range(Arena.TOP + 60.0, Arena.BOTTOM - 60.0), WARN_TIME, id])
-				spawn_t = randf_range(0.6, 1.1)
+					warnings.append([rng.randf_range(Arena.TOP + 60.0, Arena.BOTTOM - 60.0), WARN_TIME, id])
+				spawn_t = rng.randf_range(0.6, 1.1)
 		elif warnings.is_empty() and main.enemy_count() == 0:
 			_finish_wave()
 	else:
@@ -81,11 +91,11 @@ func _start_wave() -> void:
 	for id in counts:
 		for i in int(round(counts[id] * size_scale)):
 			pool.append(id)
-	pool.shuffle()
+	_shuffle(pool)
 	queue.clear()
 	var i := 0
 	while i < pool.size():
-		var group := randi_range(1, 1 + RunState.wave)
+		var group := rng.randi_range(1, 1 + RunState.wave)
 		queue.append(pool.slice(i, i + group))
 		i += group
 	Events.wave_started.emit(RunState.stage, RunState.wave)
@@ -162,28 +172,28 @@ func _queue_pattern(b: int) -> int:
 		options.append("stairs")
 	if RunState.stage >= 2:
 		options.append_array(["zap_pair", "stairs"])
-	match options.pick_random():
+	match options[rng.randi() % options.size()]:
 		"single":
-			pending.append([b, "pillar", [randf() < 0.5, field * randf_range(0.28, 0.45)]])
+			pending.append([b, "pillar", [rng.randf() < 0.5, field * rng.randf_range(0.28, 0.45)]])
 			return 2
 		"gate":
-			var gap := randf_range(320.0, 380.0) - 20.0 * (RunState.stage - 1)
-			var center := randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
+			var gap := rng.randf_range(320.0, 380.0) - 20.0 * (RunState.stage - 1)
+			var center := rng.randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
 			pending.append([b, "gate", [center, gap]])
 			return 2
 		"zapper":
-			var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0].pick_random()
-			var spin: float = [-1.4, 1.4].pick_random() if RunState.stage >= 2 and randf() < 0.5 else 0.0
-			pending.append([b, "zapper", [randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0), angle, spin]])
+			var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0][rng.randi() % 4]
+			var spin: float = (-1.4 if rng.randf() < 0.5 else 1.4) if RunState.stage >= 2 and rng.randf() < 0.5 else 0.0
+			pending.append([b, "zapper", [rng.randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0), angle, spin]])
 			return 2
 		"zap_pair":
-			var y := randf_range(Arena.TOP + 250.0, Arena.BOTTOM - 250.0)
+			var y := rng.randf_range(Arena.TOP + 250.0, Arena.BOTTOM - 250.0)
 			pending.append([b, "zapper", [y - 160.0, 0.0, 0.0]])
 			pending.append([b + 2, "zapper", [y + 160.0, 0.0, 0.0]])
 			return 4
 		"stairs":
 			# alternating pillars that make you weave, one every 2 beats
-			var top := randf() < 0.5
+			var top := rng.randf() < 0.5
 			for k in 3:
 				pending.append([b + k * 2, "pillar", [top, field * (0.32 + 0.05 * k)]])
 				top = not top
@@ -199,7 +209,7 @@ func _place(kind: String, args: Array) -> void:
 			# risky gems hugging the spike tip
 			var tip: float = Arena.TOP + args[1] if args[0] else Arena.BOTTOM - args[1]
 			var off := 48.0 if args[0] else -48.0
-			if randf() < 0.6:
+			if rng.randf() < 0.6:
 				for k in 2:
 					main.spawn_risky_gem(Vector2(x - 20.0 + k * 40.0, tip + off))
 		"gate":
@@ -212,7 +222,7 @@ func _place(kind: String, args: Array) -> void:
 				main.spawn_risky_gem(Vector2(x - 50.0 + k * 50.0, center + (k - 1) * gap * 0.22))
 		"zapper":
 			main.spawn_zapper(x, args[0], args[1], args[2])
-			if args[2] == 0.0 and randf() < 0.7:
+			if args[2] == 0.0 and rng.randf() < 0.7:
 				# right beside the beam
 				var n := Vector2.from_angle(args[1]).orthogonal() * 50.0
 				main.spawn_risky_gem(Vector2(x, args[0]) + n)

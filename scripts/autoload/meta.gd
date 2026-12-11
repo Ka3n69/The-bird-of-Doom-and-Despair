@@ -63,6 +63,13 @@ var quick_start := false
 var last_earned := 0
 var last_mission_feathers := 0
 var last_completed: Array = []
+## Daily run: same seed for everyone each day, played as a plain GRIT so scores are fair.
+var daily := false
+var daily_day := ""
+var daily_best := 0
+var daily_new_best := false
+var last_daily_bonus := 0
+const DAILY_BONUS := 15
 
 
 func _ready() -> void:
@@ -120,6 +127,10 @@ func load_game() -> void:
 	best_score = cfg.get_value("meta", "best_score", 0)
 	missions = cfg.get_value("meta", "missions", [])
 	missions_done = cfg.get_value("meta", "missions_done", 0)
+	daily_day = cfg.get_value("meta", "daily_day", "")
+	daily_best = cfg.get_value("meta", "daily_best", 0)
+	if daily_day != today():
+		daily_best = 0
 	if bird_index(selected) < 0 or not is_unlocked(selected):
 		selected = "grit"
 
@@ -133,6 +144,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "best_score", best_score)
 	cfg.set_value("meta", "missions", missions)
 	cfg.set_value("meta", "missions_done", missions_done)
+	cfg.set_value("meta", "daily_day", daily_day)
+	cfg.set_value("meta", "daily_best", daily_best)
 	cfg.save(SAVE_PATH)
 
 
@@ -193,6 +206,16 @@ func run_reward() -> int:
 	return RunState.kills / 4 + waves_done * 2 + (RunState.stage - 1) * 15 + Style.best_rank * 3
 
 
+## Today's date in UTC, so everyone in the world gets the same daily seed.
+func today() -> String:
+	var d := Time.get_date_dict_from_system(true)
+	return "%04d-%02d-%02d" % [d["year"], d["month"], d["day"]]
+
+
+func daily_seed() -> int:
+	return hash("bird-of-doom-" + today())
+
+
 func finish_run() -> void:
 	check_missions()
 	last_mission_feathers = 0
@@ -203,7 +226,18 @@ func finish_run() -> void:
 	last_completed = run_completed.duplicate()
 	run_completed.clear()
 	_fill_missions()
-	last_earned = run_reward() + last_mission_feathers
+	last_daily_bonus = 0
+	daily_new_best = false
+	if daily:
+		if daily_day != today():
+			daily_day = today()
+			daily_best = 0
+			last_daily_bonus = DAILY_BONUS
+		if Style.score > daily_best:
+			daily_best = Style.score
+			daily_new_best = true
+		Platform.submit_daily_score(Style.score)
+	last_earned = run_reward() + last_mission_feathers + last_daily_bonus
 	feathers += last_earned
 	best_score = max(best_score, Style.score)
 	save_game()

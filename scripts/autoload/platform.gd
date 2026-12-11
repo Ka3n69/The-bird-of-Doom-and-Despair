@@ -21,6 +21,11 @@ func gameplay_start() -> void:
 		JavaScriptBridge.eval("window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game.gameplayStart()", true)
 
 
+## Hook for an online daily leaderboard (CrazyGames leaderboards) once the game is on a portal.
+func submit_daily_score(_score: int) -> void:
+	pass
+
+
 func gameplay_stop() -> void:
 	if target == Target.CRAZYGAMES:
 		JavaScriptBridge.eval("window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game.gameplayStop()", true)
