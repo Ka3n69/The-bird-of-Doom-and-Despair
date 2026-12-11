@@ -40,4 +40,7 @@ environment/defaults/default_clear_color=Color(0.067, 0.067, 0.106, 1)
 
 [physics]
 
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
+
 common/max_physics_steps_per_frame=3

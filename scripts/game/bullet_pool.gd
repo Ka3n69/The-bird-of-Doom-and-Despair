@@ -17,7 +17,7 @@ func _ready() -> void:
 	for i in SIZE:
 		_free.append(Bullet.new())
 	var n := 32
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
 			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length() / (n / 2.0)

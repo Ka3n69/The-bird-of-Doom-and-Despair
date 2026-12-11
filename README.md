@@ -29,3 +29,7 @@ Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse but
 - **Evolutions**: max both listed upgrades and an evolution takes one side of the next gate (Bullet Storm, Doom Hammer, Napalm Pods, Black Hole, Death Ray).
 - **Rarity**: each gate side rolls common / rare (x1.5) / legendary (x2).
 - Dev flags: `-- --autoplay --bird zip --give black_hole,beamer --boss` (--boss jumps straight to the stage 1 boss).
+
+## Web build size
+
+`templates/web_slim_release.zip` is a custom Godot 4.8 web template (2D only, no physics/3D/unused modules, optimized for size). The export preset uses it, so the page downloads about 5.6 MB of engine instead of about 9.5 MB. Rebuild it with `tools/build_web_template.sh` (settings in `tools/web_template_custom.py`). Note it is built with `deprecated=no`, so use current APIs (e.g. `Image.create_empty`, not `Image.create`).
