@@ -28,4 +28,4 @@ Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse but
 - **Weapons**: Rocket Pod, Gravity Well, Beamer (`scripts/game/weapons.gd`), max 3 new weapons per run.
 - **Evolutions**: max both listed upgrades and an evolution takes one side of the next gate (Bullet Storm, Doom Hammer, Napalm Pods, Black Hole, Death Ray).
 - **Rarity**: each gate side rolls common / rare (x1.5) / legendary (x2).
-- Dev flags: `-- --autoplay --bird zip --give black_hole,beamer`.
+- Dev flags: `-- --autoplay --bird zip --give black_hole,beamer --boss` (--boss jumps straight to the stage 1 boss).

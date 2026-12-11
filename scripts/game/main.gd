@@ -158,6 +158,7 @@ func _process(delta: float) -> void:
 			if not get_tree().paused:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				if _autoplay and boss and is_instance_valid(boss) and int(RunState.time / 2.0) != int((RunState.time - delta) / 2.0): print("boss hp=%d/%d t=%.0f hearts=%.1f" % [boss.hp, boss.max_hp, RunState.time, RunState.hearts])
 				if _autoplay and int(RunState.time / 10.0) != int((RunState.time - delta) / 10.0):
 					print("t=%d stage=%d-%d lv=%d hearts=%.1f kills=%d enemies=%d rank=%s" % [RunState.time, RunState.stage, RunState.wave, RunState.level, RunState.hearts, RunState.kills, enemy_count(), Style.RANKS[Style.rank()]["letter"]])
 				combo_t += delta
@@ -258,6 +259,22 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
 	enemies_node.add_child(e)
+
+
+var boss: Boss
+
+
+func spawn_boss(hp: float) -> void:
+	if _autoplay: print("BOSS spawn t=%.1f lv=%d hp=%d" % [RunState.time, RunState.level, hp])
+	boss = Boss.new()
+	boss.main = self
+	boss.setup_boss(hp)
+	enemies_node.add_child(boss)
+	hud.show_banner("WARNING: %s" % Boss.NAME)
+	Juice.flash(Color("f38ba8"), 0.3)
+	Juice.add_shake(18.0)
+	Sfx.play("rankup", 0.0, 0.0, 0.5)
+	Sfx.play("death", -8.0, 0.0, 1.5)
 
 
 func spawn_pillar(x: float, from_top: bool, height: float) -> void:
@@ -513,6 +530,8 @@ func _collisions() -> void:
 
 func _on_enemy_killed(e: Node2D, source: String) -> void:
 	RunState.kills += 1
+	if e is Boss:
+		_boss_down(e)
 	if e.elite:
 		Juice.popup("ELITE DOWN!", e.position + Vector2(0, -70), Color("f9e2af"), 48)
 		Juice.ring(e.position, 160.0, Color("f9e2af"))
@@ -564,6 +583,35 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	var vol := RunState.stat("volatile")
 	if vol > 0.0:
 		_explode.call_deferred(e.position, 70.0 + 25.0 * vol, 0.8 + 0.6 * vol, e.data.color)
+
+
+func _boss_down(e: Node2D) -> void:
+	if _autoplay: print("BOSS down t=%.1f" % RunState.time)
+	Juice.popup("%s DOWN!" % Boss.NAME, Vector2(Arena.W / 2.0, Arena.H * 0.4), Color("f9e2af"), 64)
+	for i in 4:
+		Juice.ring(e.position, 120.0 + i * 90.0, [Color("cba6f7"), Color("f9e2af"), Color.WHITE, Color("f38ba8")][i])
+	Juice.burst(e.position, Color("cba6f7"), 80, 900.0)
+	Juice.burst(e.position, Color("f9e2af"), 60, 700.0)
+	Juice.impact_frame(0.12)
+	Juice.flash(Color.WHITE, 0.5)
+	Juice.add_shake(34.0)
+	Sfx.play("death", 0.0, 0.0, 0.7)
+	Sfx.play("parry", 0.0, 0.0, 0.6)
+	Style.add(400.0, "+ BOSS KILL")
+	# clear the screen of enemy bullets and turn them into XP
+	for b in pool.bullets:
+		if b.active and b.hostile:
+			_spawn_gem(b.position, 1)
+			b.deactivate()
+	for g in gems_node.get_children():
+		g.attract = true
+	RunState.heal(1.0)
+	boss = null
+	# slow-mo moment
+	Engine.time_scale = 0.3
+	await get_tree().create_timer(0.7, true, false, true).timeout
+	if mode == "play":
+		Engine.time_scale = 1.0
 
 
 func _start_overdrive(seconds: float) -> void:

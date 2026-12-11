@@ -14,6 +14,8 @@ var break_t := 0.6
 var blink := 0.0
 var next_pattern_beat := 4
 var pending: Array = []  # [beat, kind, args]
+## Boss fight at the end of each stage: "" (not yet), "fight", "done".
+var boss_state := ""
 
 
 func _ready() -> void:
@@ -65,6 +67,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _start_wave() -> void:
+	if "--boss" in OS.get_cmdline_user_args() and RunState.wave == 0 and RunState.stage == 1:
+		RunState.wave = stage_data().waves.size()
+		_start_boss()
+		return
 	RunState.wave += 1
 	in_wave = true
 	spawn_t = 0.3
@@ -87,14 +93,32 @@ func _start_wave() -> void:
 
 func _finish_wave() -> void:
 	in_wave = false
-	Events.wave_cleared.emit(RunState.stage, RunState.wave)
-	if RunState.wave >= stage_data().waves.size():
+	if boss_state == "fight":
+		boss_state = ""
 		Events.stage_cleared.emit(RunState.stage)
 		RunState.stage += 1
 		RunState.wave = 0
-		break_t = 1.5
+		break_t = 2.0
+		return
+	Events.wave_cleared.emit(RunState.stage, RunState.wave)
+	if RunState.wave >= stage_data().waves.size():
+		_start_boss()
 	else:
 		break_t = 0.8
+
+
+func _start_boss() -> void:
+	boss_state = "fight"
+	in_wave = true
+	queue.clear()
+	pending.clear()
+	# tough enough for a ~30s fight at the expected level, grows per stage
+	var hp := 160.0 * hp_scale() * (1.0 + 0.6 * (RunState.stage - 1))
+	main.spawn_boss(hp)
+
+
+func boss_active() -> bool:
+	return boss_state == "fight"
 
 
 func _draw() -> void:
@@ -113,7 +137,7 @@ func _on_beat(b: int) -> void:
 	if not RunState.running or get_tree().paused:
 		return
 	# keep the level-up gate's path clear: no new patterns while it is on screen
-	if main.gate_active():
+	if main.gate_active() or boss_active():
 		pending.clear()
 		next_pattern_beat = max(next_pattern_beat, b + 3)
 		return

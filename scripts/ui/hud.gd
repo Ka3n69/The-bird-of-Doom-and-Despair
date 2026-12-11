@@ -134,6 +134,12 @@ func _draw() -> void:
 		draw_rect(Rect2(24, 146, (Arena.W - 48) * ch, 6), Color(g2, 0.35 if ch < 1.0 else 0.6 + 0.4 * sin(t * 8.0)))
 		if ch >= 1.0 and Style.rank() < 2:
 			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
+	if main.boss and is_instance_valid(main.boss) and not main.boss.dead and main.mode == "play":
+		var bb: Boss = main.boss
+		var r := Rect2(40, 1206, Arena.W - 80, 18)
+		draw_rect(r.grow(4), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(r.position, Vector2(r.size.x * bb.hp / bb.max_hp, r.size.y)), Color("f38ba8") if bb.enraged else Color("cba6f7"))
+		_text(Boss.NAME + ("  ·  ENRAGED" if bb.enraged else ""), Vector2(c, 1196), 26, Color.WHITE, true)
 	_draw_style_meter()
 	if main.overdrive_t > 0.0 and main.mode == "play":
 		var k: float = main.overdrive_t / main.overdrive_len
