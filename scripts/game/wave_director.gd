@@ -51,7 +51,7 @@ func hp_scale() -> float:
 
 ## How many enemies we want alive at once; grows with the bird's level.
 func min_alive() -> int:
-	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde")
+	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
 
 
 func _physics_process(delta: float) -> void:
@@ -94,8 +94,9 @@ func _start_wave() -> void:
 	var counts: Dictionary = stage_data().waves[RunState.wave - 1]
 	var pool: Array = []
 	# bigger waves as the bird gets stronger
-	var size_scale := 1.2 + 0.12 * (RunState.level - 1)
-	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level >= Catalog.ENEMIES[x].min_level)
+	var size_scale := (1.2 + 0.12 * (RunState.level - 1)) * (1.25 if RunState.doomed(6) else 1.0)
+	var early := 25 if RunState.doomed(5) else 0
+	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level + early >= Catalog.ENEMIES[x].min_level)
 	for id in counts:
 		for i in int(round(counts[id] * size_scale)):
 			# late game: swap some of the regulars for nastier late enemies
@@ -240,7 +241,7 @@ func _on_beat(b: int) -> void:
 		var gap: int = [6, 4, 4][min(RunState.stage, 3) - 1]
 		if main.enemy_count() == 0:
 			gap = 2
-		gap = maxi(1, gap - RunState.curse("spikes"))
+		gap = maxi(1, gap - RunState.curse("spikes") - (1 if RunState.doomed(3) else 0))
 		next_pattern_beat = b + length + gap
 
 
@@ -250,7 +251,7 @@ func _queue_pattern(b: int) -> int:
 	var options := ["single", "gate", "zapper"]
 	if RunState.stage >= 1 and RunState.wave >= 2:
 		options.append("stairs")
-	if RunState.stage >= 2:
+	if RunState.stage >= 2 or RunState.doomed(3):
 		options.append_array(["zap_pair", "stairs"])
 	match options[rng.randi() % options.size()]:
 		"single":
@@ -263,7 +264,7 @@ func _queue_pattern(b: int) -> int:
 			return 2
 		"zapper":
 			var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0][rng.randi() % 4]
-			var spin: float = (-1.4 if rng.randf() < 0.5 else 1.4) if RunState.stage >= 2 and rng.randf() < 0.5 else 0.0
+			var spin: float = (-1.4 if rng.randf() < 0.5 else 1.4) if (RunState.stage >= 2 or RunState.doomed(3)) and rng.randf() < 0.5 else 0.0
 			pending.append([b, "zapper", [rng.randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0), angle, spin]])
 			return 2
 		"zap_pair":

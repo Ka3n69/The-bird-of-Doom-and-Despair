@@ -41,6 +41,8 @@ func setup_boss(hp_total: float) -> void:
 	max_hp = hp_total
 	position = Vector2(Arena.W + 120.0, Arena.H * 0.5)
 	attack_t = 1.2
+	# DOOM 8: no warm-up half
+	enraged = RunState.doomed(8)
 
 
 func hit(amount: float, _dir := Vector2.ZERO, source := "blaster") -> void:

@@ -17,10 +17,10 @@ func _ready() -> void:
 	dim.color = Color(0.03, 0.03, 0.06, 0.9)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	var title := _label("YOU WIN!", Vector2(0, 260), 96, Color("f9e2af"))
+	var title := _label("YOU WIN!", Vector2(0, 190), 96, Color("f9e2af"))
 	title.size = Vector2(Arena.W, 120)
-	_info = _label("", Vector2(60, 420), 30, Color.WHITE)
-	_info.size = Vector2(Arena.W - 120, 300)
+	_info = _label("", Vector2(60, 330), 28, Color.WHITE)
+	_info.size = Vector2(Arena.W - 120, 440)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var claim := _button("TAKE THE WIN", Vector2(110, 800), Color("f9e2af"))
 	claim.pressed.connect(func(): visible = false; claimed.emit())
@@ -30,6 +30,9 @@ func _ready() -> void:
 
 func open() -> void:
 	_info.text = "Level %d reached in %d:%02d\n%d kills  ·  score %d\n\nEndless: HEAT rises every 30 seconds and enemies get 30%% tougher each time. How long can you last?" % [RunState.level, int(RunState.time) / 60, int(RunState.time) % 60, RunState.kills, Style.score]
+	if Meta.last_doom_unlock > 0:
+		var d: Array = RunState.DOOMS[Meta.last_doom_unlock - 1]
+		_info.text = "DOOM %d UNLOCKED: %s\n%s\n\n" % [Meta.last_doom_unlock, d[0], d[1]] + _info.text
 	visible = true
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--shots")

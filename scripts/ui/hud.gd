@@ -173,6 +173,8 @@ func _draw() -> void:
 			draw_rect(r, Color(1, 0.25, 0.35, 0.55))
 			var core := Rect2(0, y0 + main.EDGE_ZONE * 0.3, Arena.W, main.EDGE_ZONE * 0.4)
 			draw_rect(core, Color(1, 0.9, 0.9, 0.85))
+	if RunState.doom > 0 and main.mode == "play":
+		_text("DOOM %d" % RunState.doom, Vector2(24, 1250), 24, Color(1, 0.35, 0.45, 0.85))
 	if not RunState.curses.is_empty() and main.mode == "play":
 		var cy := 200.0 if main.combo < 3 else 300.0
 		_text("CURSES", Vector2(24, cy), 18, Color("f38ba8"))

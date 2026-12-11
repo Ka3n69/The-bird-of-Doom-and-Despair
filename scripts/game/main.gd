@@ -302,6 +302,12 @@ func _start_run() -> void:
 	Meta.begin_run()
 	if "--daily" in OS.get_cmdline_user_args():
 		Meta.daily = true
+	# daily runs are always DOOM 0 so scores stay fair
+	RunState.doom = 0 if Meta.daily else Meta.doom
+	# dev: "--doom N"
+	var di := OS.get_cmdline_user_args().find("--doom")
+	if di >= 0 and di + 1 < OS.get_cmdline_user_args().size():
+		RunState.doom = int(OS.get_cmdline_user_args()[di + 1])
 	if Meta.daily:
 		seed(Meta.daily_seed())
 		director.rng.seed = Meta.daily_seed()
@@ -353,7 +359,7 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
-	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4) + 0.1 * RunState.curse("elite")
+	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4) + 0.1 * RunState.curse("elite") + (0.15 if RunState.doomed(4) else 0.0)
 	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
@@ -366,7 +372,7 @@ var bosses: Array = []
 
 ## From level 50 the stage boss comes as a pair of GRIMBEAKs.
 func spawn_boss(hp: float) -> void:
-	var count := 2 if RunState.level >= 50 else 1
+	var count := 2 if RunState.level >= (25 if RunState.doomed(8) else 50) else 1
 	if _autoplay: print("BOSS spawn t=%.1f lv=%d hp=%d x%d" % [RunState.time, RunState.level, hp, count])
 	bosses.clear()
 	for i in count:
@@ -1065,6 +1071,7 @@ var win_panel: WinPanel
 ## pause button) to offer: take the win, or keep going in endless.
 func _show_win() -> void:
 	RunState.won = true
+	Meta.on_win()
 	Sfx.play("rankup", 0.0, 0.0, 1.0)
 	Juice.flash(Color("f9e2af"), 0.5)
 	if _autoplay and "--claimtest" in OS.get_cmdline_user_args():

@@ -75,6 +75,10 @@ var bosses_beaten := 0
 var wins := 0
 var fx_mode := "low"
 var best_heat := 0
+## DOOM: highest level unlocked (0 = none yet) and the one picked for the next run.
+var doom_unlocked := 0
+var doom := 0
+var last_doom_unlock := 0
 const WIN_BONUS := 100
 var missions: Array = []  # [{kind, target, reward, text}]
 var missions_done := 0
@@ -163,6 +167,8 @@ func load_game() -> void:
 	fx_mode = cfg.get_value("meta", "fx_mode", "low") if cfg.get_value("meta", "fx_v2", false) else "low"
 	Juice.set_fx_mode(fx_mode)
 	best_heat = cfg.get_value("meta", "best_heat", 0)
+	doom_unlocked = cfg.get_value("meta", "doom_unlocked", 0)
+	doom = mini(cfg.get_value("meta", "doom", 0), doom_unlocked)
 	daily_day = cfg.get_value("meta", "daily_day", "")
 	daily_best = cfg.get_value("meta", "daily_best", 0)
 	if daily_day != today():
@@ -188,6 +194,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "fx_mode", fx_mode)
 	cfg.set_value("meta", "fx_v2", true)
 	cfg.set_value("meta", "best_heat", best_heat)
+	cfg.set_value("meta", "doom_unlocked", doom_unlocked)
+	cfg.set_value("meta", "doom", doom)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
 	cfg.save(SAVE_PATH)
@@ -247,7 +255,24 @@ func run_reward() -> int:
 	for i in RunState.stage - 1:
 		waves_done += Catalog.STAGES[mini(i, Catalog.STAGES.size() - 1)].waves.size()
 	waves_done += max(0, RunState.wave - 1)
-	return RunState.kills / 4 + waves_done * 2 + (RunState.stage - 1) * 15 + Style.best_rank * 3
+	var base := RunState.kills / 4 + waves_done * 2 + (RunState.stage - 1) * 15 + Style.best_rank * 3
+	return int(base * doom_reward(RunState.doom))
+
+
+## Feather multiplier for a DOOM level: +25% per level.
+func doom_reward(d: int) -> float:
+	return 1.0 + 0.25 * d
+
+
+## Winning on your highest DOOM unlocks the next one. Returns the new level, or 0.
+func on_win() -> int:
+	last_doom_unlock = 0
+	if daily or RunState.doom < doom_unlocked or doom_unlocked >= RunState.MAX_DOOM:
+		return 0
+	doom_unlocked += 1
+	last_doom_unlock = doom_unlocked
+	save_game()
+	return doom_unlocked
 
 
 ## Today's date in UTC, so everyone in the world gets the same daily seed.
@@ -321,7 +346,7 @@ func finish_run() -> void:
 	if RunState.won:
 		if not _paid_win:
 			wins += 1
-			win_bonus = WIN_BONUS
+			win_bonus = int(WIN_BONUS * doom_reward(RunState.doom))
 			_paid_win = true
 		win_bonus += 15 * RunState.heat
 		best_heat = maxi(best_heat, RunState.heat)

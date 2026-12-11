@@ -67,7 +67,7 @@ func _charger(delta: float) -> void:
 			vel = vel.move_toward(Vector2.ZERO, 1200.0 * delta)
 			position += vel * delta
 			if timer <= 0.0:
-				vel = (bird.position - position).normalized() * data.charge_speed * (0.85 + 0.25 * RunState.threat())
+				vel = _aim_at(data.charge_speed) * data.charge_speed * (0.85 + 0.25 * RunState.threat())
 				state = 2
 		2:
 			position += vel * delta
@@ -167,8 +167,18 @@ func _shooter(delta: float) -> void:
 			_fire(false)
 
 
+## Where to aim. On DOOM 2+ enemies lead the bird: they aim where it will be
+## when the shot arrives, so flying in a straight line stops being safe.
+func _aim_at(speed: float) -> Vector2:
+	var target: Vector2 = main.bird.position
+	if RunState.doomed(2) and speed > 0.0:
+		var t := clampf(position.distance_to(target) / speed, 0.0, 1.2)
+		target.y = clampf(target.y + main.bird.vel_y * t * 0.8, Arena.TOP + 20.0, Arena.BOTTOM - 20.0)
+	return (target - position).normalized()
+
+
 func _fire(charged: bool) -> void:
-	var dir: Vector2 = (main.bird.position - position).normalized()
+	var dir: Vector2 = _aim_at(330.0 * RunState.threat())
 	if charged:
 		main.pool.fire(position + dir * radius, dir * 290.0, true, 16.0, 1.0, Color("f38ba8"), 0, true)
 		return
@@ -228,9 +238,9 @@ func _split() -> void:
 ## Late game: some enemies burst into a ring of slow bullets when they die,
 ## so mowing everything down still means dodging the fallout.
 func _revenge() -> void:
-	if RunState.level < 10 or self is Boss:
+	if (RunState.level < 10 and not RunState.doomed(7)) or self is Boss:
 		return
-	var chance := 1.0 if elite else clampf(0.015 * (RunState.level - 9), 0.0, 0.25) + 0.15 * RunState.curse("revenge")
+	var chance := 1.0 if elite else clampf(0.015 * (RunState.level - 9), 0.0, 0.25) + 0.15 * RunState.curse("revenge") + (0.2 if RunState.doomed(7) else 0.0)
 	if randf() >= chance:
 		return
 	var n := 8 if elite else 5

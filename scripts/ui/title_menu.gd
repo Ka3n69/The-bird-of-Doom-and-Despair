@@ -15,6 +15,9 @@ var _daily: Button
 var _collection: CollectionPanel
 var _unlock: Button
 var _rows: Array = []  # [label, pips label, button, track]
+var _doom_l: Label
+var _doom_info: Label
+var _doom_btns: Array = []
 var t := 0.0
 
 
@@ -44,14 +47,23 @@ func _ready() -> void:
 
 	for i in Meta.TRACKS.size():
 		var tr: Dictionary = Meta.TRACKS[i]
-		var y := 775.0 + i * 98.0
+		var y := 762.0 + i * 82.0
 		var l := _label(Vector2(60, y), Vector2(330, 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-		var info := _label(Vector2(60, y + 38), Vector2(380, 30), 19, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+		var info := _label(Vector2(60, y + 36), Vector2(380, 30), 19, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
 		info.text = tr["info"]
-		var b := _button("", Vector2(Arena.W - 250, y), Vector2(190, 76), Color("f9e2af"), 26)
+		var b := _button("", Vector2(Arena.W - 250, y), Vector2(190, 70), Color("f9e2af"), 26)
 		b.pressed.connect(func(): _buy(tr["id"]))
 		_rows.append([l, info, b, tr])
 
+	# DOOM picker (like Balatro stakes): unlocked one at a time by winning
+	var dl := _button("<", Vector2(40, 1010), Vector2(80, 72), Color("f38ba8"), 36)
+	dl.pressed.connect(func(): _doom(-1))
+	var dr := _button(">", Vector2(Arena.W - 120, 1010), Vector2(80, 72), Color("f38ba8"), 36)
+	dr.pressed.connect(func(): _doom(1))
+	_doom_btns = [dl, dr]
+	_doom_l = _label(Vector2(120, 1008), Vector2(Arena.W - 240, 40), 28, Color("f38ba8"))
+	_doom_info = _label(Vector2(120, 1046), Vector2(Arena.W - 240, 40), 18, Color(1, 1, 1, 0.7))
+	_doom_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_unlock = _button("", Vector2(110, 800), Vector2(Arena.W - 220, 130), Color("f9e2af"), 36)
 	_unlock.pressed.connect(_do_unlock)
 	_fly = _button("FLY", Vector2(40, 1095), Vector2(380, 130), Color("a6e3a1"), 56)
@@ -126,6 +138,19 @@ func _flip(dir: int) -> void:
 	_refresh()
 
 
+func _doom(dir: int) -> void:
+	var d := clampi(Meta.doom + dir, 0, Meta.doom_unlocked)
+	if d == Meta.doom:
+		Sfx.play("block", -8.0)
+		return
+	Meta.doom = d
+	Meta.save_game()
+	Sfx.play("rankup" if dir > 0 else "pickup", -6.0, 0.0, 0.6 + 0.08 * d)
+	if dir > 0:
+		Juice.flash(Color("f38ba8"), 0.12)
+	_refresh()
+
+
 func _next_skin() -> void:
 	var b: Dictionary = Meta.BIRDS[index]
 	var skins: Array = Meta.SKINS.get(b["id"], [])
@@ -196,6 +221,21 @@ func _refresh() -> void:
 	_unlock.disabled = Meta.feathers < int(b["cost"])
 	_fly.disabled = not owned
 	_fly.text = "FLY" if owned else "LOCKED"
+	if Meta.doom_unlocked == 0:
+		_doom_l.text = "DOOM LEVELS"
+		_doom_info.text = "Win a run (level 100) to unlock DOOM 1"
+	elif Meta.doom == 0:
+		_doom_l.text = "DOOM 0  ·  normal"
+		_doom_info.text = "Up to DOOM %d unlocked  ·  rules stack, +25%% feathers each" % Meta.doom_unlocked
+	else:
+		var dd: Array = RunState.DOOMS[Meta.doom - 1]
+		_doom_l.text = "DOOM %d  ·  x%.2f FEATHERS" % [Meta.doom, Meta.doom_reward(Meta.doom)]
+		_doom_info.text = "+ %s" % dd[1]
+	for db in _doom_btns:
+		db.visible = Meta.doom_unlocked > 0
+		db.disabled = false
+	(_doom_btns[0] as Button).disabled = Meta.doom <= 0
+	(_doom_btns[1] as Button).disabled = Meta.doom >= Meta.doom_unlocked
 	var played := Meta.daily_day == Meta.today()
 	_daily.text = "DAILY RUN\nbest %d" % Meta.daily_best if played else "DAILY RUN\n+%d first try" % Meta.DAILY_BONUS
 

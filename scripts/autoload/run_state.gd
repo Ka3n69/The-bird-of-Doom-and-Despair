@@ -60,6 +60,26 @@ const CURSES := {
 	"revenge": "More enemies burst into bullets on death",
 }
 var curses: Dictionary = {}
+## DOOM levels (like Balatro stakes): picked on the title screen, unlocked one
+## at a time by winning on the highest one. Each adds a rule on top of all the
+## ones below it. They only ever make enemies and obstacles nastier: healing
+## and flow stay untouched.
+const DOOMS := [
+	["SHARP", "Enemy bullets and charges 15% faster"],
+	["HUNTERS", "Enemies aim where you're going"],
+	["SPIKED SKY", "More obstacles, spinning zappers early"],
+	["GILDED", "15% more elite enemies"],
+	["EARLY DREAD", "Late enemies arrive 25 levels sooner"],
+	["SWARM", "+3 enemies on screen, bigger waves"],
+	["SPITE", "Enemies burst into bullets from level 1"],
+	["DOOM AND DESPAIR", "GRIMBEAK enraged, twins from level 25"],
+]
+const MAX_DOOM := 8
+var doom := 0
+
+
+func doomed(n: int) -> bool:
+	return doom >= n
 
 
 func curse(id: String) -> int:
@@ -88,7 +108,7 @@ func base_speed() -> float:
 
 
 func threat() -> float:
-	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat + 0.15 * curse("swift")
+	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
 
 
 ## Called on every kill with how long the enemy lived on screen.
