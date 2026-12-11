@@ -6,6 +6,7 @@ signal resumed
 
 var _grid: GridContainer
 var _upgrades: Label
+var _fx: Button
 
 
 func _ready() -> void:
@@ -61,6 +62,36 @@ func _ready() -> void:
 	resume.pressed.connect(func(): resumed.emit())
 	add_child(resume)
 
+	_fx = Button.new()
+	_fx.position = Vector2(200, 1150)
+	_fx.custom_minimum_size = Vector2(Arena.W - 400, 70)
+	_fx.add_theme_font_size_override("font_size", 26)
+	var s2 := s.duplicate() as StyleBoxFlat
+	s2.border_color = Color("6c7086")
+	for k in ["normal", "hover", "pressed"]:
+		_fx.add_theme_stylebox_override(k, s2)
+	_fx.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_fx.pressed.connect(_cycle_fx)
+	add_child(_fx)
+	_fx_text()
+
+
+## Effects setting: AUTO drops to low when the frame rate dips; LOW is for weak phones.
+func _cycle_fx() -> void:
+	var order := ["auto", "high", "low"]
+	var m: String = order[(order.find(Juice.fx_mode) + 1) % order.size()]
+	Juice.set_fx_mode(m)
+	Meta.fx_mode = m
+	Meta.save_game()
+	_fx_text()
+
+
+func _fx_text() -> void:
+	var shown: String = Juice.fx_mode.to_upper()
+	if Juice.fx_mode == "auto":
+		shown += " (LOW NOW)" if Juice.low_fx else ""
+	_fx.text = "EFFECTS: " + shown
+
 
 func open() -> void:
 	for c in _grid.get_children():
@@ -74,6 +105,7 @@ func open() -> void:
 		if lv > 0:
 			names.append("%s %d" % [u.title, lv] if u.max_level < 50 else "%s x%d" % [u.title, lv])
 	_upgrades.text = "Upgrades: " + (", ".join(names) if not names.is_empty() else "none yet")
+	_fx_text()
 	visible = true
 
 

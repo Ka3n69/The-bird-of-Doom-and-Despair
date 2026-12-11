@@ -31,6 +31,11 @@ func _ready() -> void:
 func open() -> void:
 	_info.text = "Level %d reached in %d:%02d\n%d kills  ·  score %d\n\nEndless: HEAT rises every 30 seconds and enemies get 30%% tougher each time. How long can you last?" % [RunState.level, int(RunState.time) / 60, int(RunState.time) % 60, RunState.kills, Style.score]
 	visible = true
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--shots")
+	if i >= 0 and i + 1 < args.size():
+		await get_tree().create_timer(0.5, true, false, true).timeout
+		get_viewport().get_texture().get_image().save_png("%s/win.png" % args[i + 1])
 
 
 func _label(text: String, pos: Vector2, size: int, color: Color) -> Label:

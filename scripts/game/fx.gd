@@ -11,9 +11,12 @@ const MAX_PARTS := 350
 
 func burst(pos: Vector2, color: Color, count: int, speed := 300.0) -> void:
 	# past the cap, bursts get thinner instead of piling up
-	if parts.size() > MAX_PARTS:
-		count = mini(count, 3)
-	if parts.size() > MAX_PARTS * 2:
+	var cap := MAX_PARTS / 3 if Juice.low_fx else MAX_PARTS
+	if Juice.low_fx:
+		count = maxi(1, count / 3)
+	if parts.size() > cap:
+		count = mini(count, 2)
+	if parts.size() > cap * 2:
 		return
 	for i in count:
 		var v := Vector2.from_angle(randf() * TAU) * randf_range(speed * 0.3, speed)
@@ -21,7 +24,7 @@ func burst(pos: Vector2, color: Color, count: int, speed := 300.0) -> void:
 
 
 func ring(pos: Vector2, radius: float, color: Color) -> void:
-	if rings.size() > 30:
+	if rings.size() > (8 if Juice.low_fx else 30):
 		return
 	rings.append([pos, radius, 0.0, 0.3, color])
 

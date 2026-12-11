@@ -73,6 +73,7 @@ var skin := {}          # bird id -> chosen skin index
 var discovered := {}    # evolution id -> true
 var bosses_beaten := 0
 var wins := 0
+var fx_mode := "auto"
 var best_heat := 0
 const WIN_BONUS := 100
 var missions: Array = []  # [{kind, target, reward, text}]
@@ -158,6 +159,8 @@ func load_game() -> void:
 	discovered = cfg.get_value("meta", "discovered", {})
 	bosses_beaten = cfg.get_value("meta", "bosses_beaten", 0)
 	wins = cfg.get_value("meta", "wins", 0)
+	fx_mode = cfg.get_value("meta", "fx_mode", "auto")
+	Juice.set_fx_mode(fx_mode)
 	best_heat = cfg.get_value("meta", "best_heat", 0)
 	daily_day = cfg.get_value("meta", "daily_day", "")
 	daily_best = cfg.get_value("meta", "daily_best", 0)
@@ -181,6 +184,7 @@ func save_game() -> void:
 	cfg.set_value("meta", "discovered", discovered)
 	cfg.set_value("meta", "bosses_beaten", bosses_beaten)
 	cfg.set_value("meta", "wins", wins)
+	cfg.set_value("meta", "fx_mode", fx_mode)
 	cfg.set_value("meta", "best_heat", best_heat)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
@@ -268,10 +272,25 @@ func look(bird_id := "") -> Dictionary:
 	return b
 
 
+## A won run can be resumed into endless after its rewards were paid, so
+## finish_run only pays what's new since the last payout of this run.
+var _paid_run := 0
+var _paid_bosses := 0
+var _paid_win := false
+
+
+func begin_run() -> void:
+	_paid_run = 0
+	_paid_bosses = 0
+	_paid_win = false
+
+
 func finish_run() -> void:
 	var played: String = "grit" if daily else selected
 	stage_clears[played] = maxi(stage_clears.get(played, 0), RunState.stage - 1)
-	bosses_beaten += int(RunState.counters.get("boss", 0))
+	var b := int(RunState.counters.get("boss", 0))
+	bosses_beaten += b - _paid_bosses
+	_paid_bosses = b
 	for id in RunState.upgrades:
 		var u := Catalog.upgrade(id)
 		if u and u.is_evolution():
@@ -287,7 +306,7 @@ func finish_run() -> void:
 	_fill_missions()
 	last_daily_bonus = 0
 	daily_new_best = false
-	if daily:
+	if daily and _paid_run == 0:
 		if daily_day != today():
 			daily_day = today()
 			daily_best = 0
@@ -298,10 +317,15 @@ func finish_run() -> void:
 		Platform.submit_daily_score(Style.score)
 	var win_bonus := 0
 	if RunState.won:
-		wins += 1
-		win_bonus = WIN_BONUS + 15 * RunState.heat
+		if not _paid_win:
+			wins += 1
+			win_bonus = WIN_BONUS
+			_paid_win = true
+		win_bonus += 15 * RunState.heat
 		best_heat = maxi(best_heat, RunState.heat)
-	last_earned = run_reward() + last_mission_feathers + last_daily_bonus + win_bonus
+	var run_total := run_reward()
+	last_earned = (run_total - _paid_run) + last_mission_feathers + last_daily_bonus + win_bonus
+	_paid_run = run_total
 	feathers += last_earned
 	best_score = max(best_score, Style.score)
 	save_game()

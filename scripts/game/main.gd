@@ -299,6 +299,7 @@ func _start_run() -> void:
 		return
 	mode = "play"
 	RunState.reset()
+	Meta.begin_run()
 	if "--daily" in OS.get_cmdline_user_args():
 		Meta.daily = true
 	if Meta.daily:
@@ -1066,7 +1067,14 @@ func _show_win() -> void:
 	RunState.won = true
 	Sfx.play("rankup", 0.0, 0.0, 1.0)
 	Juice.flash(Color("f9e2af"), 0.5)
-	if _autoplay:
+	if _autoplay and "--claimtest" in OS.get_cmdline_user_args():
+		_claim_win()
+		print("CLAIMED feathers+%d" % Meta.last_earned)
+		await get_tree().create_timer(1.0).timeout
+		resume_endless()
+		print("RESUMED mode=%s endless=%s" % [mode, RunState.endless])
+		return
+	if _autoplay and not "--wintest" in OS.get_cmdline_user_args():
 		print("WIN t=%.1f" % RunState.time)
 		_continue_endless()
 		return
@@ -1093,6 +1101,17 @@ func _claim_win() -> void:
 	Platform.gameplay_stop()
 	weapons.clear()
 	Meta.finish_run()
+
+
+## From the VICTORY screen: pick the same run back up, in endless.
+func resume_endless() -> void:
+	if mode != "over" or not RunState.won:
+		return
+	mode = "play"
+	RunState.running = true
+	Sfx.play_music()
+	Platform.gameplay_start()
+	_continue_endless()
 
 
 func _on_run_over() -> void:
@@ -1129,14 +1148,15 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, Arena.W, Arena.H), bg)
 	# grid that pulses on the beat
 	var far := fmod(scroll * 0.35, 120.0)
-	for i in range(-1, 8):
+	for i in range(-1, -1 if Juice.low_fx else 8):
 		var x := i * 120.0 - far
 		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(line_col, 0.04 + 0.08 * pulse))
 	for j in range(1, 9):
 		var y := Arena.TOP + j * (Arena.BOTTOM - Arena.TOP) / 9.0
 		draw_rect(Rect2(0, y, Arena.W, 2), Color(line_col, 0.03 + 0.05 * pulse))
 	# speed lines (many more and brighter in overdrive)
-	for i in 9 + int(od * 21.0):
+	var n_lines: int = 3 if Juice.low_fx else 9 + int(od * 21.0)
+	for i in n_lines:
 		var y := Arena.TOP + 60.0 + fmod(i * 397.0, Arena.BOTTOM - Arena.TOP - 120.0)
 		var len := 90.0 + fmod(i * 53.0, 140.0)
 		var x := Arena.W - fmod(scroll * (2.2 + fmod(i * 0.37, 1.3)) + i * 211.0, Arena.W + len)

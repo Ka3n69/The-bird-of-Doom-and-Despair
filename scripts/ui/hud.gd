@@ -32,7 +32,11 @@ func _ready() -> void:
 	add_child(pause)
 	_pause_button = pause
 	_again = _over_button("FLY AGAIN", Vector2(140, 980), Color("a6e3a1"))
-	_again.pressed.connect(func(): main.restart(true))
+	_again.pressed.connect(func():
+		if RunState.won and RunState.running == false and main.bird.visible:
+			main.resume_endless()
+		else:
+			main.restart(true))
 	_birds = _over_button("CHANGE BIRD", Vector2(140, 1110), Color("f9e2af"))
 	_birds.pressed.connect(func(): main.restart(false))
 
@@ -71,6 +75,8 @@ func _process(delta: float) -> void:
 	if _pause_button:
 		_pause_button.visible = main.mode == "play"
 	_again.visible = main.mode == "over" and main.over_t > 1.0
+	# a run you just won (and didn't die in) can carry on into endless
+	_again.text = "CONTINUE ENDLESS" if RunState.won and main.bird.visible else "FLY AGAIN"
 	_birds.visible = _again.visible
 	queue_redraw()
 
@@ -183,9 +189,12 @@ func _draw() -> void:
 		draw_rect(Rect2(24, 146, (Arena.W - 48) * k, 8), g)
 		_text("OVERDRIVE", Vector2(c, 1180), 34, Color(g, 0.6 + 0.4 * sin(t * 10.0)), true)
 	if main.combo >= 3 and main.mode == "play":
-		var s := int(56 + 24 * main.combo_pop)
+		# one fixed font size, scaled for the pop (new sizes cost a glyph re-render)
+		var k: float = 1.0 + 0.4 * main.combo_pop
 		var fade := clampf(1.0 - main.combo_t / main.COMBO_WINDOW, 0.25, 1.0)
-		_text("x%d" % main.combo, Vector2(28, 240), s, Color(Color("fab387"), fade))
+		draw_set_transform(Vector2(28, 240), 0.0, Vector2(k, k))
+		_text("x%d" % main.combo, Vector2.ZERO, 64, Color(Color("fab387"), fade))
+		draw_set_transform(Vector2.ZERO)
 		_text("COMBO", Vector2(32, 272), 22, Color(1, 1, 1, 0.7 * fade))
 
 	if banner_t > 0.0 and main.mode == "play":
