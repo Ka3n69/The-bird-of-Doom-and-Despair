@@ -172,10 +172,24 @@ func _place(kind: String, args: Array) -> void:
 	match kind:
 		"pillar":
 			main.spawn_pillar(x, args[0], args[1])
+			# risky gems hugging the spike tip
+			var tip: float = Arena.TOP + args[1] if args[0] else Arena.BOTTOM - args[1]
+			var off := 48.0 if args[0] else -48.0
+			if randf() < 0.6:
+				for k in 2:
+					main.spawn_risky_gem(Vector2(x - 20.0 + k * 40.0, tip + off))
 		"gate":
 			var center: float = args[0]
 			var gap: float = args[1]
 			main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP)
 			main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0))
+			# a tight line of gems threading the gap
+			for k in 3:
+				main.spawn_risky_gem(Vector2(x - 50.0 + k * 50.0, center + (k - 1) * gap * 0.22))
 		"zapper":
 			main.spawn_zapper(x, args[0], args[1], args[2])
+			if args[2] == 0.0 and randf() < 0.7:
+				# right beside the beam
+				var n := Vector2.from_angle(args[1]).orthogonal() * 50.0
+				main.spawn_risky_gem(Vector2(x, args[0]) + n)
+				main.spawn_risky_gem(Vector2(x, args[0]) - n)

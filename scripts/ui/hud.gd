@@ -126,6 +126,14 @@ func _draw() -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * RunState.xp / float(RunState.xp_need), bar.size.y)), Color("a6e3a1"))
 	_text("LV %d" % RunState.level, Vector2(30 + RunState.max_hearts * 72.0, 70), 26, Color("a6e3a1"))
 
+	# Overdrive charge: fills over 15s, faster with grazes, close calls and risky gems
+	if main.mode == "play" and main.overdrive_t <= 0.0:
+		var ch: float = 1.0 - main.overdrive_cooldown / 15.0
+		var g2 := Color("a6e3a1")
+		draw_rect(Rect2(24, 146, Arena.W - 48, 6), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(24, 146, (Arena.W - 48) * ch, 6), Color(g2, 0.35 if ch < 1.0 else 0.6 + 0.4 * sin(t * 8.0)))
+		if ch >= 1.0 and Style.rank() < 2:
+			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
 	_draw_style_meter()
 	if main.overdrive_t > 0.0 and main.mode == "play":
 		var k: float = main.overdrive_t / main.overdrive_len

@@ -167,6 +167,8 @@ func _process(delta: float) -> void:
 				overdrive_t = max(0.0, overdrive_t - delta)
 				if overdrive_t <= 0.0:
 					overdrive_cooldown = max(0.0, overdrive_cooldown - delta)
+					if overdrive_cooldown <= 0.0 and Style.rank() >= 2:
+						_start_overdrive(3.0 + Style.rank())
 				frenzy = overdrive_t > 0.0
 				var target_speed := OVERDRIVE_SPEED if frenzy else 1.0
 				RunState.speed_mult = move_toward(RunState.speed_mult, target_speed, delta * (3.0 if frenzy else 1.5))
@@ -265,6 +267,25 @@ func spawn_pillar(x: float, from_top: bool, height: float) -> void:
 	o.size = Vector2(80, height)
 	o.position = Vector2(x, Arena.TOP + height / 2.0 if from_top else Arena.BOTTOM - height / 2.0)
 	obstacles_node.add_child(o)
+
+
+func spawn_risky_gem(pos: Vector2) -> void:
+	var g := Gem.new()
+	g.main = self
+	g.risky = true
+	g.value = 3
+	g.position = pos
+	gems_node.add_child(g)
+
+
+## Skillful flying (grazes, close calls, risky gems) charges Overdrive faster.
+func charge_overdrive(seconds: float) -> void:
+	if overdrive_t > 0.0 or overdrive_cooldown <= 0.0:
+		return
+	overdrive_cooldown = maxf(0.0, overdrive_cooldown - seconds)
+	if overdrive_cooldown <= 0.0:
+		Juice.popup("OVERDRIVE READY", bird.position + Vector2(60, -90), Color("a6e3a1"), 34)
+		Sfx.play("rankup", -6.0, 0.0, 1.6)
 
 
 func spawn_zapper(x: float, y: float, angle: float, spin: float) -> void:
@@ -409,6 +430,12 @@ func _collisions() -> void:
 			elif d < graze + b.radius and not b.grazed and bird.iframes <= 0.0:
 				b.grazed = true
 				Style.add(12.0, "+ GRAZE")
+				charge_overdrive(0.6)
+				var gg := Gem.new()
+				gg.main = self
+				gg.attract = true
+				gg.position = b.position
+				gems_node.add_child.call_deferred(gg)
 			continue
 		for e in enemies:
 			if e.dead or b.hit_ids.has(e.get_instance_id()):
@@ -449,6 +476,7 @@ func _collisions() -> void:
 			o.scored = true
 			if not o.touched and o.min_dist < 36.0:
 				Style.add(30.0, "+ CLOSE CALL")
+				charge_overdrive(1.5)
 				Sfx.play("close", -6.0)
 				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
 	for g in orbs_node.get_children():
@@ -462,6 +490,13 @@ func _collisions() -> void:
 		if g.is_queued_for_deletion():
 			continue
 		var d: float = g.position.distance_to(bird.position)
+		if g.risky and not g.attract:
+			if d < bird.radius + 26.0:
+				g.attract = true
+				Style.add(20.0, "+ RISKY GRAB")
+				charge_overdrive(0.8)
+				Juice.burst(g.position, Color("f9e2af"), 10, 300.0)
+			continue
 		if d < magnet:
 			g.attract = true
 		if d < bird.radius + 14.0:
