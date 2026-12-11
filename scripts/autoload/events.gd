@@ -1,7 +1,7 @@
 extends Node
 ## Global signal hub. Gameplay code emits here; UI and systems listen.
 
-signal enemy_killed(enemy: Node2D)
+signal enemy_killed(enemy: Node2D, source: String)
 signal hearts_changed
 signal xp_changed
 signal level_up_ready

@@ -71,13 +71,15 @@ func _draw() -> void:
 
 	# Stage, wave, kills
 	_text("STAGE %d-%d" % [RunState.stage, max(1, RunState.wave)], Vector2(Arena.W - 230, 66), 32)
-	_text("%d kills" % RunState.kills, Vector2(Arena.W - 230, 104), 26, Color(1, 1, 1, 0.6))
+	_text("SCORE %d" % Style.score, Vector2(Arena.W - 230, 104), 26, Color(1, 1, 1, 0.7))
 
 	# XP bar
 	var bar := Rect2(24, 124, Arena.W - 48, 14)
 	draw_rect(bar, Color(1, 1, 1, 0.1))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * RunState.xp / float(RunState.xp_need), bar.size.y)), Color("a6e3a1"))
 	_text("LV %d" % RunState.level, Vector2(260, 104), 26, Color("a6e3a1"))
+
+	_draw_style_meter()
 
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)
@@ -88,5 +90,32 @@ func _draw() -> void:
 		_text("DOOMED", Vector2(c, 470), 96, Color("f38ba8"), true)
 		_text("Stage %d  ·  Wave %d" % [RunState.stage, RunState.wave], Vector2(c, 580), 36, Color.WHITE, true)
 		_text("%d kills  ·  level %d  ·  %ds" % [RunState.kills, RunState.level, int(RunState.time)], Vector2(c, 640), 32, Color(1, 1, 1, 0.75), true)
+		var best: Dictionary = Style.RANKS[Style.best_rank]
+		_text("SCORE %d" % Style.score, Vector2(c, 730), 48, Color("f9e2af"), true)
+		_text("Best style: %s  %s" % [best["letter"], best["name"]], Vector2(c, 790), 32, best["color"], true)
 		if main.over_t > 1.0:
 			_text("TAP TO TRY AGAIN", Vector2(c, 860), 40, Color(1, 1, 1, 0.6 + 0.4 * sin(t * 4.0)), true)
+
+
+## Ultrakill-style meter: big rank letter, its name, a draining bar, and a feed of bonuses.
+func _draw_style_meter() -> void:
+	if main.mode != "play":
+		return
+	var info := Style.rank_info()
+	var col: Color = info["color"]
+	var x := Arena.W - 250.0
+	var y := Arena.TOP + 16.0
+	draw_rect(Rect2(x - 12, y, 250, 112), Color(0, 0, 0, 0.35))
+	var wobble := sin(t * 10.0) * (1.5 + Style.rank())
+	_text(info["letter"], Vector2(x + wobble * 0.3, y + 62), 60, col)
+	_text(info["name"], Vector2(x + 4, y + 92), 20 if info["name"].length() > 12 else 24, col)
+	var bar := Rect2(x, y + 100, 226, 7)
+	draw_rect(bar, Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * Style.progress(), bar.size.y)), col)
+	var fy := y + 140.0
+	for f in Style.feed:
+		var a := clampf(2.5 - f[1], 0.0, 1.0)
+		var label: String = f[0]
+		var fc := Color("f38ba8") if label.begins_with("-") else Color(1, 1, 1)
+		_text(label, Vector2(x, fy), 22, Color(fc, a * 0.9))
+		fy += 28.0

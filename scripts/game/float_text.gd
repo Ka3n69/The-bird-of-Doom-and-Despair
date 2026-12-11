@@ -12,6 +12,8 @@ func _process(delta: float) -> void:
 	age += delta
 	position.y -= 50.0 * delta
 	modulate.a = clamp(1.6 - age * 1.6, 0.0, 1.0)
+	var pop: float = lerp(1.7, 1.0, clampf(age / 0.12, 0.0, 1.0))
+	scale = Vector2(pop, pop)
 	if age > 1.0:
 		queue_free()
 

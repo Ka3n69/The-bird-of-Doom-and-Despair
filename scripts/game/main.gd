@@ -1,7 +1,9 @@
 extends Node2D
-## Builds the run, handles collisions, and moves between title, play and game over.
+## Builds the run, handles collisions and style rewards, and moves between
+## title, play and game over.
 
 var world: Node2D
+var obstacles_node: Node2D
 var gems_node: Node2D
 var enemies_node: Node2D
 var pool: BulletPool
@@ -13,6 +15,10 @@ var level_up: LevelUpPanel
 var scroll := 0.0
 var mode := "title"  # title, play, over
 var over_t := 0.0
+var _recent_kills: Array[float] = []
+var _hurt_this_wave := false
+var _clock := 0.0
+var _autoplay := "--autoplay" in OS.get_cmdline_user_args()
 
 
 func _enter_tree() -> void:
@@ -36,10 +42,13 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	RunState.reset()
+	Style.reset()
 
 	world = Node2D.new()
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(world)
+	obstacles_node = Node2D.new()
+	world.add_child(obstacles_node)
 	gems_node = Node2D.new()
 	world.add_child(gems_node)
 	enemies_node = Node2D.new()
@@ -69,9 +78,12 @@ func _ready() -> void:
 
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.level_up_ready.connect(_on_level_up_ready)
+	Events.wave_started.connect(func(_s: int, _w: int): _hurt_this_wave = false)
 	Events.wave_cleared.connect(_on_wave_cleared)
+	Events.hearts_changed.connect(func(): _hurt_this_wave = true)
 	Events.run_over.connect(_on_run_over)
-	if "--autoplay" in OS.get_cmdline_user_args():
+	Style.rank_changed.connect(_on_rank_changed)
+	if _autoplay:
 		_start_run()
 
 
@@ -85,10 +97,10 @@ func _process(delta: float) -> void:
 			scroll += delta * Arena.SCROLL_SPEED
 			RunState.time += delta
 		"over":
-			if "--autoplay" in OS.get_cmdline_user_args() and over_t == 0.0:
-				print("RUN OVER stage=%d wave=%d kills=%d level=%d time=%.1f upgrades=%s" % [RunState.stage, RunState.wave, RunState.kills, RunState.level, RunState.time, RunState.upgrades])
-			over_t += delta
-			if over_t > 1.0 and Input.is_action_just_pressed("thrust"):
+			if _autoplay and over_t == 0.0:
+				print("RUN OVER stage=%d wave=%d kills=%d level=%d time=%.1f score=%d best_rank=%s upgrades=%s" % [RunState.stage, RunState.wave, RunState.kills, RunState.level, RunState.time, Style.score, Style.RANKS[Style.best_rank]["letter"], RunState.upgrades])
+			over_t += delta / max(Engine.time_scale, 0.01)
+			if over_t > 1.2 and Input.is_action_just_pressed("thrust"):
 				get_tree().reload_current_scene()
 	queue_redraw()
 
@@ -112,6 +124,7 @@ func _dev_screenshots(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_dev_screenshots(delta)
+	_clock += delta
 	if mode == "play":
 		_collisions()
 
@@ -120,8 +133,11 @@ func _start_run() -> void:
 	mode = "play"
 	RunState.running = true
 	world.process_mode = Node.PROCESS_MODE_INHERIT
+	Sfx.play("start")
 	Platform.gameplay_start()
 
+
+# --- spawning ---------------------------------------------------------------
 
 func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
@@ -129,6 +145,25 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)
 	enemies_node.add_child(e)
+
+
+func spawn_pillar(x: float, from_top: bool, height: float) -> void:
+	var o := Obstacle.new()
+	o.kind = "pillar"
+	o.from_top = from_top
+	o.size = Vector2(80, height)
+	o.position = Vector2(x, Arena.TOP + height / 2.0 if from_top else Arena.BOTTOM - height / 2.0)
+	obstacles_node.add_child(o)
+
+
+func spawn_zapper(x: float, y: float, angle: float, spin: float) -> void:
+	var o := Obstacle.new()
+	o.kind = "zapper"
+	o.length = 260.0
+	o.angle = angle
+	o.spin = spin
+	o.position = Vector2(x, y)
+	obstacles_node.add_child(o)
 
 
 func enemy_count() -> int:
@@ -152,23 +187,104 @@ func nearest_enemy(from: Vector2) -> Node2D:
 	return best
 
 
+# --- hammer -----------------------------------------------------------------
+
+## Called by the bird when its hammer swings: smash enemies, parry charged shots,
+## and launch the bird's own slow bullets at high speed.
+func hammer_swing(pos: Vector2, reach: float) -> void:
+	var smashed := 0
+	var parried := 0
+	var launched := 0
+	for e in enemies_node.get_children():
+		if e.dead or e.position.distance_to(pos) > reach + e.radius:
+			continue
+		var dir: Vector2 = (e.position - pos).normalized()
+		Juice.burst(e.position, Color.WHITE, 12, 480.0)
+		e.hit(RunState.stat("hammer_damage"), dir, "hammer")
+		smashed += 1
+	for b in pool.bullets:
+		if not b.active or b.position.distance_to(pos) > reach + b.radius:
+			continue
+		if b.hostile and b.parryable:
+			_redirect(b, 1300.0, 6.0, 3, "parry", Color("f9e2af"), 15.0)
+			parried += 1
+		elif not b.hostile and not b.launched:
+			_redirect(b, 1400.0, b.damage * 3.0, b.pierce + 3, "launch", Color("fab387"), b.radius * 1.3)
+			launched += 1
+	Juice.ring(pos, reach, Color.WHITE)
+	if parried > 0:
+		Juice.impact_frame(0.07)
+		Juice.hitstop(0.14)
+		Juice.add_shake(18.0)
+		Sfx.play("parry")
+		Juice.popup("PARRY!", pos + Vector2(0, -60), Color("f9e2af"), 54)
+		Style.add(80.0 * parried, "+ PARRY")
+	if smashed > 0:
+		if parried == 0:
+			Juice.impact_frame(0.045)
+			Juice.hitstop(0.07)
+		Juice.add_shake(14.0)
+		Sfx.play("smash")
+		Juice.popup("SMASH", pos + Vector2(40, -40), Color.WHITE, 46)
+		Style.add(35.0 * smashed, "+ SMASH" if smashed == 1 else "+ SMASH x%d" % smashed)
+	if launched > 0:
+		Sfx.play("launch", -4.0)
+		Style.add(8.0 * launched, "+ LAUNCH" if launched == 1 else "+ LAUNCH x%d" % launched)
+	var hits := smashed + parried
+	if hits > 0:
+		var before := RunState.hammer_chain
+		RunState.hammer_chain += hits
+		if RunState.hammer_chain / 6 > before / 6 and RunState.hearts < RunState.max_hearts:
+			RunState.heal(0.5)
+			Juice.popup("+ HEART", pos + Vector2(0, -110), Color("f38ba8"), 40)
+
+
+func _redirect(b: Bullet, speed: float, damage: float, pierce: int, source: String, color: Color, radius: float) -> void:
+	var dir := Vector2.RIGHT
+	var target := nearest_enemy(b.position)
+	if target:
+		dir = (target.position - b.position).normalized()
+	b.hostile = false
+	b.parryable = false
+	b.launched = true
+	b.source = source
+	b.vel = dir * speed
+	b.damage = damage
+	b.pierce = pierce
+	b.color = color
+	b.radius = radius
+	b.life = 3.0
+	b.hit_ids.clear()
+	b.queue_redraw()
+
+
+# --- collisions -------------------------------------------------------------
+
 func _collisions() -> void:
 	var enemies := enemies_node.get_children()
+	var graze := bird.radius * 0.75 + 30.0
 	for b in pool.bullets:
 		if not b.active:
 			continue
 		if b.hostile:
-			if b.position.distance_to(bird.position) < bird.radius * 0.75 + b.radius:
+			var d: float = b.position.distance_to(bird.position)
+			if d < bird.radius * 0.75 + b.radius:
 				if bird.hurt(b.damage):
 					b.deactivate()
+			elif d < graze + b.radius and not b.grazed and bird.iframes <= 0.0:
+				b.grazed = true
+				Style.add(12.0, "+ GRAZE")
 			continue
 		for e in enemies:
 			if e.dead or b.hit_ids.has(e.get_instance_id()):
 				continue
 			if b.position.distance_to(e.position) < b.radius + e.radius:
 				b.hit_ids[e.get_instance_id()] = true
-				e.hit(b.damage, b.vel.normalized())
-				Juice.burst(b.position, b.color, 5, 220.0)
+				e.hit(b.damage, b.vel.normalized(), b.source)
+				Juice.burst(b.position, b.color, 6 if b.source == "blaster" else 14, 260.0)
+				Sfx.play("hit", -10.0, 0.2)
+				if b.launched:
+					Juice.add_shake(5.0)
 				if b.pierce > 0:
 					b.pierce -= 1
 				else:
@@ -180,6 +296,19 @@ func _collisions() -> void:
 		if e.position.distance_to(bird.position) < (bird.radius + e.radius) * 0.8:
 			if bird.hurt(e.data.contact_damage):
 				e.position += (e.position - bird.position).normalized() * 40.0
+	for o in obstacles_node.get_children():
+		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
+		if d < 0.0:
+			o.touched = true
+			bird.hurt(0.5)
+		else:
+			o.min_dist = min(o.min_dist, d)
+		if not o.scored and o.position.x + o.half_width() < bird.position.x - bird.radius:
+			o.scored = true
+			if not o.touched and o.min_dist < 36.0:
+				Style.add(30.0, "+ CLOSE CALL")
+				Sfx.play("close", -6.0)
+				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
 	var magnet := RunState.stat("magnet")
 	for g in gems_node.get_children():
 		if g.is_queued_for_deletion():
@@ -188,14 +317,34 @@ func _collisions() -> void:
 		if d < magnet:
 			g.attract = true
 		if d < bird.radius + 14.0:
-			RunState.add_xp(g.value)
+			Sfx.play("pickup", -12.0, 0.2)
+			RunState.add_xp(int(round(g.value * Style.xp_mult())))
 			g.queue_free()
 
 
-func _on_enemy_killed(e: Node2D) -> void:
+# --- events -----------------------------------------------------------------
+
+func _on_enemy_killed(e: Node2D, source: String) -> void:
 	RunState.kills += 1
-	Juice.burst(e.position, e.data.color, 16, 380.0)
-	Juice.add_shake(5.0)
+	Juice.burst(e.position, e.data.color, 22, 460.0)
+	Juice.burst(e.position, Color.WHITE, 6, 200.0)
+	Juice.add_shake(7.0)
+	Sfx.play("kill", -4.0)
+	match source:
+		"launch":
+			Style.add(40.0, "+ LAUNCH KILL")
+		"parry":
+			Style.add(60.0, "+ PARRY KILL")
+		"hammer":
+			Style.add(25.0, "+ HAMMER KILL")
+		_:
+			Style.add(12.0, "+ KILL")
+	_recent_kills.append(_clock)
+	while not _recent_kills.is_empty() and _clock - _recent_kills[0] > 0.7:
+		_recent_kills.pop_front()
+	if _recent_kills.size() >= 3:
+		Style.add(15.0 * _recent_kills.size(), "+ MULTIKILL x%d" % _recent_kills.size())
+		Juice.popup("MULTIKILL", e.position + Vector2(0, -50), Color("cba6f7"), 40)
 	var g := Gem.new()
 	g.main = self
 	g.value = e.data.xp
@@ -206,6 +355,17 @@ func _on_enemy_killed(e: Node2D) -> void:
 func _on_wave_cleared(_stage: int, _wave: int) -> void:
 	for g in gems_node.get_children():
 		g.attract = true
+	if not _hurt_this_wave:
+		Style.add(60.0, "+ UNTOUCHED")
+
+
+func _on_rank_changed(r: int, went_up: bool) -> void:
+	if not went_up or mode != "play":
+		return
+	var info: Dictionary = Style.RANKS[r]
+	Sfx.play("rankup", -2.0, 0.0)
+	Juice.flash(info["color"], 0.18)
+	Juice.popup(info["name"] + "!", Vector2(Arena.W / 2.0, Arena.H * 0.42), info["color"], 50)
 
 
 func _on_level_up_ready() -> void:
@@ -219,9 +379,10 @@ func _open_level_up() -> void:
 	if choices.is_empty():
 		RunState.pending_levels = 0
 		return
+	Sfx.play("levelup", 0.0, 0.0)
 	get_tree().paused = true
 	level_up.open(choices)
-	if "--autoplay" in OS.get_cmdline_user_args():
+	if _autoplay:
 		_on_upgrade_picked.call_deferred(choices[0])
 
 
@@ -250,19 +411,33 @@ func _on_upgrade_picked(u: UpgradeData) -> void:
 func _on_run_over() -> void:
 	mode = "over"
 	over_t = 0.0
-	Juice.burst(bird.position, Color("89dceb"), 40, 520.0)
-	Juice.add_shake(24.0)
+	Juice.burst(bird.position, Color("89dceb"), 50, 600.0)
+	Juice.add_shake(28.0)
+	Juice.impact_frame(0.1)
+	Juice.flash(Color.WHITE, 0.6)
+	Sfx.play("death", 0.0, 0.0)
 	bird.visible = false
 	Platform.gameplay_stop()
+	# slow-motion death
+	Engine.time_scale = 0.25
+	await get_tree().create_timer(0.9, true, false, true).timeout
+	Engine.time_scale = 1.0
 
+
+# --- background -------------------------------------------------------------
 
 func _draw() -> void:
-	# Background: dark sky, two parallax layers, ceiling and floor.
 	draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color("11111b"))
 	var far := fmod(scroll * 0.35, 240.0)
 	for i in range(-1, 5):
 		var x := i * 240.0 - far
 		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(1, 1, 1, 0.03))
+	# speed lines
+	for i in 9:
+		var y := Arena.TOP + 60.0 + fmod(i * 397.0, Arena.BOTTOM - Arena.TOP - 120.0)
+		var len := 90.0 + fmod(i * 53.0, 140.0)
+		var x := Arena.W - fmod(scroll * (2.2 + fmod(i * 0.37, 1.3)) + i * 211.0, Arena.W + len)
+		draw_line(Vector2(x, y), Vector2(x + len, y), Color(1, 1, 1, 0.05), 2.0)
 	var near := fmod(scroll, 120.0)
 	for i in range(-1, 8):
 		var x := i * 120.0 - near

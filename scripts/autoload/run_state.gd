@@ -10,6 +10,9 @@ const BASE_STATS := {
 	"magnet": 130.0,
 	"thrust": 2500.0,
 	"gravity": 1450.0,
+	"hammer_cooldown": 1.6,
+	"hammer_reach": 1.0,
+	"hammer_damage": 3.0,
 }
 
 var stats: Dictionary = {}
@@ -25,6 +28,8 @@ var kills := 0
 var time := 0.0
 var pending_levels := 0
 var running := false
+## Hammer hits in a row without getting hurt. Every 6 heals half a heart.
+var hammer_chain := 0
 
 
 func reset() -> void:
@@ -40,6 +45,7 @@ func reset() -> void:
 	time = 0.0
 	pending_levels = 0
 	running = false
+	hammer_chain = 0
 
 
 func _xp_for(lv: int) -> int:
@@ -66,6 +72,7 @@ func damage(amount: float) -> void:
 	if not running:
 		return
 	hearts = max(0.0, hearts - amount)
+	hammer_chain = 0
 	Events.hearts_changed.emit()
 	if hearts <= 0.0:
 		running = false

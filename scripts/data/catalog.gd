@@ -20,4 +20,7 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/piercing.tres"),
 	preload("res://data/upgrades/magnet.tres"),
 	preload("res://data/upgrades/patch_up.tres"),
+	preload("res://data/upgrades/hot_hammer.tres"),
+	preload("res://data/upgrades/big_hammer.tres"),
+	preload("res://data/upgrades/heavy_hammer.tres"),
 ]

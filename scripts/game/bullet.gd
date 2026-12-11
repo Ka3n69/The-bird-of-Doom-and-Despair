@@ -13,6 +13,9 @@ var launched := false
 var color := Color.WHITE
 var life := 0.0
 var hit_ids := {}
+var grazed := false
+## What fired it: blaster, launch (hit by the hammer) or parry.
+var source := "blaster"
 
 
 func activate(pos: Vector2, velocity: Vector2, is_hostile: bool, r: float, dmg: float, c: Color, pierce_count := 0, can_parry := false) -> void:
@@ -30,6 +33,8 @@ func activate(pos: Vector2, velocity: Vector2, is_hostile: bool, r: float, dmg: 
 	launched = false
 	life = 6.0
 	hit_ids.clear()
+	grazed = false
+	source = "blaster"
 	queue_redraw()
 
 

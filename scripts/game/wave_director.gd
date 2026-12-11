@@ -12,6 +12,7 @@ var spawn_t := 0.0
 var in_wave := false
 var break_t := 1.0
 var blink := 0.0
+var obstacle_t := 4.0
 
 
 func stage_data() -> StageData:
@@ -29,6 +30,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if not RunState.running:
 		return
+	obstacle_t -= delta
+	if obstacle_t <= 0.0:
+		_spawn_obstacles()
+		obstacle_t = randf_range(3.4, 4.8) / (1.0 + 0.2 * (RunState.stage - 1) + 0.05 * RunState.wave)
 	for i in range(warnings.size() - 1, -1, -1):
 		warnings[i][1] -= delta
 		if warnings[i][1] <= 0.0:
@@ -89,3 +94,25 @@ func _draw() -> void:
 		var y: float = w[0]
 		var x := Arena.W - 26.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x + 16, y - 20), Vector2(x + 16, y + 20), Vector2(x - 12, y)]), Color(c, 0.85))
+
+
+func _spawn_obstacles() -> void:
+	var x := Arena.W + 120.0
+	var field := Arena.BOTTOM - Arena.TOP
+	var roll := randf()
+	if roll < 0.35:
+		var top := randf() < 0.5
+		var h := field * randf_range(0.25, 0.42)
+		main.spawn_pillar(x, top, h)
+	elif roll < 0.65:
+		var gap := randf_range(330.0, 400.0)
+		var center := randf_range(Arena.TOP + gap / 2.0 + 80.0, Arena.BOTTOM - gap / 2.0 - 80.0)
+		main.spawn_pillar(x, true, center - gap / 2.0 - Arena.TOP)
+		main.spawn_pillar(x, false, Arena.BOTTOM - (center + gap / 2.0))
+	else:
+		var y := randf_range(Arena.TOP + 170.0, Arena.BOTTOM - 170.0)
+		var angle: float = [0.0, PI / 4.0, PI / 2.0, -PI / 4.0].pick_random()
+		var spin := 0.0
+		if RunState.stage >= 2 and randf() < 0.5:
+			spin = [-1.3, 1.3].pick_random()
+		main.spawn_zapper(x, y, angle, spin)

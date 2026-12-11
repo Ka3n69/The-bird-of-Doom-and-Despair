@@ -106,15 +106,15 @@ func _fire(charged: bool) -> void:
 		main.pool.fire(position + dir * radius, dir * 280.0, true, 9.0, 0.5, Color("fab387"))
 
 
-func hit(amount: float, dir := Vector2.ZERO) -> void:
+func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 	if dead:
 		return
 	hp -= amount
 	flash = 0.08
-	position += dir * (4.0 if data.heavy else 10.0)
+	position += dir * (4.0 if data.heavy else 10.0) * (3.0 if source != "blaster" else 1.0)
 	if hp <= 0.0:
 		dead = true
-		Events.enemy_killed.emit(self)
+		Events.enemy_killed.emit(self, source)
 		queue_free()
 
 
