@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 3
+hp_scale = 1.6
+waves = [{"normie": 8, "shooter": 2, "tank": 1}, {"normie": 10, "shooter": 4, "tank": 2}, {"normie": 10, "shooter": 5, "tank": 4}]

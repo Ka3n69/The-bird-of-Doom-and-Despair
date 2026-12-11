@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "normie"
+behaviour = "charger"
+hp = 1.0
+radius = 26.0
+speed = 150.0
+charge_speed = 290.0
+windup = 0.55
+contact_damage = 1.0
+xp = 1
+color = Color(0.9529, 0.5451, 0.6588, 1)

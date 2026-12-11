@@ -1,2 +1,23 @@
-# The-bird-of-Doom-and-Despair
-roguelike_game_bro
+# The Bird of Doom and Despair
+
+A one-button, survivors-style roguelite for phones and browsers. Hold to fly; the bird's weapons fire on their own. Built with Godot 4.8 (Compatibility renderer, 2D only, portrait 720x1280).
+
+## Run it
+
+Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse button, or touch to fly.
+
+## How the code is laid out
+
+| Folder | What lives there |
+| --- | --- |
+| `data/enemies`, `data/upgrades`, `data/stages` | Content as `.tres` files. Add an enemy or upgrade by adding a file and listing it in `scripts/data/catalog.gd`. |
+| `scripts/data` | The resource types (`EnemyData`, `UpgradeData`, `StageData`) and the `Catalog`. |
+| `scripts/autoload` | Always-loaded systems: `Events` (signals), `RunState` (hearts, XP, upgrades, stats), `Juice` (shake, hitstop, popups), `Platform` (the only code that talks to itch.io or CrazyGames). |
+| `scripts/game` | The bird, enemies, pooled bullets, XP gems, wave director, effects, and `main.gd`, which wires it all together. |
+| `scripts/ui` | HUD and the level-up cards. |
+
+## Dev tools
+
+- `godot --headless --path . --fixed-fps 60 --quit-after 18000 -- --autoplay` plays a run with a test pilot and prints the result.
+- Add `--shots /some/folder` (with a display) to save a screenshot every 3 seconds.
+- Web build: `godot --headless --path . --export-release "Web" build/web/index.html`.

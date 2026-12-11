@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tank"
+behaviour = "charger"
+hp = 2.0
+radius = 38.0
+speed = 95.0
+charge_speed = 210.0
+windup = 0.9
+contact_damage = 2.5
+xp = 3
+color = Color(0.7961, 0.6510, 0.9686, 1)
+heavy = true

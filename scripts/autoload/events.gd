@@ -1,0 +1,11 @@
+extends Node
+## Global signal hub. Gameplay code emits here; UI and systems listen.
+
+signal enemy_killed(enemy: Node2D)
+signal hearts_changed
+signal xp_changed
+signal level_up_ready
+signal wave_started(stage: int, wave: int)
+signal wave_cleared(stage: int, wave: int)
+signal stage_cleared(stage: int)
+signal run_over

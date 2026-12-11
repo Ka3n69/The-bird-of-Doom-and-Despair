@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "twin_shot"
+title = "Twin Shot"
+description = "+1 bullet per volley."
+max_level = 3
+stat = "projectiles"
+mode = "add"
+amount = 1.0
+only_when_hurt = false

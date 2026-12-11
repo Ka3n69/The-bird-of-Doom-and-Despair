@@ -1,0 +1,42 @@
+class_name Fx
+extends Node2D
+## Cheap particles and rings, all drawn by one node.
+
+var parts: Array = []  # [pos, vel, age, life, color, size]
+var rings: Array = []  # [pos, radius, age, life, color]
+
+
+func burst(pos: Vector2, color: Color, count: int, speed := 300.0) -> void:
+	for i in count:
+		var v := Vector2.from_angle(randf() * TAU) * randf_range(speed * 0.3, speed)
+		parts.append([pos, v, 0.0, randf_range(0.25, 0.55), color, randf_range(3.0, 6.0)])
+
+
+func ring(pos: Vector2, radius: float, color: Color) -> void:
+	rings.append([pos, radius, 0.0, 0.3, color])
+
+
+func _process(delta: float) -> void:
+	for i in range(parts.size() - 1, -1, -1):
+		var p: Array = parts[i]
+		p[2] += delta
+		if p[2] >= p[3]:
+			parts.remove_at(i)
+			continue
+		p[0] += p[1] * delta
+		p[1] *= pow(0.02, delta)
+	for i in range(rings.size() - 1, -1, -1):
+		rings[i][2] += delta
+		if rings[i][2] >= rings[i][3]:
+			rings.remove_at(i)
+	queue_redraw()
+
+
+func _draw() -> void:
+	for p in parts:
+		var t: float = 1.0 - p[2] / p[3]
+		var s: float = p[5] * t
+		draw_rect(Rect2(p[0] - Vector2(s, s), Vector2(s, s) * 2.0), Color(p[4], t))
+	for r in rings:
+		var t: float = r[2] / r[3]
+		draw_arc(r[0], r[1] * (0.4 + 0.6 * t), 0.0, TAU, 40, Color(r[4], 1.0 - t), 6.0 * (1.0 - t) + 1.0)

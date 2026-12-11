@@ -1,0 +1,23 @@
+class_name Catalog
+## Every content file the game uses. Add new .tres files here.
+
+const ENEMIES := {
+	"normie": preload("res://data/enemies/normie.tres"),
+	"shooter": preload("res://data/enemies/shooter.tres"),
+	"tank": preload("res://data/enemies/tank.tres"),
+}
+
+const STAGES: Array[StageData] = [
+	preload("res://data/stages/stage_1.tres"),
+	preload("res://data/stages/stage_2.tres"),
+	preload("res://data/stages/stage_3.tres"),
+]
+
+const UPGRADES: Array[UpgradeData] = [
+	preload("res://data/upgrades/rapid_fire.tres"),
+	preload("res://data/upgrades/twin_shot.tres"),
+	preload("res://data/upgrades/heavy_rounds.tres"),
+	preload("res://data/upgrades/piercing.tres"),
+	preload("res://data/upgrades/magnet.tres"),
+	preload("res://data/upgrades/patch_up.tres"),
+]
