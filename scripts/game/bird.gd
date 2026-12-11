@@ -49,13 +49,18 @@ func _physics_process(delta: float) -> void:
 	if autoplay:
 		# Test pilot: weave up and down through the middle of the screen.
 		thrusting = position.y > _pilot_goal() and vel_y > -300.0
+	# Instant response: pressing kills any fall and kicks upward right away,
+	# releasing cuts the climb so the bird starts dropping immediately.
 	if thrusting and not was_thrusting:
 		squash = 0.25
+		vel_y = min(vel_y, -320.0)
+	elif not thrusting and was_thrusting:
+		vel_y = max(vel_y * 0.3, 0.0) if vel_y < 0.0 else vel_y
 	was_thrusting = thrusting
 	if thrusting:
 		vel_y -= RunState.stat("thrust") * delta
 	vel_y += RunState.stat("gravity") * delta
-	vel_y = clamp(vel_y, -820.0, 980.0)
+	vel_y = clamp(vel_y, -900.0, 1050.0)
 	position.y += vel_y * delta
 	if position.y < Arena.TOP + radius:
 		position.y = Arena.TOP + radius
