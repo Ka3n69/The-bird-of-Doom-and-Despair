@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "warden"
+behaviour = "charger"
+hp = 5.0
+radius = 40.0
+speed = 120.0
+charge_speed = 260
+windup = 0.8
+contact_damage = 1.0
+xp = 5
+color = Color(0.7, 0.75, 0.9, 1)
+heavy = true
+shot_interval = 1.6
+charged_every = 0
+split = 0
+shielded = true
+min_level = 45

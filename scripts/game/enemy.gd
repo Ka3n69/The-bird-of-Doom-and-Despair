@@ -29,6 +29,10 @@ func setup(d: EnemyData, hp_scale: float) -> void:
 	hp = d.hp * hp_scale * (3.5 if elite else 1.0)
 	max_hp = hp
 	vel = Vector2(-d.speed, 0)
+	if d.behaviour == "sniper":
+		state = 20
+		hover_target = Vector2(Arena.W - 60.0, randf_range(Arena.TOP + 100.0, Arena.BOTTOM - 100.0))
+		timer = randf_range(1.0, 2.0)
 	if d.behaviour == "shooter":
 		state = 10
 		hover_target = Vector2(randf_range(Arena.W * 0.62, Arena.W - 70.0), randf_range(Arena.TOP + 120.0, Arena.BOTTOM - 120.0))
@@ -40,6 +44,8 @@ func _physics_process(delta: float) -> void:
 	flash = max(0.0, flash - delta)
 	if data.behaviour == "shooter":
 		_shooter(delta)
+	elif data.behaviour == "sniper":
+		_sniper(delta)
 	else:
 		_charger(delta)
 	# once on screen, never get pushed back out where the bird can't aim
@@ -74,6 +80,58 @@ func _charger(delta: float) -> void:
 			if position.x < 40.0 or position.x > Arena.W - 40.0:
 				position.x = clamp(position.x, 40.0, Arena.W - 40.0)
 				_windup()
+
+
+## Sniper: parks on the right edge, tracks the bird with a thin laser sight,
+## locks it for a moment (the dodge window), then fires an instant beam.
+var aim := Vector2.LEFT
+var beam_t := 0.0
+
+
+func _sniper(delta: float) -> void:
+	var bird: Node2D = main.bird
+	beam_t = max(0.0, beam_t - delta)
+	match state:
+		20:
+			var to := hover_target - position
+			if to.length() < 8.0:
+				state = 21
+			else:
+				position += to.normalized() * data.speed * delta
+		21:
+			position.y = move_toward(position.y, hover_target.y + sin(born) * 40.0, 60.0 * delta)
+			timer -= delta
+			if timer <= 0.0:
+				state = 22
+				timer = 0.9
+				Sfx.play("close", -8.0, 0.0, 1.6)
+		22:  # tracking
+			aim = (bird.position - position).normalized()
+			timer -= delta
+			if timer <= 0.0:
+				state = 23
+				timer = 0.35
+		23:  # locked: get out of the line
+			timer -= delta
+			if timer <= 0.0:
+				_snipe()
+				state = 21
+				timer = data.shot_interval / RunState.threat()
+
+
+func _snipe() -> void:
+	beam_t = 0.15
+	Sfx.play("launch", -4.0, 0.0, 1.8)
+	Juice.add_shake(5.0)
+	var bird: Node2D = main.bird
+	var rel: Vector2 = bird.position - position
+	var along := rel.dot(aim)
+	var off := (rel - aim * along).length()
+	if along > 0.0 and off < Bird.HITBOX + 7.0:
+		if main.overdrive_t > 0.0:
+			main._block(bird.position, true)
+		else:
+			bird.hurt(0.5)
 
 
 func _windup() -> void:
@@ -134,6 +192,11 @@ func _fire(charged: bool) -> void:
 func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 	if dead:
 		return
+	# wardens shrug off bullets from the front: use the hammer or blasts
+	if data.shielded and source in ["blaster", "launch"] and dir.x > 0.0:
+		amount *= 0.15
+		if randf() < 0.2:
+			Juice.burst(position - Vector2(radius, 0), Color.WHITE, 3, 200.0)
 	hp -= amount
 	flash = 0.08
 	position += dir * (4.0 if data.heavy else 10.0) * (3.0 if source != "blaster" else 1.0)
@@ -142,8 +205,24 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 		if not self is Boss:
 			RunState.record_kill_time(born / (3.0 if elite else 1.0))
 		_revenge()
+		if data.split > 0:
+			_split.call_deferred()
 		Events.enemy_killed.emit(self, source)
 		queue_free()
+
+
+func _split() -> void:
+	for i in data.split:
+		var y := clampf(position.y + (i - (data.split - 1) / 2.0) * 50.0, Arena.TOP + 40.0, Arena.BOTTOM - 40.0)
+		main.spawn_enemy(Catalog.ENEMIES["normie"], y, max_hp / data.hp * 0.4)
+		var kids: Array = main.enemies_node.get_children()
+		var kid: Node2D = kids[kids.size() - 1]
+		kid.position = Vector2(position.x, y)
+		kid.elite = false
+		kid.hp = minf(kid.hp, max_hp * 0.25)
+		kid.max_hp = kid.hp
+		kid.state = 1
+		kid.timer = 0.4
 
 
 ## Late game: some enemies burst into a ring of slow bullets when they die,
@@ -163,6 +242,8 @@ func _revenge() -> void:
 
 func _facing() -> Vector2:
 	var bird: Node2D = main.bird
+	if data.behaviour == "sniper":
+		return aim
 	if data.behaviour == "shooter" or state == 1:
 		return (bird.position - position).normalized()
 	if vel.length() > 1.0:
@@ -175,6 +256,14 @@ func _draw() -> void:
 	var r := radius
 	var c := Color.WHITE if flash > 0.0 else data.color
 	var pts := PackedVector2Array([f * r * 1.25, f.rotated(2.4) * r, f.rotated(-2.4) * r])
+	if data.behaviour == "sniper" and (state == 22 or state == 23):
+		var col := Color(1, 0.3, 0.4, 0.35) if state == 22 else Color(1, 0.15, 0.25, 0.6 + 0.4 * sin(born * 60.0))
+		draw_line(Vector2.ZERO, aim * 1400.0, col, 2.0 if state == 22 else 5.0)
+	if beam_t > 0.0:
+		draw_line(Vector2.ZERO, aim * 1400.0, Color(1, 0.9, 0.95, 0.95), 14.0)
+		draw_line(Vector2.ZERO, aim * 1400.0, Color(1, 0.3, 0.45, 0.6), 26.0)
+	if data.shielded:
+		draw_arc(Vector2.ZERO, r + 12.0, PI - 1.1, PI + 1.1, 16, Color(0.85, 0.9, 1.0, 0.9), 7.0)
 	if elite:
 		var glow := 0.25 + 0.15 * sin(Time.get_ticks_msec() / 120.0)
 		draw_circle(Vector2.ZERO, r * 1.35, Color(0.98, 0.89, 0.69, glow))

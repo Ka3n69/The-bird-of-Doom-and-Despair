@@ -16,6 +16,12 @@ var next_pattern_beat := 4
 var pending: Array = []  # [beat, kind, args]
 ## Boss fight at the end of each stage: "" (not yet), "fight", "done".
 var boss_state := ""
+## Late-game events, roughly once a minute from level 30.
+var event_t := 45.0
+var event := ""
+var event_left := 0.0
+var _storm_t := 0.0
+var _hunt: Array = []
 ## Own random stream so the daily run lays out the same waves and obstacles for everyone.
 var rng := RandomNumberGenerator.new()
 
@@ -53,6 +59,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if not RunState.running:
 		return
+	_events(delta)
 	for i in range(warnings.size() - 1, -1, -1):
 		warnings[i][1] -= delta
 		if warnings[i][1] <= 0.0:
@@ -88,9 +95,14 @@ func _start_wave() -> void:
 	var pool: Array = []
 	# bigger waves as the bird gets stronger
 	var size_scale := 1.0 + 0.12 * (RunState.level - 1)
+	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level >= Catalog.ENEMIES[x].min_level)
 	for id in counts:
 		for i in int(round(counts[id] * size_scale)):
-			pool.append(id)
+			# late game: swap some of the regulars for nastier late enemies
+			if not late.is_empty() and rng.randf() < 0.3:
+				pool.append(late[rng.randi() % late.size()])
+			else:
+				pool.append(id)
 	_shuffle(pool)
 	queue.clear()
 	var i := 0
@@ -127,6 +139,71 @@ func _start_boss() -> void:
 	var base := hp_scale() / RunState.enemy_hp_mult
 	var hp := 160.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1))
 	main.spawn_boss(hp)
+
+
+func _events(delta: float) -> void:
+	if event != "":
+		event_left -= delta
+		match event:
+			"storm":
+				# walls of slow bullets from the right, each with a gap to slip through
+				_storm_t -= delta
+				if _storm_t <= 0.0:
+					_storm_t = 1.1
+					var gap_y := rng.randf_range(Arena.TOP + 150.0, Arena.BOTTOM - 150.0)
+					var y := Arena.TOP + 20.0
+					while y < Arena.BOTTOM:
+						if abs(y - gap_y) > 120.0:
+							main.pool.fire(Vector2(Arena.W + 20.0, y), Vector2(-260.0, 0), true, 10.0, 0.5, Color("fab387"), 0, true)
+						y += 46.0
+			"hunt":
+				_hunt = _hunt.filter(func(e): return is_instance_valid(e) and not e.dead)
+				if _hunt.is_empty():
+					main.event_reward("ELITE HUNT CLEARED!")
+					event = ""
+					return
+			"rush":
+				_storm_t -= delta
+				if _storm_t <= 0.0:
+					_storm_t = 0.35
+					main.spawn_risky_gem(Vector2(Arena.W + 30.0, Arena.H * 0.5 + sin(blink * 2.2) * 420.0))
+		if event_left <= 0.0:
+			if event == "storm":
+				main.event_reward("SURVIVED THE STORM!")
+			elif event == "hunt":
+				main.hud.show_banner("HUNT FAILED")
+			event = ""
+		return
+	if RunState.level < 30 or boss_active() or main.gate_active():
+		return
+	event_t -= delta
+	if event_t > 0.0:
+		return
+	event_t = rng.randf_range(55.0, 70.0)
+	event = ["storm", "hunt", "rush"][rng.randi() % 3]
+	_storm_t = 0.5
+	match event:
+		"storm":
+			event_left = 8.0
+			main.hud.show_banner("BULLET STORM!  FIND THE GAPS")
+		"hunt":
+			event_left = 15.0
+			_hunt.clear()
+			for i in 3:
+				main.spawn_enemy(Catalog.ENEMIES[["normie", "shooter", "tank"][i]], Arena.TOP + 200.0 + i * 300.0, hp_scale())
+				var kids: Array = main.enemies_node.get_children()
+				var e: Node2D = kids[kids.size() - 1]
+				if not e.elite:
+					e.elite = true
+					e.hp *= 3.5
+					e.max_hp = e.hp
+				_hunt.append(e)
+			main.hud.show_banner("ELITE HUNT!  KILL ALL 3 IN 15s")
+		"rush":
+			event_left = 8.0
+			main.hud.show_banner("GOLD RUSH!")
+	Sfx.play("rankup", -2.0, 0.0, 0.9)
+	Juice.flash(Color("fab387"), 0.2)
 
 
 func boss_active() -> bool:

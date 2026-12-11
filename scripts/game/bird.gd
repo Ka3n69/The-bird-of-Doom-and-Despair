@@ -58,6 +58,13 @@ func _pilot_goal() -> float:
 			goal = (o.position.y + o.size.y / 2.0 + 90.0) if o.from_top else (o.position.y - o.size.y / 2.0 - 90.0)
 		else:
 			goal = o.position.y + (220.0 if position.y > o.position.y else -220.0)
+	# dodge sniper lines
+	for e in main.enemies_node.get_children():
+		if not e.dead and e.data.behaviour == "sniper" and e.state >= 22:
+			var rel: Vector2 = position - e.position
+			var off: float = (rel - e.aim * rel.dot(e.aim)).length()
+			if off < 90.0:
+				goal = position.y + (220.0 if position.y < Arena.H * 0.5 else -220.0)
 	return clampf(goal, Arena.TOP + 60.0, Arena.BOTTOM - 60.0)
 
 
@@ -69,7 +76,7 @@ func _physics_process(delta: float) -> void:
 	if preview:
 		return
 	iframes = max(0.0, iframes - delta)
-	thrusting = Input.is_action_pressed("thrust")
+	thrusting = Input.is_action_pressed("thrust") or main.touching()
 	if autoplay:
 		# Test pilot: weave up and down through the middle of the screen.
 		thrusting = position.y > _pilot_goal() and vel_y > -300.0

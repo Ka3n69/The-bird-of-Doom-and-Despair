@@ -6,7 +6,12 @@ const ENEMIES := {
 	"shooter": preload("res://data/enemies/shooter.tres"),
 	"tank": preload("res://data/enemies/tank.tres"),
 	"spinner": preload("res://data/enemies/spinner.tres"),
+	"splitter": preload("res://data/enemies/splitter.tres"),
+	"sniper": preload("res://data/enemies/sniper.tres"),
+	"warden": preload("res://data/enemies/warden.tres"),
 }
+## Late enemies that get mixed into waves once the bird is strong enough.
+const LATE_ENEMIES := ["splitter", "sniper", "warden"]
 
 const STAGES: Array[StageData] = [
 	preload("res://data/stages/stage_1.tres"),

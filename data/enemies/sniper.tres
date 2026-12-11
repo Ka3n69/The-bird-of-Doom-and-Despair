@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sniper"
+behaviour = "sniper"
+hp = 3.0
+radius = 26.0
+speed = 260.0
+charge_speed = 0
+windup = 0.5
+contact_damage = 1.0
+xp = 4
+color = Color(0.95, 0.55, 0.66, 1)
+heavy = false
+shot_interval = 3.2
+charged_every = 0
+split = 0
+shielded = false
+min_level = 35

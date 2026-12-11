@@ -62,6 +62,23 @@ func _enter_tree() -> void:
 	_setup_input()
 
 
+## Fingers currently on the screen. Any finger down = thrust, so phones work
+## directly with touch (not only through mouse emulation), multi-touch included.
+var touches := {}
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			touches[event.index] = true
+		else:
+			touches.erase(event.index)
+
+
+func touching() -> bool:
+	return not touches.is_empty()
+
+
 func _setup_input() -> void:
 	if not InputMap.has_action("start"):
 		InputMap.add_action("start")
@@ -323,6 +340,14 @@ func _start_run() -> void:
 # --- spawning ---------------------------------------------------------------
 
 func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
+	# at most 2 snipers at once
+	if data.id == "sniper":
+		var n := 0
+		for o in enemies_node.get_children():
+			if not o.dead and o.data.id == "sniper":
+				n += 1
+		if n >= 2:
+			data = Catalog.ENEMIES["shooter"]
 	var e := Enemy.new()
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
@@ -713,6 +738,16 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 	var vol := RunState.stat("volatile")
 	if vol > 0.0:
 		_explode.call_deferred(e.position, 70.0 + 25.0 * vol, 0.8 + 0.6 * vol, e.data.color)
+
+
+func event_reward(text: String) -> void:
+	hud.show_banner(text)
+	RunState.heal(1.0)
+	Juice.popup("+ HEART", bird.position + Vector2(0, -80), Color("f38ba8"), 40)
+	for i in 12:
+		_spawn_gem(bird.position + Vector2(randf_range(-80, 80), randf_range(-80, 80)), 2, true)
+	Style.add(150.0, "+ EVENT CLEARED")
+	Sfx.play("powerup", 0.0, 0.0, 1.2)
 
 
 func _take_curse(id: String) -> void:
