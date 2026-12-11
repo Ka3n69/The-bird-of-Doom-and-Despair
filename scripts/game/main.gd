@@ -42,6 +42,8 @@ var overdrive_len := 1.0
 var overdrive_cooldown := 0.0
 const OVERDRIVE_SPEED := 1.75
 var _trail: Array = []
+## Obstacles smashed in the current overdrive. Each one hits harder and pays more.
+var smash_streak := 0
 const BLOCK_WORDS := ["BLOCKED!", "DENIED!", "NOPE!", "SHATTERED!", "BONK!"]
 var _pickup_streak := 0
 var _last_pickup := -10.0
@@ -436,10 +438,7 @@ func _collisions() -> void:
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
 		if d < 0.0 and overdrive_t > 0.0:
-			_block(bird.position + Vector2(30, 0), true)
-			Juice.burst(o.position, Color("f38ba8"), 40, 600.0)
-			Style.add(25.0, "+ SHATTER")
-			o.queue_free()
+			_smash_obstacle(o)
 			continue
 		if d < 0.0:
 			o.touched = true
@@ -536,6 +535,7 @@ func _start_overdrive(seconds: float) -> void:
 	overdrive_t = max(overdrive_t, seconds)
 	overdrive_len = overdrive_t
 	overdrive_cooldown = 15.0
+	smash_streak = 0
 	frenzy = true
 	Juice.popup("OVERDRIVE!", bird.position + Vector2(130, -90), Color("a6e3a1"), 60)
 	Juice.flash(Color("a6e3a1"), 0.3)
@@ -543,6 +543,51 @@ func _start_overdrive(seconds: float) -> void:
 	Juice.ring(bird.position, 260.0, Color("a6e3a1"))
 	Sfx.play("rankup", 0.0, 0.0, 1.5)
 	Sfx.play("powerup", -2.0, 0.0, 0.8)
+
+
+## Overdrive turns obstacles into rewards: a huge hit, a shockwave that kills
+## nearby enemies, a shower of XP, and extra overdrive time. Chaining smashes
+## escalates everything.
+func _smash_obstacle(o: Node2D) -> void:
+	smash_streak += 1
+	var k := mini(smash_streak, 8)
+	var green := Color("a6e3a1")
+	var hit_pos := bird.position + Vector2(40, 0)
+	# debris along the whole obstacle, not just one point
+	var span: float = o.size.y if o.kind == "pillar" else o.length
+	for i in 5:
+		var p: Vector2 = o.position + Vector2(0, (i - 2) * span / 5.0)
+		if o.kind == "zapper":
+			p = o.position + Vector2.from_angle(o.angle) * (i - 2) * span / 5.0
+		Juice.burst(p, Color("f38ba8") if i % 2 == 0 else Color.WHITE, 12, 700.0)
+	Juice.burst(hit_pos, green, 30 + 6 * k, 800.0)
+	Juice.ring(hit_pos, 180.0 + 30.0 * k, green)
+	Juice.ring(hit_pos, 90.0, Color.WHITE)
+	Juice.impact_frame(0.05 + 0.01 * k)
+	Juice.hitstop(0.08 + 0.015 * k)
+	Juice.add_shake(22.0 + 3.0 * k)
+	Juice.flash(green, 0.12 + 0.02 * k)
+	pulse = 1.0
+	Sfx.play("smash", 0.0, 0.0, 0.8)
+	Sfx.play("block", 0.0, 0.05)
+	Sfx.play("rankup", -6.0, 0.0, 1.0 + 0.1 * k)
+	var word: String = BLOCK_WORDS.pick_random() if smash_streak == 1 else "SHATTER x%d!" % smash_streak
+	Juice.popup(word, hit_pos + Vector2(0, -70), green, 46 + 5 * k)
+	Style.add(40.0 + 20.0 * k, "+ SHATTER" if smash_streak == 1 else "+ SHATTER x%d" % smash_streak)
+	# shockwave flattens enemies around the impact
+	explode_from.call_deferred(hit_pos, 200.0 + 25.0 * k, 3.0 + k, green, "ram")
+	# XP shower, pulled straight to the bird
+	for i in 3 + k:
+		var g := Gem.new()
+		g.main = self
+		g.value = 1
+		g.attract = true
+		g.position = o.position + Vector2(randf_range(-30, 30), randf_range(-span / 3.0, span / 3.0))
+		gems_node.add_child.call_deferred(g)
+	# keep the high going: every smash adds overdrive time (up to 2s over the start)
+	overdrive_t = minf(overdrive_t + 0.6, overdrive_len + 2.0)
+	overdrive_len = maxf(overdrive_len, overdrive_t)
+	o.queue_free()
 
 
 ## Overdrive shrugs off a hit: shield-block sound and a green word.

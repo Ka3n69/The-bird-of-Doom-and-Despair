@@ -48,6 +48,10 @@ func _pilot_goal() -> float:
 		if ahead < -o.half_width() or ahead > 380.0 or ahead > best:
 			continue
 		best = ahead
+		if main.overdrive_t > 0.0:
+			# overdrive: ram straight into it
+			goal = o.position.y
+			continue
 		if o.kind == "pillar":
 			goal = (o.position.y + o.size.y / 2.0 + 90.0) if o.from_top else (o.position.y - o.size.y / 2.0 - 90.0)
 		else:
