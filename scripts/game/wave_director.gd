@@ -182,7 +182,15 @@ func _start_boss() -> void:
 	# the adaptive multiplier counts less for bosses: one big target vs a swarm
 	var base := hp_scale() / RunState.enemy_hp_mult
 	var hp := 380.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1)) / (1.0 + 0.35 * RunState.map) * (1.0 + 0.3 * RunState.map)
-	main.spawn_boss(hp, boss_kind())
+	# adapt to the build: at least ~45s (map boss) / ~75s (final) of the
+	# bird's recent damage output, so a strong build can't one-shot it
+	var kind := boss_kind()
+	var target_s := 90.0 if kind in Boss.FINALS else 55.0
+	target_s *= 1.0 + 0.1 * RunState.doom + 0.15 * RunState.map
+	var dps_hp := RunState.dps() * target_s
+	if main._autoplay: print("BOSS hp formula=%d dps=%.0f dps_hp=%d" % [hp, RunState.dps(), dps_hp])
+	hp = maxf(hp, dps_hp)
+	main.spawn_boss(hp, kind)
 
 
 func _events(delta: float) -> void:

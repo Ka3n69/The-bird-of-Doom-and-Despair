@@ -209,7 +209,10 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 		amount *= 0.15
 		if randf() < 0.2:
 			Juice.burst(position - Vector2(radius, 0), Color.WHITE, 3, 200.0)
-	hp -= amount * main.combo_mult()
+	var dealt: float = amount * main.combo_mult()
+	if not self is Boss:
+		RunState.record_damage(minf(dealt, hp))
+	hp -= dealt
 	if flash <= 0.0 and source in ["blaster", "bouncer", "launch"]:
 		Juice.anim("hit_spark", position - Vector2(radius * 0.6, 0) + Vector2(randf_range(-6, 6), randf_range(-10, 10)), 2.0)
 	flash = 0.08

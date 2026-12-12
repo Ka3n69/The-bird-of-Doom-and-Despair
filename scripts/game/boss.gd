@@ -34,6 +34,15 @@ var leap_to := Vector2.ZERO
 var aim_line := Vector2.ZERO
 var shielded := false
 var fade := 1.0
+## Damage pacing: a boss can't lose HP faster than max_hp per MIN_FIGHT seconds.
+## Damage over that pace is mostly resisted, so huge builds still need to dodge.
+var alive_t := 0.0
+var taken := 0.0
+var _resist_pop := 0.0
+
+
+func min_fight() -> float:
+	return (65.0 if is_final() else 40.0) * (1.0 + 0.1 * RunState.doom)
 
 var attack := ""
 var attack_t := 0.0
@@ -88,8 +97,18 @@ func setup_boss(hp_total: float, k := "grimbeak") -> void:
 func hit(amount: float, _dir := Vector2.ZERO, source := "blaster") -> void:
 	if shielded or fade < 0.5:
 		return
+	# pacing: past the allowed pace, only 20% of the damage gets through
+	var allowed := max_hp * (alive_t + 3.0) / min_fight()
+	if taken > allowed:
+		amount *= 0.2
+		_resist_pop -= 1.0
+		if _resist_pop <= 0.0:
+			_resist_pop = 25.0
+			Juice.popup("RESIST", position + Vector2(randf_range(-60, 60), -radius - 20), Color("f9e2af"), 26)
+	var before := hp
 	# bosses don't get knocked around
 	super.hit(amount, Vector2.ZERO, source)
+	taken += maxf(0.0, before - hp)
 	if not enraged and hp < max_hp * 0.6 and not dead:
 		enraged = true
 		Juice.popup("ENRAGED!", position + Vector2(-60, -120), Color("f38ba8"), 54)
@@ -101,6 +120,8 @@ func hit(amount: float, _dir := Vector2.ZERO, source := "blaster") -> void:
 func _physics_process(delta: float) -> void:
 	flash = max(0.0, flash - delta)
 	t += delta
+	if not entering:
+		alive_t += delta
 	var bird: Node2D = main.bird
 	var speed := 1.35 if enraged else 1.0
 	if entering:

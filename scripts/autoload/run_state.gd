@@ -178,6 +178,8 @@ func reset() -> void:
 	time = 0.0
 	pending_levels = 0
 	running = false
+	_dps_bins.clear()
+	_dps_sec = -1
 	tutorial = false
 	hammer_chain = 0
 	speed_mult = 0.72
@@ -253,6 +255,33 @@ func slot_items(weapons: bool) -> Array:
 		if upgrade_level(u.id) > 0 and u.takes_slot() and u.is_weapon() == weapons:
 			out.append(u)
 	return out
+
+
+## Damage dealt per second over the last DPS_WINDOW seconds, so bosses can be
+## sized to the build that's actually fighting them.
+const DPS_WINDOW := 20
+var _dps_bins: Array = []
+var _dps_sec := -1
+
+
+func record_damage(amount: float) -> void:
+	var sec := int(time)
+	if sec != _dps_sec:
+		_dps_sec = sec
+		_dps_bins.push_back(0.0)
+		if _dps_bins.size() > DPS_WINDOW:
+			_dps_bins.pop_front()
+	_dps_bins[-1] += amount
+
+
+func dps() -> float:
+	if _dps_bins.size() < 3:
+		return 0.0
+	var total := 0.0
+	# skip the current (unfinished) second
+	for i in _dps_bins.size() - 1:
+		total += _dps_bins[i]
+	return total / float(_dps_bins.size() - 1)
 
 
 func apply_upgrade(u: UpgradeData, mult := 1.0) -> void:
