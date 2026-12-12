@@ -14,6 +14,7 @@ var _fly: Button
 var _daily: Button
 var _collection: CollectionPanel
 var _unlock: Button
+var _test_maps: Button
 var _rows: Array = []  # [label, pips label, button, track]
 var _doom_l: Label
 var _map_l: Label
@@ -92,6 +93,9 @@ func _ready() -> void:
 	coll.pressed.connect(func(): _collection.open())
 	var how := _button("HOW TO PLAY", Vector2(230, 26), Vector2(200, 56), Color("f9a826"), 22)
 	how.pressed.connect(func(): Meta.daily = false; main._start_run(true))
+	# TEMP playtest helper: remove before release
+	_test_maps = _button("TEST: UNLOCK MAPS", Vector2(440, 26), Vector2(260, 56), Color("f38ba8"), 20)
+	_test_maps.pressed.connect(_unlock_all_maps)
 	# own layer so it covers the whole title screen, HUD text included
 	var layer := CanvasLayer.new()
 	layer.layer = 20
@@ -161,6 +165,13 @@ func _map(dir: int) -> void:
 	_refresh()
 
 
+func _unlock_all_maps() -> void:
+	Meta.maps_unlocked = Maps.count() - 1
+	Meta.save_game()
+	Sfx.play("pickup", -4.0, 0.0, 1.4)
+	_refresh()
+
+
 func _doom(dir: int) -> void:
 	var d := clampi(Meta.doom + dir, 0, Meta.doom_unlocked)
 	if d == Meta.doom:
@@ -210,6 +221,7 @@ func _refresh() -> void:
 	var b: Dictionary = Meta.BIRDS[index]
 	var mp: Dictionary = Maps.LIST[Meta.map]
 	var map_open := Meta.map <= Meta.maps_unlocked
+	_test_maps.visible = Meta.maps_unlocked < Maps.count() - 1
 	_map_l.text = mp["name"] if map_open else "LOCKED: beat %s" % Maps.LIST[Meta.map - 1]["name"]
 	_map_l.add_theme_color_override("font_color", mp["accent"] if map_open else Color(1, 1, 1, 0.45))
 	(_map_btns[0] as Button).disabled = Meta.map <= 0
@@ -252,10 +264,10 @@ func _refresh() -> void:
 	_fly.text = "FLY" if owned and map_open else "LOCKED"
 	if Meta.doom_unlocked == 0:
 		_doom_l.text = "DOOM LEVELS"
-		_doom_info.text = "Win a run (beat the final boss) to unlock DOOM 1"
+		_doom_info.text = "Beat a final boss to unlock DOOM 1"
 	elif Meta.doom == 0:
 		_doom_l.text = "DOOM 0  ·  normal"
-		_doom_info.text = "Up to DOOM %d unlocked  ·  rules stack, +25%% feathers each" % Meta.doom_unlocked
+		_doom_info.text = "Up to DOOM %d  ·  +25%% feathers each" % Meta.doom_unlocked
 	else:
 		var dd: Array = RunState.DOOMS[Meta.doom - 1]
 		_doom_l.text = "DOOM %d  ·  x%.2f FEATHERS" % [Meta.doom, Meta.doom_reward(Meta.doom)]
