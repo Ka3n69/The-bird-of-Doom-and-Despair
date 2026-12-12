@@ -1050,6 +1050,9 @@ func _roll_upgrades(count: int) -> Array:
 			continue
 		if u.only_when_hurt and RunState.hearts >= RunState.max_hearts:
 			continue
+		# locked items stay out of the pool (the daily run uses the full pool so it's fair)
+		if not Meta.daily and not Meta.is_item_unlocked(u.id):
+			continue
 		if u.is_evolution():
 			var ready := true
 			for req in u.requires:

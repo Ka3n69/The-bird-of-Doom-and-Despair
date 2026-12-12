@@ -10,7 +10,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.03, 0.06, 0.94)
+	dim.color = Color(0.03, 0.03, 0.06, 0.98)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var title := Label.new()
@@ -21,13 +21,18 @@ func _ready() -> void:
 	title.position = Vector2(0, 110)
 	title.size = Vector2(Arena.W, 70)
 	add_child(title)
+	# long list: drag to scroll
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(60, 200)
+	scroll.size = Vector2(Arena.W - 120, 850)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	_body = Label.new()
-	_body.position = Vector2(60, 210)
-	_body.size = Vector2(Arena.W - 120, 820)
+	_body.custom_minimum_size = Vector2(Arena.W - 140, 0)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_font_size_override("font_size", 25)
 	_body.add_theme_constant_override("line_spacing", 4)
-	add_child(_body)
+	scroll.add_child(_body)
 	var close := Button.new()
 	close.text = "BACK"
 	close.position = Vector2(160, 1080)
@@ -47,6 +52,19 @@ func _ready() -> void:
 
 func open() -> void:
 	var lines: Array[String] = []
+	var have_items := Meta.UNLOCKS.keys().filter(func(id): return Meta.items.has(id)).size()
+	lines.append("UNLOCKED ITEMS  %d / %d" % [have_items, Meta.UNLOCKS.size()])
+	for id in Meta.UNLOCKS:
+		var it := Catalog.upgrade(id)
+		var nm: String = it.title if it else id
+		if Meta.items.has(id):
+			lines.append("  %s" % nm)
+		else:
+			var key: String = Meta.UNLOCKS[id][1]
+			var need := int(Meta.UNLOCKS[id][2])
+			var prog := mini(Meta.progress_value(key), need)
+			lines.append("  LOCKED %s: %s  (%d/%d)" % [nm, Meta.UNLOCKS[id][0], prog, need])
+	lines.append("")
 	var evos: Array = Catalog.UPGRADES.filter(func(u): return u.is_evolution())
 	var found := evos.filter(func(u): return Meta.discovered.has(u.id)).size()
 	lines.append("EVOLUTIONS  %d / %d" % [found, evos.size()])
@@ -54,7 +72,12 @@ func open() -> void:
 		if Meta.discovered.has(u.id):
 			lines.append("  %s: %s" % [u.title, u.description])
 		else:
-			lines.append("  ???  (max two upgrades that go together)")
+			# locked recipe: show the ingredients so players know what to chase
+			var parts: Array = []
+			for r in u.requires:
+				var ru := Catalog.upgrade(r)
+				parts.append(ru.title if ru else r)
+			lines.append("  ???  = max %s" % " + ".join(parts))
 	lines.append("")
 	var total := 0
 	var have := 0

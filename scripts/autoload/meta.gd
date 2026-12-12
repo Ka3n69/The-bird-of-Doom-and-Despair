@@ -67,6 +67,24 @@ const MISSION_KINDS := {
 	"boss": ["Beat %s %%d time(s)" % "GRIMBEAK", "boss", 1, 20],
 }
 
+## Items locked behind goals. Everything not listed here is in the pool from the start.
+## [hint shown in the collection, stat it checks, value needed]
+const UNLOCKS := {
+	"gravity_well": ["Beat GRIMBEAK once", "bosses_beaten", 1],
+	"beamer": ["Reach level 25 in a run", "best_level", 25],
+	"bubble_shield": ["Survive 5 minutes in one run", "best_time", 300],
+	"piercing": ["Kill 500 enemies in total", "total_kills", 500],
+	"volatile": ["Kill 1,500 enemies in total", "total_kills", 1500],
+	"blood_feathers": ["Parry 25 shots in total", "total_parry", 25],
+	"infinite_damage": ["Win a run (level 100)", "wins", 1],
+	"infinite_hammer": ["Win a run (level 100)", "wins", 1],
+}
+var items := {}          # unlocked item id -> true
+var lifetime := {}       # total_kills, total_parry, best_level, best_time, runs
+var last_unlocks: Array = []
+var _counted_kills := 0
+var _counted_parry := 0
+
 var stage_clears := {}  # bird id -> most stages cleared in one run
 var skin := {}          # bird id -> chosen skin index
 var discovered := {}    # evolution id -> true
@@ -105,6 +123,37 @@ const DAILY_BONUS := 15
 func _ready() -> void:
 	load_game()
 	_fill_missions()
+	# older saves: hand out whatever their past progress already earned
+	check_unlocks()
+	last_unlocks.clear()
+
+
+func is_item_unlocked(id: String) -> bool:
+	return not UNLOCKS.has(id) or items.has(id)
+
+
+func progress_value(key: String) -> int:
+	match key:
+		"bosses_beaten":
+			return bosses_beaten
+		"wins":
+			return wins
+	return int(lifetime.get(key, 0))
+
+
+## Unlocks every item whose goal is met. Returns the new ids (also in last_unlocks).
+func check_unlocks() -> Array:
+	var out: Array = []
+	for id in UNLOCKS:
+		if items.has(id):
+			continue
+		if progress_value(UNLOCKS[id][1]) >= int(UNLOCKS[id][2]):
+			items[id] = true
+			out.append(id)
+	last_unlocks = out
+	if not out.is_empty():
+		save_game()
+	return out
 
 
 func _fill_missions() -> void:
@@ -168,6 +217,8 @@ func load_game() -> void:
 	fx_mode = cfg.get_value("meta", "fx_mode", "low") if cfg.get_value("meta", "fx_v2", false) else "low"
 	Juice.set_fx_mode(fx_mode)
 	best_heat = cfg.get_value("meta", "best_heat", 0)
+	items = cfg.get_value("meta", "items", {})
+	lifetime = cfg.get_value("meta", "lifetime", {})
 	doom_unlocked = cfg.get_value("meta", "doom_unlocked", 0)
 	doom = mini(cfg.get_value("meta", "doom", 0), doom_unlocked)
 	daily_day = cfg.get_value("meta", "daily_day", "")
@@ -195,6 +246,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "fx_mode", fx_mode)
 	cfg.set_value("meta", "fx_v2", true)
 	cfg.set_value("meta", "best_heat", best_heat)
+	cfg.set_value("meta", "items", items)
+	cfg.set_value("meta", "lifetime", lifetime)
 	cfg.set_value("meta", "doom_unlocked", doom_unlocked)
 	cfg.set_value("meta", "doom", doom)
 	cfg.set_value("meta", "daily_day", daily_day)
@@ -308,6 +361,8 @@ var _paid_win := false
 
 
 func begin_run() -> void:
+	_counted_kills = 0
+	_counted_parry = 0
 	_paid_run = 0
 	_paid_bosses = 0
 	_paid_win = false
@@ -323,6 +378,16 @@ func finish_run() -> void:
 		var u := Catalog.upgrade(id)
 		if u and u.is_evolution():
 			discovered[id] = true
+	# lifetime progress for item unlocks (a resumed endless run only adds what's new)
+	lifetime["total_kills"] = int(lifetime.get("total_kills", 0)) + RunState.kills - _counted_kills
+	_counted_kills = RunState.kills
+	var parries := int(RunState.counters.get("parry", 0))
+	lifetime["total_parry"] = int(lifetime.get("total_parry", 0)) + parries - _counted_parry
+	_counted_parry = parries
+	lifetime["best_level"] = maxi(int(lifetime.get("best_level", 0)), RunState.level)
+	lifetime["best_time"] = maxi(int(lifetime.get("best_time", 0)), int(RunState.time))
+	if _paid_run == 0:
+		lifetime["runs"] = int(lifetime.get("runs", 0)) + 1
 	check_missions()
 	last_mission_feathers = 0
 	for m in run_completed:
@@ -357,3 +422,4 @@ func finish_run() -> void:
 	feathers += last_earned
 	best_score = max(best_score, Style.score)
 	save_game()
+	check_unlocks()

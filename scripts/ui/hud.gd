@@ -225,6 +225,11 @@ func _draw() -> void:
 		if not Meta.last_completed.is_empty():
 			extra = "  ·  %d mission%s done" % [Meta.last_completed.size(), "" if Meta.last_completed.size() == 1 else "s"]
 		_text("%d total%s" % [Meta.feathers, extra], Vector2(c, 910), 24, Color(1, 1, 1, 0.55), true)
+		if not Meta.last_unlocks.is_empty():
+			var names: Array = Meta.last_unlocks.slice(0, 2).map(func(id): return Catalog.upgrade(id).title.to_upper())
+			var more := Meta.last_unlocks.size() - names.size()
+			var line := "NEW: " + ", ".join(names) + ("  +%d more" % more if more > 0 else "")
+			_text(line, Vector2(c, 958), int(26 + 6 * pop), Color("a6e3a1"), true)
 
 
 ## Ultrakill-style meter: big rank letter, its name, a draining bar, and a feed of bonuses.
