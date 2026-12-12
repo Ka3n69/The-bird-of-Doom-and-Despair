@@ -19,6 +19,17 @@ const BASE_STATS := {
 	"beam": 0.0,
 	"shield": 0.0,
 	"lifesteal": 0.0,
+	"bouncer": 0.0,
+	"ring": 0.0,
+	"lightning": 0.0,
+	"mines": 0.0,
+	"screech": 0.0,
+	"tailwind": 0.0,
+	"afterburner": 0.0,
+	"lucky": 0.0,
+	"combo_fuel": 0.0,
+	"overclock": 0.0,
+	"second_wind": 0.0,
 }
 
 var stats: Dictionary = {}
@@ -98,6 +109,7 @@ var endless := false
 var heat := 0
 var endless_t := 0.0
 var _ttk: Array[float] = []
+var second_wind_used := false
 
 
 ## How hard everything hits and fires, from the bird's level (1.0 at level 1).
@@ -163,6 +175,7 @@ func reset() -> void:
 	heat = 0
 	endless_t = 0.0
 	_ttk.clear()
+	second_wind_used = false
 
 
 func _xp_for(lv: int) -> int:
@@ -190,6 +203,10 @@ func damage(amount: float) -> void:
 		return
 	hearts = max(0.0, hearts - amount)
 	hammer_chain = 0
+	if hearts <= 0.0 and stat("second_wind") > 0.0 and not second_wind_used:
+		second_wind_used = true
+		hearts = 0.5
+		Events.second_wind.emit()
 	Events.hearts_changed.emit()
 	if hearts <= 0.0:
 		running = false

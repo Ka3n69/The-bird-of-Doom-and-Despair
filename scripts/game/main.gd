@@ -4,6 +4,11 @@ extends Node2D
 
 var world: Node2D
 var obstacles_node: Node2D
+var pickups_node: Node2D
+## Rare pickups (nuke, chest) fly in every 35 to 55 seconds outside boss fights.
+var pickup_t := 30.0
+## Tailwind perk: a short fire-rate burst after each graze.
+var tailwind_t := 0.0
 var gems_node: Node2D
 var enemies_node: Node2D
 var pool: BulletPool
@@ -122,6 +127,9 @@ func _ready() -> void:
 	world.add_child(enemies_node)
 	orbs_node = Node2D.new()
 	world.add_child(orbs_node)
+	pickups_node = Node2D.new()
+	world.add_child(pickups_node)
+	Events.second_wind.connect(_on_second_wind)
 	weapons = Weapons.new()
 	weapons.main = self
 	world.add_child(weapons)
@@ -187,6 +195,7 @@ func _process(delta: float) -> void:
 			if not get_tree().paused:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
+				_tick_pickups(delta)
 				if not RunState.won and RunState.level >= RunState.WIN_LEVEL:
 					_show_win()
 				if RunState.endless:
@@ -479,6 +488,7 @@ func spawn_risky_gem(pos: Vector2) -> void:
 func charge_overdrive(seconds: float) -> void:
 	if overdrive_t > 0.0 or overdrive_cooldown <= 0.0:
 		return
+	seconds *= 1.0 + 0.4 * RunState.stat("overclock")
 	overdrive_cooldown = maxf(0.0, overdrive_cooldown - seconds)
 	if overdrive_cooldown <= 0.0:
 		Juice.popup("OVERDRIVE READY", bird.position + Vector2(60, -90), Color("a6e3a1"), 34)
@@ -665,6 +675,8 @@ func _collisions() -> void:
 				Style.add(12.0, "+ GRAZE")
 				RunState.count("graze")
 				charge_overdrive(0.6)
+				if RunState.stat("tailwind") > 0.0:
+					tailwind_t = 0.6 + 0.4 * RunState.stat("tailwind")
 				_spawn_gem(b.position, 1, true)
 			continue
 		for e in enemies:
@@ -861,6 +873,8 @@ func _boss_down(e: Node2D) -> void:
 
 
 func _start_overdrive(seconds: float) -> void:
+	seconds += 1.0 * RunState.stat("overclock")
+	RunState.count("overdrive")
 	overdrive_t = max(overdrive_t, seconds)
 	overdrive_len = overdrive_t
 	overdrive_cooldown = 15.0
@@ -1027,8 +1041,8 @@ func gate_active() -> bool:
 
 func _roll_rarity() -> int:
 	var r := randf()
-	var legendary := 0.03 + 0.005 * RunState.level
-	var rare := 0.2 + 0.01 * RunState.level
+	var legendary := 0.03 + 0.005 * RunState.level + 0.04 * RunState.stat("lucky")
+	var rare := 0.2 + 0.01 * RunState.level + 0.1 * RunState.stat("lucky")
 	if r < legendary:
 		return ChoiceGate.LEGENDARY
 	if r < legendary + rare:
@@ -1090,6 +1104,8 @@ func _take_powerup(g: ChoiceGate) -> void:
 		_take_curse(cid)
 	RunState.pending_levels -= 1
 	Sfx.play("powerup", 0.0, 0.0)
+	if rarity == ChoiceGate.LEGENDARY:
+		RunState.count("legendary")
 	if rarity >= ChoiceGate.LEGENDARY:
 		Sfx.play("rankup", -2.0, 0.0, 1.3)
 		Juice.impact_frame(0.06)
@@ -1242,3 +1258,74 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, Arena.W, Arena.TOP), Color("181825"))
 	draw_line(Vector2(0, Arena.TOP), Vector2(Arena.W, Arena.TOP), Color(line_col, 0.35 + 0.5 * pulse), 3)
 	draw_line(Vector2(0, Arena.BOTTOM), Vector2(Arena.W, Arena.BOTTOM), Color(line_col, 0.35 + 0.5 * pulse), 3)
+
+
+func _tick_pickups(delta: float) -> void:
+	tailwind_t = maxf(0.0, tailwind_t - delta)
+	if not RunState.running:
+		return
+	for p in pickups_node.get_children():
+		if p.position.distance_to(bird.position) < bird.radius + 34.0:
+			_collect_pickup(p)
+	if director.boss_active():
+		return
+	pickup_t -= delta
+	if pickup_t <= 0.0:
+		pickup_t = randf_range(35.0, 55.0)
+		var p := Pickup.new()
+		p.kind = "nuke" if randf() < 0.4 else "chest"
+		p.base_y = randf_range(Arena.TOP + 150.0, Arena.BOTTOM - 150.0)
+		p.position = Vector2(Arena.W + 50.0, p.base_y)
+		pickups_node.add_child(p)
+
+
+func _collect_pickup(p: Pickup) -> void:
+	p.queue_free()
+	if p.kind == "nuke":
+		for e in enemies_node.get_children():
+			if e.dead:
+				continue
+			if e is Boss:
+				e.hit(e.max_hp * 0.08, Vector2.ZERO, "nuke")
+			else:
+				e.hit(e.hp + 1.0, Vector2.ZERO, "nuke")
+		for b in pool.bullets:
+			if b.active and b.hostile:
+				b.deactivate()
+		Juice.flash(Color.WHITE, 0.45)
+		Juice.add_shake(30.0)
+		Juice.ring(bird.position, 900.0, Color("f38ba8"))
+		Sfx.play("death", 0.0, 0.0, 0.6)
+		Juice.popup("NUKE!", bird.position + Vector2(120, -80), Color("f38ba8"), 64)
+		Style.add(80.0, "+ NUKE")
+	else:
+		var picks := _roll_upgrades(1)
+		if picks.is_empty():
+			RunState.add_xp(RunState.xp_need)
+			Juice.popup("CHEST: LEVEL UP!", bird.position + Vector2(100, -80), Color("f9e2af"), 40)
+		else:
+			var u: UpgradeData = picks[0]
+			RunState.apply_upgrade(u)
+			Juice.popup("CHEST: %s!" % u.title.to_upper(), bird.position + Vector2(100, -80), Color("f9e2af"), 40)
+		Juice.burst(bird.position, Color("f9e2af"), 30, 500.0)
+		Sfx.play("powerup", 0.0)
+		Style.add(40.0, "+ CHEST")
+
+
+func _on_second_wind() -> void:
+	bird.iframes = 2.5
+	Juice.flash(Color("a6e3a1"), 0.4)
+	Juice.popup("SECOND WIND!", bird.position + Vector2(110, -90), Color("a6e3a1"), 56)
+	Juice.ring(bird.position, 300.0, Color("a6e3a1"))
+	Sfx.play("rankup", 0.0, 0.0, 0.8)
+	for b in pool.bullets:
+		if b.active and b.hostile and b.position.distance_to(bird.position) < 300.0:
+			b.deactivate()
+
+
+## Combo Fuel perk: damage multiplier from the current combo.
+func combo_mult() -> float:
+	var cf := RunState.stat("combo_fuel")
+	if cf <= 0.0:
+		return 1.0
+	return 1.0 + 0.006 * cf * mini(combo, 50)

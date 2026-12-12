@@ -42,6 +42,22 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/napalm_pods.tres"),
 	preload("res://data/upgrades/black_hole.tres"),
 	preload("res://data/upgrades/death_ray.tres"),
+	preload("res://data/upgrades/gravity_bouncer.tres"),
+	preload("res://data/upgrades/homer_ring.tres"),
+	preload("res://data/upgrades/chain_lightning.tres"),
+	preload("res://data/upgrades/mine_trail.tres"),
+	preload("res://data/upgrades/screech.tres"),
+	preload("res://data/upgrades/tailwind.tres"),
+	preload("res://data/upgrades/afterburner.tres"),
+	preload("res://data/upgrades/lucky_feather.tres"),
+	preload("res://data/upgrades/combo_fuel.tres"),
+	preload("res://data/upgrades/overclock.tres"),
+	preload("res://data/upgrades/second_wind.tres"),
+	preload("res://data/upgrades/pinball.tres"),
+	preload("res://data/upgrades/halo.tres"),
+	preload("res://data/upgrades/thunderhead.tres"),
+	preload("res://data/upgrades/minefield.tres"),
+	preload("res://data/upgrades/doom_screech.tres"),
 ]
 
 

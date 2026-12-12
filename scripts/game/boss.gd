@@ -12,6 +12,7 @@ var attack := ""
 var attack_t := 0.0
 var cycle := 0
 var enraged := false
+var double_lunged := false
 var home_y := Arena.H * 0.5
 var spin := 0.0
 var shots_left := 0
@@ -48,7 +49,7 @@ func setup_boss(hp_total: float) -> void:
 func hit(amount: float, _dir := Vector2.ZERO, source := "blaster") -> void:
 	# bosses don't get knocked around
 	super.hit(amount, Vector2.ZERO, source)
-	if not enraged and hp < max_hp * 0.5 and not dead:
+	if not enraged and hp < max_hp * 0.6 and not dead:
 		enraged = true
 		Juice.popup("ENRAGED!", position + Vector2(-60, -120), Color("f38ba8"), 54)
 		Juice.flash(Color("f38ba8"), 0.25)
@@ -83,21 +84,35 @@ func _physics_process(delta: float) -> void:
 				attack_t = 0.45
 				_fan(shots_left == 1)
 			elif shots_left <= 0:
-				_rest(0.9)
+				_rest(0.6)
 		"spiral":
 			spin += delta * (3.2 if enraged else 2.4)
 			if fmod(t, 0.09) < delta:
-				var arms := 3 if enraged else 2
+				var arms := 4 if enraged else 3
 				for i in arms:
 					var d := Vector2.from_angle(spin + TAU * i / arms)
-					main.pool.fire(position + d * radius, d * 230.0, true, 10.0, 0.5, Color("cba6f7"))
+					main.pool.fire(position + d * radius, d * 230.0 * RunState.threat(), true, 10.0, 0.5, Color("cba6f7"))
 			if attack_t <= 0.0:
-				_rest(1.0)
+				_rest(0.7)
+		"walls":
+			# walls of bullets sweeping left, each with one gap to thread
+			if attack_t <= 0.0 and shots_left > 0:
+				shots_left -= 1
+				attack_t = 0.7
+				var gap_y := clampf(main.bird.position.y + randf_range(-260.0, 260.0), Arena.TOP + 110.0, Arena.BOTTOM - 110.0)
+				var y := Arena.TOP + 20.0
+				while y < Arena.BOTTOM:
+					if abs(y - gap_y) > 95.0:
+						main.pool.fire(Vector2(position.x - radius, y), Vector2(-300.0 * RunState.threat(), 0), true, 10.0, 0.5, Color("f38ba8"))
+					y += 44.0
+				Sfx.play("shoot", -4.0, 0.0, 0.5)
+			elif shots_left <= 0:
+				_rest(0.6)
 		"summon":
 			if attack_t <= 0.0:
 				var n := 4 if enraged else 3
 				for i in n:
-					main.spawn_enemy(Catalog.ENEMIES["normie"], clampf(position.y + (i - (n - 1) / 2.0) * 120.0, Arena.TOP + 60.0, Arena.BOTTOM - 60.0), 1.0)
+					main.spawn_enemy(Catalog.ENEMIES["shooter" if i % 2 == 1 else "normie"], clampf(position.y + (i - (n - 1) / 2.0) * 120.0, Arena.TOP + 60.0, Arena.BOTTOM - 60.0), 1.0)
 				Juice.ring(position, 160.0, Color("f38ba8"))
 				Sfx.play("levelup", -6.0, 0.0, 0.5)
 				_rest(1.2)
@@ -111,14 +126,22 @@ func _physics_process(delta: float) -> void:
 		"lunge":
 			position += lunge_dir * 1100.0 * delta
 			if position.x < 120.0 or attack_t <= 0.0:
-				_rest(0.8)
+				if enraged and not double_lunged:
+					# enraged: wind up and lunge again straight away
+					double_lunged = true
+					attack = "lunge_windup"
+					attack_t = 0.5
+					Juice.popup("!", position + Vector2(0, -110), Color("f38ba8"), 80)
+				else:
+					double_lunged = false
+					_rest(0.6)
 			position.y = clampf(position.y, Arena.TOP + radius, Arena.BOTTOM - radius)
 	queue_redraw()
 
 
 func _next_attack() -> void:
 	cycle += 1
-	var order := ["fan", "spiral", "fan", "summon", "lunge"]
+	var order := ["fan", "spiral", "walls", "fan", "summon", "lunge"]
 	attack = order[cycle % order.size()]
 	match attack:
 		"fan":
@@ -126,6 +149,9 @@ func _next_attack() -> void:
 			attack_t = 0.2
 		"spiral":
 			attack_t = 2.6
+		"walls":
+			shots_left = 4 if enraged else 3
+			attack_t = 0.3
 		"summon":
 			attack_t = 0.5
 		"lunge":

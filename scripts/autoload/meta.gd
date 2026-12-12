@@ -78,12 +78,32 @@ const UNLOCKS := {
 	"blood_feathers": ["Parry 25 shots in total", "total_parry", 25],
 	"infinite_damage": ["Win a run (level 100)", "wins", 1],
 	"infinite_hammer": ["Win a run (level 100)", "wins", 1],
+	"gravity_bouncer": ["Graze 100 bullets in total", "total_graze", 100],
+	"homer_ring": ["Grab 100 risky gold gems in total", "total_risky", 100],
+	"chain_lightning": ["Hit a x30 combo", "best_combo", 30],
+	"mine_trail": ["Survive 3 minutes in one run", "best_time", 180],
+	"screech": ["Beat GRIMBEAK 3 times", "bosses_beaten", 3],
+	"tailwind": ["Graze 300 bullets in total", "total_graze", 300],
+	"afterburner": ["Fly 30 runs", "runs", 30],
+	"lucky_feather": ["Pick 10 legendaries in total", "total_legendary", 10],
+	"combo_fuel": ["Hit a x50 combo", "best_combo", 50],
+	"overclock": ["Trigger Overdrive 25 times", "total_overdrive", 25],
+	"second_wind": ["Win a run on DOOM 3 or higher", "doom_win", 4],
+}
+## Lifetime totals added up from per-run counters: lifetime key -> RunState counter.
+const TOTALS := {
+	"total_parry": "parry",
+	"total_graze": "graze",
+	"total_risky": "risky",
+	"total_elite": "elite",
+	"total_legendary": "legendary",
+	"total_overdrive": "overdrive",
 }
 var items := {}          # unlocked item id -> true
 var lifetime := {}       # total_kills, total_parry, best_level, best_time, runs
 var last_unlocks: Array = []
 var _counted_kills := 0
-var _counted_parry := 0
+var _counted := {}
 
 var stage_clears := {}  # bird id -> most stages cleared in one run
 var skin := {}          # bird id -> chosen skin index
@@ -362,7 +382,7 @@ var _paid_win := false
 
 func begin_run() -> void:
 	_counted_kills = 0
-	_counted_parry = 0
+	_counted = {}
 	_paid_run = 0
 	_paid_bosses = 0
 	_paid_win = false
@@ -381,9 +401,13 @@ func finish_run() -> void:
 	# lifetime progress for item unlocks (a resumed endless run only adds what's new)
 	lifetime["total_kills"] = int(lifetime.get("total_kills", 0)) + RunState.kills - _counted_kills
 	_counted_kills = RunState.kills
-	var parries := int(RunState.counters.get("parry", 0))
-	lifetime["total_parry"] = int(lifetime.get("total_parry", 0)) + parries - _counted_parry
-	_counted_parry = parries
+	for key in TOTALS:
+		var now := int(RunState.counters.get(TOTALS[key], 0))
+		lifetime[key] = int(lifetime.get(key, 0)) + now - int(_counted.get(key, 0))
+		_counted[key] = now
+	lifetime["best_combo"] = maxi(int(lifetime.get("best_combo", 0)), int(RunState.counters.get("max_combo", 0)))
+	if RunState.won and not daily:
+		lifetime["doom_win"] = maxi(int(lifetime.get("doom_win", 0)), RunState.doom + 1)
 	lifetime["best_level"] = maxi(int(lifetime.get("best_level", 0)), RunState.level)
 	lifetime["best_time"] = maxi(int(lifetime.get("best_time", 0)), int(RunState.time))
 	if _paid_run == 0:

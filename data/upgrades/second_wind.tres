@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "second_wind"
+title = "Second Wind"
+description = "Once per run, come back from a killing blow with half a heart."
+max_level = 1
+stat = "second_wind"
+mode = "add"
+amount = 1.0
+only_when_hurt = false
+requires = PackedStringArray()
+extra = {}

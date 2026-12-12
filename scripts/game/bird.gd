@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 
 	fire_t -= delta
 	if fire_t <= 0.0:
-		fire_t = RunState.stat("fire_interval") * (0.55 if main.frenzy else 1.0)
+		fire_t = RunState.stat("fire_interval") * (0.55 if main.frenzy else 1.0) * (0.6 if main.tailwind_t > 0.0 else 1.0)
 		_shoot()
 	muzzle = max(0.0, muzzle - delta)
 

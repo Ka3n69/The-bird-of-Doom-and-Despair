@@ -207,7 +207,7 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 		amount *= 0.15
 		if randf() < 0.2:
 			Juice.burst(position - Vector2(radius, 0), Color.WHITE, 3, 200.0)
-	hp -= amount
+	hp -= amount * main.combo_mult()
 	flash = 0.08
 	position += dir * (4.0 if data.heavy else 10.0) * (3.0 if source != "blaster" else 1.0)
 	if hp <= 0.0:

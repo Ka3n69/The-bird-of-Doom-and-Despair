@@ -124,10 +124,20 @@ func _finish_wave() -> void:
 		break_t = 2.0
 		return
 	Events.wave_cleared.emit(RunState.stage, RunState.wave)
-	if RunState.wave >= stage_data().waves.size():
+	# bosses guard levels 25, 50 and 75 (level 100 is the win); in endless, every 25 levels
+	if RunState.level >= boss_level():
 		_start_boss()
 	else:
+		if RunState.wave >= stage_data().waves.size():
+			# keep cycling the stage's last two waves until the boss level
+			RunState.wave = maxi(0, stage_data().waves.size() - 2)
 		break_t = 0.8
+
+
+func boss_level() -> int:
+	if RunState.stage >= 4:
+		return 25 * (RunState.stage + 1) if RunState.won else 999999
+	return 25 * RunState.stage
 
 
 func _start_boss() -> void:
@@ -138,7 +148,7 @@ func _start_boss() -> void:
 	# tough enough for a ~30s fight at the expected level, grows per stage
 	# the adaptive multiplier counts less for bosses: one big target vs a swarm
 	var base := hp_scale() / RunState.enemy_hp_mult
-	var hp := 160.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1))
+	var hp := 380.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1))
 	main.spawn_boss(hp)
 
 
