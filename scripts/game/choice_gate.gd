@@ -123,6 +123,7 @@ func _zone(u: UpgradeData, rarity: int, y0: float, y1: float, curse_id := "") ->
 
 
 func _label(text: String, pos: Vector2, size: int, color: Color) -> void:
+	size = Pix.fs(size)
 	var font := ThemeDB.fallback_font
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := pos - Vector2(w / 2.0, 0)

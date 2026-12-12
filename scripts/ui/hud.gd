@@ -22,7 +22,7 @@ func _ready() -> void:
 	pause.text = "II"
 	pause.position = Vector2(396, 34)
 	pause.size = Vector2(84, 64)
-	pause.add_theme_font_size_override("font_size", 34)
+	pause.add_theme_font_size_override("font_size", Pix.fs(34))
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(1, 1, 1, 0.08)
 	st.set_corner_radius_all(14)
@@ -47,7 +47,7 @@ func _over_button(text: String, pos: Vector2, border: Color) -> Button:
 	b.text = text
 	b.position = pos
 	b.size = Vector2(Arena.W - 280, 105)
-	b.add_theme_font_size_override("font_size", 40)
+	b.add_theme_font_size_override("font_size", Pix.fs(40))
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("1e1e2e")
 	st.border_color = border
@@ -82,7 +82,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Blackletter pixel title (Jacquard 12, crisp at multiples of 12).
+func _title(s: String, pos: Vector2, size: int, color: Color) -> void:
+	var font: Font = Pix.title_font
+	var p := pos - Vector2(font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0, 0)
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(0, 0, 0, 0.8))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
 func _text(s: String, pos: Vector2, size: int, color := Color.WHITE, center := false) -> void:
+	size = Pix.fs(size)
 	var font := ThemeDB.fallback_font
 	var p := pos
 	if center:
@@ -108,8 +117,8 @@ func _heart_points(center: Vector2, scale: float, left_half_only: bool) -> Packe
 func _draw() -> void:
 	var c := Arena.W / 2.0
 	if main.mode == "title":
-		_text("THE BIRD OF", Vector2(c, 150), 46, Color("89dceb"), true)
-		_text("DOOM AND DESPAIR", Vector2(c, 208), 52, Color("f38ba8"), true)
+		_title("The Bird of", Vector2(c, 150), 48, Color("89dceb"))
+		_title("Doom and Despair", Vector2(c, 214), 60, Color("f38ba8"))
 		_text("MISSIONS", Vector2(40, 258), 20, Color("f9e2af"))
 		var my := 284.0
 		for m in Meta.missions:

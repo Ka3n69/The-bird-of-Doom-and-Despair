@@ -100,15 +100,37 @@ const SHEETS := {
 	"bg_stage1_far": ["res://assets/pixel/bg/bg_stage1_far.png", 1, 240, 428, 100],
 	"bg_stage1_mid": ["res://assets/pixel/bg/bg_stage1_mid.png", 1, 240, 428, 100],
 	"bg_stage1_near": ["res://assets/pixel/bg/bg_stage1_near.png", 1, 240, 428, 100],
+	"bg_factory_far": ["res://assets/pixel/tutorial/bg_factory_far.png", 1, 240, 428, 100],
+	"bg_factory_mid": ["res://assets/pixel/tutorial/bg_factory_mid.png", 1, 240, 428, 100],
+	"bg_factory_near": ["res://assets/pixel/tutorial/bg_factory_near.png", 1, 240, 428, 100],
+	"conveyor_tile": ["res://assets/pixel/tutorial/conveyor_tile.png", 4, 16, 28, 80],
+	"hoop_passed": ["res://assets/pixel/tutorial/hoop_passed.png", 2, 48, 48, 160],
+	"hoop_unpassed": ["res://assets/pixel/tutorial/hoop_unpassed.png", 2, 48, 48, 160],
+	"panel_9slice": ["res://assets/pixel/tutorial/panel_9slice.png", 1, 24, 24, 100],
 	"zip_idle": ["res://assets/pixel/birds/zip_idle.png", 1, 32, 32, 100],
 }
 
 var _tex := {}
 
 
+## Rustic pixel font for every label and drawn string (OFL, see assets/fonts/LICENSE.txt).
+const FONT_PATH := "res://assets/fonts/Jersey10-Regular.ttf"
+const TITLE_FONT_PATH := "res://assets/fonts/Jacquard12-Regular.ttf"
+var title_font: Font
+
+
 func _ready() -> void:
 	for k in SHEETS:
 		_tex[k] = load(SHEETS[k][0])
+	var f: FontFile = load(FONT_PATH)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	ThemeDB.fallback_font = f
+	var tf: FontFile = load(TITLE_FONT_PATH)
+	tf.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	tf.hinting = TextServer.HINTING_NONE
+	title_font = tf
 
 
 func frames(name: String) -> int:
@@ -169,3 +191,24 @@ func tile_line(ci: CanvasItem, name: String, a: Vector2, b: Vector2, frame := 0,
 		ci.draw_texture_rect_region(_tex[name], Rect2(x, -h * scale / 2.0, part, h * scale), Rect2(w * frame, 0, w * part / tw, h), mod)
 		x += tw
 	ci.draw_set_transform(Vector2.ZERO)
+
+
+## Jersey 10 runs small: scale a font size written for the old font and snap it
+## to a multiple of 10 so the pixels stay crisp.
+static func fs(n: float) -> int:
+	return maxi(20, int(round(n * 1.45 / 10.0)) * 10)
+
+
+## Draws a 9-slice panel (corner size in sprite pixels) stretched over rect.
+func nine(ci: CanvasItem, name: String, r: Rect2, corner := 8.0, scale := SCALE, mod := Color.WHITE) -> void:
+	var s: Array = SHEETS[name]
+	var w: float = s[2]
+	var h: float = s[3]
+	var c := corner * scale
+	var xs := [r.position.x, r.position.x + c, r.end.x - c, r.end.x]
+	var ys := [r.position.y, r.position.y + c, r.end.y - c, r.end.y]
+	var us := [0.0, corner, w - corner, w]
+	var vs := [0.0, corner, h - corner, h]
+	for i in 3:
+		for j in 3:
+			ci.draw_texture_rect_region(_tex[name], Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(us[i], vs[j], us[i + 1] - us[i], vs[j + 1] - vs[j]), mod)

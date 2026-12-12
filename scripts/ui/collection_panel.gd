@@ -15,7 +15,7 @@ func _ready() -> void:
 	add_child(dim)
 	var title := Label.new()
 	title.text = "COLLECTION"
-	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_font_size_override("font_size", Pix.fs(56))
 	title.add_theme_color_override("font_color", Color("f9e2af"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.position = Vector2(0, 110)
@@ -30,14 +30,14 @@ func _ready() -> void:
 	_body = Label.new()
 	_body.custom_minimum_size = Vector2(Arena.W - 140, 0)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_theme_font_size_override("font_size", 25)
+	_body.add_theme_font_size_override("font_size", Pix.fs(25))
 	_body.add_theme_constant_override("line_spacing", 4)
 	scroll.add_child(_body)
 	var close := Button.new()
 	close.text = "BACK"
 	close.position = Vector2(160, 1080)
 	close.size = Vector2(Arena.W - 320, 110)
-	close.add_theme_font_size_override("font_size", 44)
+	close.add_theme_font_size_override("font_size", Pix.fs(44))
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("1e1e2e")
 	st.border_color = Color("f9e2af")

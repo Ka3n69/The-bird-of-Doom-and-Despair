@@ -46,7 +46,7 @@ func _label(text: String, pos: Vector2, size: int, color: Color) -> Label:
 	l.text = text
 	l.position = pos
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Pix.fs(size))
 	l.add_theme_color_override("font_color", color)
 	add_child(l)
 	return l
@@ -57,7 +57,7 @@ func _button(text: String, pos: Vector2, border: Color) -> Button:
 	b.text = text
 	b.position = pos
 	b.size = Vector2(Arena.W - 220, 120)
-	b.add_theme_font_size_override("font_size", 40)
+	b.add_theme_font_size_override("font_size", Pix.fs(40))
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("1e1e2e")
 	st.border_color = border

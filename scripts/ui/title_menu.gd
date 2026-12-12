@@ -79,8 +79,10 @@ func _ready() -> void:
 	skin_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	skin_btn.pressed.connect(_next_skin)
 	add_child(skin_btn)
-	var coll := _button("COLLECTION", Vector2(24, 30), Vector2(230, 60), Color("cba6f7"), 22)
+	var coll := _button("COLLECTION", Vector2(20, 26), Vector2(200, 56), Color("cba6f7"), 22)
 	coll.pressed.connect(func(): _collection.open())
+	var how := _button("HOW TO PLAY", Vector2(230, 26), Vector2(200, 56), Color("f9a826"), 22)
+	how.pressed.connect(func(): Meta.daily = false; main._start_run(true))
 	# own layer so it covers the whole title screen, HUD text included
 	var layer := CanvasLayer.new()
 	layer.layer = 20
@@ -97,7 +99,7 @@ func _label(pos: Vector2, size: Vector2, font_size: int, color: Color, align := 
 	l.position = pos
 	l.size = size
 	l.horizontal_alignment = align
-	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_font_size_override("font_size", Pix.fs(font_size))
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_constant_override("outline_size", 8)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -110,7 +112,7 @@ func _button(text: String, pos: Vector2, size: Vector2, border: Color, font_size
 	b.text = text
 	b.position = pos
 	b.size = size
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", Pix.fs(font_size))
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("1e1e2e")
 	st.border_color = border

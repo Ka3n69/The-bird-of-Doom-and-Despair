@@ -8,19 +8,19 @@ const SAVE_PATH := "user://save.cfg"
 ## Every bird. "mods" multiply base stats, "start" are upgrades the run begins with.
 const BIRDS := [
 	{
-		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 1,
+		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 3,
 		"tagline": "The all-rounder. Blaster and hammer, nothing fancy.",
 		"body": Color(0.54, 0.86, 0.92), "wing": Color(0.42, 0.74, 0.84),
 		"mods": {}, "start": [],
 	},
 	{
-		"id": "boomer", "name": "BOOMER", "cost": 40, "hearts": 2,
-		"tagline": "Heavy tank. Starts with a Rocket Pod. 2 hearts, slow blaster, falls fast.",
+		"id": "boomer", "name": "BOOMER", "cost": 40, "hearts": 4,
+		"tagline": "Heavy tank. Starts with a Rocket Pod. 4 hearts, slow blaster, falls fast.",
 		"body": Color("fab387"), "wing": Color("e07a4f"),
 		"mods": {"fire_interval": 1.3, "gravity": 1.12, "hammer_damage": 1.3}, "start": ["rocket_pod"],
 	},
 	{
-		"id": "zip", "name": "ZIP", "cost": 90, "hearts": 1,
+		"id": "zip", "name": "ZIP", "cost": 90, "hearts": 3,
 		"tagline": "Glass cannon. Starts with a Beamer. Shoots like crazy, hammer recharges fast.",
 		"body": Color("f5c2e7"), "wing": Color("cba6f7"),
 		"mods": {"fire_interval": 0.7, "thrust": 1.1, "hammer_cooldown": 0.85}, "start": ["beamer"],
@@ -128,6 +128,7 @@ var selected := "grit"
 var best_score := 0
 ## Set by "fly again" so the reloaded scene starts straight away.
 var quick_start := false
+var tutorial_done := false
 var last_earned := 0
 var last_mission_feathers := 0
 var last_completed: Array = []
@@ -243,6 +244,8 @@ func load_game() -> void:
 	doom = mini(cfg.get_value("meta", "doom", 0), doom_unlocked)
 	daily_day = cfg.get_value("meta", "daily_day", "")
 	daily_best = cfg.get_value("meta", "daily_best", 0)
+	# players who already have runs on their save skip the automatic tutorial
+	tutorial_done = cfg.get_value("meta", "tutorial_done", int(lifetime.get("runs", 0)) > 0)
 	if daily_day != today():
 		daily_best = 0
 	if bird_index(selected) < 0 or not is_unlocked(selected):
@@ -272,6 +275,7 @@ func save_game() -> void:
 	cfg.set_value("meta", "doom", doom)
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
+	cfg.set_value("meta", "tutorial_done", tutorial_done)
 	cfg.save(SAVE_PATH)
 
 

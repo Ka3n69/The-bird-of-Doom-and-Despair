@@ -45,6 +45,8 @@ var kills := 0
 var time := 0.0
 var pending_levels := 0
 var running := false
+## The guided tutorial run: hits cost nothing and nothing is saved.
+var tutorial := false
 ## Hammer hits in a row without getting hurt. Every 6 heals half a heart.
 var hammer_chain := 0
 ## World speed multiplier; overdrive pushes it up.
@@ -167,6 +169,7 @@ func reset() -> void:
 	time = 0.0
 	pending_levels = 0
 	running = false
+	tutorial = false
 	hammer_chain = 0
 	speed_mult = 0.72
 	counters = {}
@@ -202,6 +205,9 @@ func add_xp(amount: int) -> void:
 
 func damage(amount: float) -> void:
 	if not running:
+		return
+	if tutorial:
+		Events.hearts_changed.emit()
 		return
 	hearts = max(0.0, hearts - amount)
 	hammer_chain = 0

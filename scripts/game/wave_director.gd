@@ -60,7 +60,7 @@ func min_alive() -> int:
 func _physics_process(delta: float) -> void:
 	blink += delta
 	queue_redraw()
-	if not RunState.running:
+	if not RunState.running or RunState.tutorial:
 		return
 	_events(delta)
 	for i in range(warnings.size() - 1, -1, -1):
@@ -239,7 +239,7 @@ func _draw() -> void:
 
 ## Obstacles arrive on the beat of the music, in short patterns.
 func _on_beat(b: int) -> void:
-	if not RunState.running or get_tree().paused:
+	if not RunState.running or get_tree().paused or RunState.tutorial:
 		return
 	if boss_active():
 		pending.clear()

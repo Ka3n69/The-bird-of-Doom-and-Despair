@@ -1,3 +1,6 @@
 Silkscreen (Jason Kottke) and Pixelify Sans (Stefie Justprince) are both licensed under the SIL Open Font License 1.1,
 downloaded from Google Fonts (fonts.google.com). Free to use, bundle and ship in commercial games. Keep this note with the files.
 Silkscreen: crisp at multiples of 8px (use size 8 or 16 with antialiasing off). Pixelify Sans: more readable for longer text.
+Jersey 10, Jersey 15 (Sarah Cadigan-Fried) and Jacquard 12 (Sarah Cadigan-Fried) are licensed under the SIL Open Font License 1.1,
+downloaded from Google Fonts (fonts.google.com). Free to bundle and ship in commercial games. Keep this note with the files.
+Native sizes (crisp with antialiasing off): Jersey 10 at 10/20/30 px, Jersey 15 at 15/30 px, Jacquard 12 at 12/24 px.

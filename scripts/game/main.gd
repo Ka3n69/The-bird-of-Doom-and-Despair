@@ -42,6 +42,7 @@ var combo_pop := 0.0
 ## immune to enemies and their bullets, fires twice as fast, kills explode.
 ## Obstacles still hurt: the world speeds up, so steering matters even more.
 var frenzy := false
+var tutorial: Tutorial
 var overdrive_t := 0.0
 var overdrive_len := 1.0
 ## Overdrive can only fire again once this runs out, so it stays a peak you chase.
@@ -208,7 +209,7 @@ func _process(delta: float) -> void:
 						Juice.flash(Color("fab387"), 0.3)
 						Juice.add_shake(16.0)
 						Sfx.play("rankup", 0.0, 0.0, 0.7)
-				if int(RunState.time) != int(RunState.time - delta):
+				if int(RunState.time) != int(RunState.time - delta) and not RunState.tutorial:
 					RunState.tune_difficulty()
 					for m in Meta.check_missions():
 						Juice.popup("MISSION DONE!", Vector2(Arena.W / 2.0, Arena.H * 0.33), Color("f9e2af"), 48)
@@ -306,11 +307,17 @@ func start_daily() -> void:
 	_start_run()
 
 
-func _start_run() -> void:
+func _start_run(tut := false) -> void:
 	if mode == "play":
 		return
 	mode = "play"
 	RunState.reset()
+	# first ever run on a fresh save is the tutorial (dev: "--tutorial")
+	if "--tutorial" in OS.get_cmdline_user_args() or (not Meta.tutorial_done and not Meta.daily and not _autoplay):
+		tut = true
+	if tut:
+		Meta.daily = false
+		RunState.tutorial = true
 	Meta.begin_run()
 	if "--daily" in OS.get_cmdline_user_args():
 		Meta.daily = true
@@ -351,6 +358,10 @@ func _start_run() -> void:
 	bird.visible = true
 	title_menu.visible = false
 	RunState.running = true
+	if tut:
+		tutorial = Tutorial.new()
+		tutorial.main = self
+		world.add_child(tutorial)
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	Sfx.play("start")
 	Sfx.play_music()
@@ -726,7 +737,7 @@ func _collisions() -> void:
 	for g in orbs_node.get_children():
 		if not g.resolved and g.position.x <= bird.position.x:
 			_take_powerup(g)
-	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 0.25:
+	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 0.25 and gates_allowed():
 		_last_offer_check = _clock
 		_offer_powerups()
 	var magnet := RunState.stat("magnet")
@@ -999,8 +1010,13 @@ func _on_rank_changed(r: int, went_up: bool) -> void:
 	Juice.popup(info["name"] + "!", Vector2(Arena.W / 2.0, Arena.H * 0.42), info["color"], 50)
 
 
+## The tutorial holds level-up gates back until its gate lesson.
+func gates_allowed() -> bool:
+	return not RunState.tutorial or (tutorial != null and tutorial.step == Tutorial.GATE_STEP)
+
+
 func _on_level_up_ready() -> void:
-	if mode != "play":
+	if mode != "play" or not gates_allowed():
 		return
 	_offer_powerups()
 
@@ -1240,6 +1256,9 @@ func _draw() -> void:
 		line_col = line_col.lerp(Color.from_hsv(hue, 0.6, 1.0), od)
 		bg = bg.lerp(Color.from_hsv(hue, 0.5, 0.12 + 0.08 * pulse), od * 0.8)
 	draw_rect(Rect2(0, 0, Arena.W, Arena.H), bg)
+	if RunState.tutorial:
+		_draw_factory()
+		return
 	if RunState.stage == 1:
 		# pixel parallax sky (far, mid, near), tinted toward the overdrive colours
 		var tint := Color.WHITE.lerp(Color.from_hsv(fmod(_clock * 0.6, 1.0), 0.4, 1.0), od * 0.6)
@@ -1345,3 +1364,19 @@ func combo_mult() -> float:
 	if cf <= 0.0:
 		return 1.0
 	return 1.0 + 0.006 * cf * mini(combo, 50)
+
+
+## Tutorial backdrop: the white factory, pixel parallax plus an animated conveyor.
+func _draw_factory() -> void:
+	var lw := 240.0 * Pix.SCALE
+	for layer in [["far", 0.1], ["mid", 0.3], ["near", 0.6]]:
+		var off := fmod(scroll * float(layer[1]), lw)
+		for k in 2:
+			Pix.draw(self, "bg_factory_" + layer[0], Vector2(k * lw - off, 0), 0, Pix.SCALE, 0.0, Color.WHITE, false, Vector2.ZERO)
+	var tw := 16.0 * Pix.SCALE
+	var off := fmod(scroll, tw)
+	var fr := Pix.loop_frame("conveyor_tile", _clock)
+	var x := -off
+	while x < Arena.W:
+		Pix.draw(self, "conveyor_tile", Vector2(x, Arena.BOTTOM), fr, Pix.SCALE, 0.0, Color.WHITE, false, Vector2.ZERO)
+		x += tw

@@ -22,7 +22,7 @@ func _ready() -> void:
 
 	var title := Label.new()
 	title.text = "PAUSED"
-	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_font_size_override("font_size", Pix.fs(64))
 	title.add_theme_color_override("font_color", Color("89dceb"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.position = Vector2(0, 170)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_upgrades.position = Vector2(80, 820)
 	_upgrades.size = Vector2(Arena.W - 160, 160)
 	_upgrades.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_upgrades.add_theme_font_size_override("font_size", 26)
+	_upgrades.add_theme_font_size_override("font_size", Pix.fs(26))
 	_upgrades.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	add_child(_upgrades)
 
@@ -49,7 +49,7 @@ func _ready() -> void:
 	resume.text = "RESUME"
 	resume.position = Vector2(160, 1020)
 	resume.custom_minimum_size = Vector2(Arena.W - 320, 110)
-	resume.add_theme_font_size_override("font_size", 44)
+	resume.add_theme_font_size_override("font_size", Pix.fs(44))
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color("1e1e2e")
 	s.border_color = Color("a6e3a1")
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_fx = Button.new()
 	_fx.position = Vector2(200, 1150)
 	_fx.custom_minimum_size = Vector2(Arena.W - 400, 70)
-	_fx.add_theme_font_size_override("font_size", 26)
+	_fx.add_theme_font_size_override("font_size", Pix.fs(26))
 	var s2 := s.duplicate() as StyleBoxFlat
 	s2.border_color = Color("6c7086")
 	for k in ["normal", "hover", "pressed"]:
@@ -116,6 +116,6 @@ func close() -> void:
 func _label(text: String, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 34)
+	l.add_theme_font_size_override("font_size", Pix.fs(34))
 	l.add_theme_color_override("font_color", color)
 	return l
