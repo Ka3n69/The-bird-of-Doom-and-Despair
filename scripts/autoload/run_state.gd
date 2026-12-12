@@ -120,7 +120,9 @@ func base_speed() -> float:
 
 
 func threat() -> float:
-	return 1.0 + minf(0.015 * (level - 1), 0.4) + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
+	# enemies fire slower before the first boss; the full ramp starts after it
+	var lv_part := minf(0.015 * (level - 1), 0.4) if stage > 1 else minf(0.006 * (level - 1), 0.12)
+	return 1.0 + lv_part + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
 
 
 ## Called on every kill with how long the enemy lived on screen.

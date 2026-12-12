@@ -369,7 +369,9 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	var e := Enemy.new()
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
-	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4) + 0.1 * RunState.curse("elite") + (0.15 if RunState.doomed(4) else 0.0)
+	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4)
+	if RunState.stage == 1:
+		elite_chance = clampf(0.01 * (RunState.level - 8), 0.0, 0.12) + 0.1 * RunState.curse("elite") + (0.15 if RunState.doomed(4) else 0.0)
 	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
 	e.position = Vector2(Arena.W + data.radius + 10.0, y)

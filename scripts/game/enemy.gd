@@ -238,7 +238,7 @@ func _split() -> void:
 ## Late game: some enemies burst into a ring of slow bullets when they die,
 ## so mowing everything down still means dodging the fallout.
 func _revenge() -> void:
-	if (RunState.level < 10 and not RunState.doomed(7)) or self is Boss:
+	if ((RunState.level < 10 or RunState.stage == 1) and not RunState.doomed(7) and not elite) or self is Boss:
 		return
 	var chance := 1.0 if elite else clampf(0.015 * (RunState.level - 9), 0.0, 0.25) + 0.15 * RunState.curse("revenge") + (0.2 if RunState.doomed(7) else 0.0)
 	if randf() >= chance:

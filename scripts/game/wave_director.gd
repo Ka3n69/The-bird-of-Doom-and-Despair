@@ -51,6 +51,9 @@ func hp_scale() -> float:
 
 ## How many enemies we want alive at once; grows with the bird's level.
 func min_alive() -> int:
+	# stage 1 (before the first GRIMBEAK) stays light so obstacles are the main threat
+	if RunState.stage == 1:
+		return mini(2 + RunState.level / 6, 6) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
 	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
 
 
@@ -95,6 +98,8 @@ func _start_wave() -> void:
 	var pool: Array = []
 	# bigger waves as the bird gets stronger
 	var size_scale := (1.2 + 0.12 * (RunState.level - 1)) * (1.25 if RunState.doomed(6) else 1.0)
+	if RunState.stage == 1:
+		size_scale = (0.6 + 0.03 * (RunState.level - 1)) * (1.25 if RunState.doomed(6) else 1.0)
 	var early := 25 if RunState.doomed(5) else 0
 	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level + early >= Catalog.ENEMIES[x].min_level)
 	for id in counts:
@@ -108,7 +113,7 @@ func _start_wave() -> void:
 	queue.clear()
 	var i := 0
 	while i < pool.size():
-		var group := rng.randi_range(1, 1 + RunState.wave)
+		var group := rng.randi_range(1, mini(1 + RunState.wave, 2) if RunState.stage == 1 else 1 + RunState.wave)
 		queue.append(pool.slice(i, i + group))
 		i += group
 	Events.wave_started.emit(RunState.stage, RunState.wave)
