@@ -56,7 +56,7 @@ const CURSES := {
 	"elite": "+10% elite enemies",
 	"heavy": "Enemies have 35% more HP",
 	"rust": "Hammer cooldown 20% longer",
-	"spikes": "Obstacles come more often",
+	"spikes": "Nastier obstacle patterns",
 	"revenge": "More enemies burst into bullets on death",
 }
 var curses: Dictionary = {}
@@ -67,7 +67,7 @@ var curses: Dictionary = {}
 const DOOMS := [
 	["SHARP", "Enemy bullets and charges 15% faster"],
 	["HUNTERS", "Enemies aim where you're going"],
-	["SPIKED SKY", "More obstacles, spinning zappers early"],
+	["SPIKED SKY", "Nastier obstacles from the start"],
 	["GILDED", "15% more elite enemies"],
 	["EARLY DREAD", "Late enemies arrive 25 levels sooner"],
 	["SWARM", "+3 enemies on screen, bigger waves"],

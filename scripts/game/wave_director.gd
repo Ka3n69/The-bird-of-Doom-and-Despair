@@ -226,23 +226,27 @@ func _draw() -> void:
 func _on_beat(b: int) -> void:
 	if not RunState.running or get_tree().paused:
 		return
-	# keep the level-up gate's path clear: no new patterns while it is on screen
-	if main.gate_active() or boss_active():
+	if boss_active():
 		pending.clear()
 		next_pattern_beat = max(next_pattern_beat, b + 3)
+		return
+	# a level-up gate is coming in: hold patterns until it has moved clear of
+	# the right edge, then obstacles resume right behind it
+	if main.gate_active() and main.orbs_node.get_child(0).position.x > Arena.W - 320.0:
+		pending.clear()
+		next_pattern_beat = max(next_pattern_beat, b + 1)
 		return
 	for i in range(pending.size() - 1, -1, -1):
 		if pending[i][0] <= b:
 			_place(pending[i][1], pending[i][2])
 			pending.remove_at(i)
-	if b >= next_pattern_beat and b % 2 == 0:
+	# a level-up gate is waiting to come in: let the screen clear for it
+	if RunState.pending_levels > 0 and not main.gate_active():
+		return
+	if b >= next_pattern_beat:
 		var length := _queue_pattern(b)
-		# shorter gaps between patterns while no enemies are around, so there is no dead air
-		var gap: int = [6, 4, 4][min(RunState.stage, 3) - 1]
-		if main.enemy_count() == 0:
-			gap = 2
-		gap = maxi(1, gap - RunState.curse("spikes") - (1 if RunState.doomed(3) else 0) - (1 if obstacle_tier() >= 2 else 0))
-		next_pattern_beat = b + length + gap
+		# obstacles never stop outside boss fights: the next pattern follows a beat later
+		next_pattern_beat = b + length + 1
 
 
 ## How nasty obstacle patterns get: 0 at the start, up to 4. Rises with the
@@ -255,6 +259,7 @@ func obstacle_tier() -> int:
 	tier += mini(RunState.stage - 1, 2)
 	if RunState.doomed(3):
 		tier += 1
+	tier += RunState.curse("spikes")
 	return mini(tier, 4)
 
 
