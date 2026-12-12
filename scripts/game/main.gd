@@ -34,7 +34,8 @@ var combo := 0
 var combo_t := 0.0
 var combo_pop := 0.0
 ## Overdrive: reaching rank B or higher makes the bird OP for a few seconds:
-## invincible, smashes through obstacles, fires twice as fast, kills explode.
+## immune to enemies and their bullets, fires twice as fast, kills explode.
+## Obstacles still hurt: the world speeds up, so steering matters even more.
 var frenzy := false
 var overdrive_t := 0.0
 var overdrive_len := 1.0
@@ -432,6 +433,28 @@ func spawn_crusher(x: float, center: float, gap: float, min_gap: float, offset :
 		o.t = offset
 
 
+## Saws on arms around a hub: count blades orbiting, or one pendulum when swing > 0.
+func spawn_arm_saws(x: float, y: float, count: int, arm: float, speed: float, swing := 0.0, radius := 38.0) -> void:
+	for i in count:
+		var o := spawn_saw(x, y, radius)
+		o.orbit_r = arm
+		o.orbit_speed = speed
+		o.orbit_phase = TAU * i / count
+		o.swing_amp = swing
+
+
+## A single pillar that sits short, then slams almost all the way across on the beat.
+func spawn_stomper(x: float, from_top: bool, clearance: float, offset := 0.0) -> void:
+	var field := Arena.BOTTOM - Arena.TOP
+	var o := spawn_pillar(x, from_top, 100.0)
+	o.size.x = 90.0
+	o.crush = true
+	o.crush_center = Arena.BOTTOM if from_top else Arena.TOP
+	o.crush_gap = 2.0 * (field - 190.0)
+	o.crush_min = 2.0 * clearance
+	o.t = offset
+
+
 ## Long horizontal beam that switches on and off with the beat.
 func spawn_lane(x: float, y: float, length: float, odd: bool) -> void:
 	var o := Obstacle.new()
@@ -671,9 +694,6 @@ func _collisions() -> void:
 				e.position += (e.position - bird.position).normalized() * 40.0
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
-		if d < 0.0 and overdrive_t > 0.0:
-			_smash_obstacle(o)
-			continue
 		if d < 0.0:
 			o.touched = true
 			bird.hurt(0.5)

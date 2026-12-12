@@ -16,6 +16,13 @@ var length := 280.0           # zapper
 var angle := 0.0              # zapper
 var spin := 0.0               # zapper / saw
 var radius := 46.0            # saw
+## Saw on an arm: orbits around the node (orbit_r > 0), or swings like a
+## pendulum hanging from it when swing_amp > 0.
+var orbit_r := 0.0
+var orbit_speed := 0.0
+var orbit_phase := 0.0
+var swing_amp := 0.0
+var swing_up := false
 var min_dist := INF           # closest the bird came, for close-call bonuses
 var scored := false
 var touched := false
@@ -41,8 +48,18 @@ func half_width() -> float:
 	if kind == "pillar":
 		return size.x / 2.0
 	if kind == "saw":
-		return radius
+		return radius + orbit_r
 	return length / 2.0
+
+
+## Where the saw blade actually is (it can hang off an arm).
+func saw_center() -> Vector2:
+	if orbit_r <= 0.0:
+		return position
+	var a := orbit_phase + t * orbit_speed
+	if swing_amp > 0.0:
+		a = (-PI / 2.0 if swing_up else PI / 2.0) + sin(orbit_phase + t * orbit_speed) * swing_amp
+	return position + Vector2.from_angle(a) * orbit_r
 
 
 func is_on() -> bool:
@@ -91,7 +108,7 @@ func surface_distance(p: Vector2) -> float:
 		var r := Rect2(position - size / 2.0, size)
 		return p.distance_to(Vector2(clamp(p.x, r.position.x, r.end.x), clamp(p.y, r.position.y, r.end.y)))
 	if kind == "saw":
-		return p.distance_to(position) - radius
+		return p.distance_to(saw_center()) - radius
 	if not is_on():
 		return INF
 	var e := _ends()
@@ -109,6 +126,10 @@ func _draw() -> void:
 		# hazard stripes down the sides
 		var stripe := 34.0
 		var y := r.position.y
+		# thin tunnel slices: a plain wall with an accent edge, stripes would be noise
+		if size.x < 60.0:
+			draw_rect(Rect2(r.position.x, r.position.y, r.size.x, r.size.y), Color("313244"))
+			y = r.end.y
 		while y < r.end.y:
 			draw_rect(Rect2(r.position.x, y, 8, min(stripe / 2.0, r.end.y - y)), accent)
 			draw_rect(Rect2(r.end.x - 8, y + stripe / 2.0, 8, max(0.0, min(stripe / 2.0, r.end.y - y - stripe / 2.0))), accent)
@@ -129,14 +150,21 @@ func _draw() -> void:
 			# the rail it rides on
 			var top := base_y - bob_amp - position.y
 			draw_line(Vector2(0, top - radius), Vector2(0, top + bob_amp * 2.0 + radius), Color(1, 1, 1, 0.12), 6.0)
+		var c := saw_center() - position
+		if orbit_r > 0.0:
+			if swing_amp > 0.0:
+				draw_line(Vector2.ZERO, c, Color("6c7086"), 6.0)
+			else:
+				draw_arc(Vector2.ZERO, orbit_r, 0.0, TAU, 40, Color(1, 1, 1, 0.08), 3.0)
+			draw_circle(Vector2.ZERO, 12.0, Color("45475a"))
 		var pts := PackedVector2Array()
 		var teeth := 10
 		for i in teeth * 2:
 			var a := angle + TAU * i / (teeth * 2)
-			pts.append(Vector2.from_angle(a) * (radius + (10.0 if i % 2 == 0 else -4.0)))
+			pts.append(c + Vector2.from_angle(a) * (radius + (10.0 if i % 2 == 0 else -4.0)))
 		draw_colored_polygon(pts, Color("f38ba8"))
-		draw_circle(Vector2.ZERO, radius * 0.62, Color("1e1e2e"))
-		draw_circle(Vector2.ZERO, radius * 0.22, Color("f38ba8"))
+		draw_circle(c, radius * 0.62, Color("1e1e2e"))
+		draw_circle(c, radius * 0.22, Color("f38ba8"))
 	else:
 		var off := Vector2.from_angle(angle) * length / 2.0
 		if pulse and not is_on():

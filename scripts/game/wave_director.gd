@@ -264,13 +264,13 @@ func _queue_pattern(b: int) -> int:
 	var tier := obstacle_tier()
 	var options := ["single", "gate", "zapper"]
 	if tier >= 1:
-		options.append_array(["stairs", "slider", "saw"])
+		options.append_array(["stairs", "slider", "saw", "windmill"])
 	if tier >= 2:
-		options.append_array(["pipes", "crusher", "saw_rail", "zap_pair", "slider"])
+		options.append_array(["pipes", "crusher", "saw_rail", "zap_pair", "slider", "orbit", "pendulum", "stomper"])
 	if tier >= 3:
-		options.append_array(["lanes", "saw_pair", "crusher_run", "pipes"])
+		options.append_array(["lanes", "saw_pair", "crusher_run", "pipes", "tunnel", "stomper_run", "windmill"])
 	if tier >= 4:
-		options.append_array(["pipes_saws", "crusher_run", "gauntlet"])
+		options.append_array(["pipes_saws", "crusher_run", "gauntlet", "tunnel", "orbit"])
 	# the easy ones fade out as the run heats up
 	if tier >= 3:
 		options.erase("single")
@@ -346,6 +346,35 @@ func _queue_pattern(b: int) -> int:
 				c = clampf(c + rng.randf_range(-140.0, 140.0), Arena.TOP + 260.0, Arena.BOTTOM - 260.0)
 				pending.append([b + k * 2, "crusher", [c, 2, k * Obstacle.BEAT]])
 			return 7
+		"windmill":
+			# two crossed beams spinning around one hub
+			pending.append([b, "windmill", [rng.randf_range(Arena.TOP + 260.0, Arena.BOTTOM - 260.0), (1.1 + 0.15 * tier) * (1.0 if rng.randf() < 0.5 else -1.0)]])
+			return 3
+		"orbit":
+			# blades circling a hub: pass between them
+			pending.append([b, "orbit", [rng.randf_range(Arena.TOP + 300.0, Arena.BOTTOM - 300.0), 2 + mini(tier / 2, 2), 2.0 + 0.2 * tier]])
+			return 3
+		"pendulum":
+			# a blade swinging from the ceiling (or two, out of step)
+			pending.append([b, "pendulum", [false, 2.4 + 0.2 * tier, 0.0]])
+			if tier >= 3:
+				pending.append([b + 2, "pendulum", [true, 2.4 + 0.2 * tier, PI]])
+				return 5
+			return 3
+		"stomper":
+			pending.append([b, "stomper", [rng.randf() < 0.5, 0.0]])
+			return 3
+		"stomper_run":
+			# stompers from alternating sides, each slamming a beat after the last
+			var top := rng.randf() < 0.5
+			for k in 3:
+				pending.append([b + k * 2, "stomper", [top, k * Obstacle.BEAT]])
+				top = not top
+			return 7
+		"tunnel":
+			# a long winding corridor of thin walls: hold the line, no room to drift
+			pending.append([b, "tunnel", [Arena.H * 0.5 + rng.randf_range(-120.0, 120.0), 260.0 - 12.0 * tier, rng.randf() * TAU]])
+			return 8
 		"lanes":
 			# long beams across the field that switch on and off with the beat
 			var odd := rng.randf() < 0.5
@@ -414,6 +443,34 @@ func _place(kind: String, args: Array) -> void:
 				main.spawn_risky_gem(Vector2(x - 30.0 + k * 60.0, args[0]))
 		"lane":
 			main.spawn_lane(x, args[0], args[1], args[2])
+		"windmill":
+			main.spawn_zapper(x, args[0], 0.0, args[1])
+			main.spawn_zapper(x, args[0], PI / 2.0, args[1])
+			for o in main.obstacles_node.get_children().slice(-2):
+				o.length = 400.0
+		"orbit":
+			main.spawn_arm_saws(x, args[0], args[1], 150.0, args[2])
+		"pendulum":
+			# hangs from the ceiling, or stands up from the floor when flipped
+			var flip: bool = args[0]
+			var pivot := Arena.BOTTOM - 10.0 if flip else Arena.TOP + 10.0
+			main.spawn_arm_saws(x, pivot, 1, 560.0, args[1], 1.1, 44.0)
+			var o: Obstacle = main.obstacles_node.get_children()[-1]
+			o.orbit_phase = args[2]
+			o.swing_up = flip
+		"stomper":
+			main.spawn_stomper(x, args[0], 200.0, args[1])
+		"tunnel":
+			var c0: float = args[0]
+			var gap: float = args[1]
+			for i in 14:
+				var c := clampf(c0 + sin(args[2] + i * 0.3) * 190.0, Arena.TOP + gap / 2.0 + 40.0, Arena.BOTTOM - gap / 2.0 - 40.0)
+				var top: Obstacle = main.spawn_pillar(x + i * 46.0, true, c - gap / 2.0 - Arena.TOP)
+				var bot: Obstacle = main.spawn_pillar(x + i * 46.0, false, Arena.BOTTOM - (c + gap / 2.0))
+				top.size.x = 46.0
+				bot.size.x = 46.0
+				if i % 3 == 1:
+					main.spawn_risky_gem(Vector2(x + i * 46.0, c))
 		"zapper":
 			main.spawn_zapper(x, args[0], args[1], args[2])
 			if args[2] == 0.0 and rng.randf() < 0.7:

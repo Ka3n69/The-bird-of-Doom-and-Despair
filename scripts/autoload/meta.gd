@@ -8,20 +8,20 @@ const SAVE_PATH := "user://save.cfg"
 ## Every bird. "mods" multiply base stats, "start" are upgrades the run begins with.
 const BIRDS := [
 	{
-		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 3,
+		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 1,
 		"tagline": "The all-rounder. Blaster and hammer, nothing fancy.",
 		"body": Color(0.54, 0.86, 0.92), "wing": Color(0.42, 0.74, 0.84),
 		"mods": {}, "start": [],
 	},
 	{
-		"id": "boomer", "name": "BOOMER", "cost": 40, "hearts": 4,
-		"tagline": "Heavy tank. Starts with a Rocket Pod. 4 hearts, slow blaster, falls fast.",
+		"id": "boomer", "name": "BOOMER", "cost": 40, "hearts": 2,
+		"tagline": "Heavy tank. Starts with a Rocket Pod. 2 hearts, slow blaster, falls fast.",
 		"body": Color("fab387"), "wing": Color("e07a4f"),
 		"mods": {"fire_interval": 1.3, "gravity": 1.12, "hammer_damage": 1.3}, "start": ["rocket_pod"],
 	},
 	{
-		"id": "zip", "name": "ZIP", "cost": 90, "hearts": 2,
-		"tagline": "Glass cannon. Starts with a Beamer. Only 2 hearts, shoots like crazy.",
+		"id": "zip", "name": "ZIP", "cost": 90, "hearts": 1,
+		"tagline": "Glass cannon. Starts with a Beamer. Shoots like crazy, hammer recharges fast.",
 		"body": Color("f5c2e7"), "wing": Color("cba6f7"),
 		"mods": {"fire_interval": 0.7, "thrust": 1.1, "hammer_cooldown": 0.85}, "start": ["beamer"],
 	},
@@ -59,7 +59,6 @@ const TRACK_COSTS := [15, 30, 50, 80, 120]
 const MISSION_KINDS := {
 	"kills": ["Kill %d enemies", "kills", 40, 10],
 	"parry": ["Parry %d shots", "parry", 3, 12],
-	"smash": ["Smash %d obstacles in Overdrive", "smash", 2, 12],
 	"risky": ["Grab %d risky gold gems", "risky", 6, 10],
 	"graze": ["Graze %d bullets", "graze", 15, 10],
 	"elite": ["Kill %d elites", "elite", 2, 12],
@@ -157,6 +156,8 @@ func load_game() -> void:
 	selected = cfg.get_value("meta", "selected", "grit")
 	best_score = cfg.get_value("meta", "best_score", 0)
 	missions = cfg.get_value("meta", "missions", [])
+	# Overdrive no longer smashes obstacles: drop old smash missions
+	missions = missions.filter(func(m): return MISSION_KINDS.has(m["kind"]))
 	missions_done = cfg.get_value("meta", "missions_done", 0)
 	stage_clears = cfg.get_value("meta", "stage_clears", {})
 	skin = cfg.get_value("meta", "skin", {})
