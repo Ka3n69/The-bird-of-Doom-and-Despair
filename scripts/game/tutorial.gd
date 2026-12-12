@@ -11,7 +11,7 @@ const STEPS := [
 	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Smash the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
 	["LEVEL UP", "When you level up, a gate comes. Stay ABOVE or BELOW the red line to pick that side."],
-	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get OVERDRIVE: bullets can't hurt you. Walls still can!"],
+	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get OVERDRIVE: nothing can hurt you and you SMASH through walls. Try it!"],
 	["YOU'RE READY", "Reach level 100 to win the run. GRIMBEAK shows up every 25 levels. Good luck!"],
 ]
 const GATE_STEP := 5

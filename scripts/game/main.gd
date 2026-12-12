@@ -39,8 +39,8 @@ var combo := 0
 var combo_t := 0.0
 var combo_pop := 0.0
 ## Overdrive: reaching rank B or higher makes the bird OP for a few seconds:
-## immune to enemies and their bullets, fires twice as fast, kills explode.
-## Obstacles still hurt: the world speeds up, so steering matters even more.
+## immune to enemies and their bullets, fires twice as fast, kills explode,
+## and smashes straight through obstacles.
 var frenzy := false
 var tutorial: Tutorial
 var overdrive_t := 0.0
@@ -158,6 +158,7 @@ func _ready() -> void:
 	ui.add_child(hud)
 	stats_panel = StatsPanel.new()
 	stats_panel.resumed.connect(toggle_pause)
+	stats_panel.exited.connect(exit_run)
 	ui.add_child(stats_panel)
 	win_panel = WinPanel.new()
 	win_panel.claimed.connect(_claim_win)
@@ -300,6 +301,20 @@ func restart(fly_again: bool) -> void:
 	if not fly_again:
 		Meta.daily = false
 	get_tree().reload_current_scene()
+
+
+## Pause menu EXIT: end the run, keep what it earned, back to the title.
+func exit_run() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	if RunState.tutorial and tutorial:
+		tutorial.finish()
+		return
+	if mode == "play" and RunState.running:
+		RunState.running = false
+		Meta.finish_run()
+		Platform.gameplay_stop()
+	restart(false)
 
 
 func start_daily() -> void:
@@ -722,6 +737,10 @@ func _collisions() -> void:
 				e.position += (e.position - bird.position).normalized() * 40.0
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
+		if d < 0.0 and overdrive_t > 0.0:
+			# Overdrive shatters obstacles on contact
+			_smash_obstacle(o)
+			continue
 		if d < 0.0:
 			o.touched = true
 			bird.hurt(0.5)

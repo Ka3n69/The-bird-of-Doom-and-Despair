@@ -3,6 +3,7 @@ extends Control
 ## Pause screen that shows the bird's current stats and upgrades.
 
 signal resumed
+signal exited
 
 var _grid: GridContainer
 var _upgrades: Label
@@ -47,8 +48,8 @@ func _ready() -> void:
 
 	var resume := Button.new()
 	resume.text = "RESUME"
-	resume.position = Vector2(160, 1020)
-	resume.custom_minimum_size = Vector2(Arena.W - 320, 110)
+	resume.position = Vector2(60, 1020)
+	resume.custom_minimum_size = Vector2(340, 110)
 	resume.add_theme_font_size_override("font_size", Pix.fs(44))
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color("1e1e2e")
@@ -61,6 +62,20 @@ func _ready() -> void:
 	resume.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	resume.pressed.connect(func(): resumed.emit())
 	add_child(resume)
+
+	# leave the run and go back to the title (feathers earned so far are kept)
+	var quit := Button.new()
+	quit.text = "EXIT"
+	quit.position = Vector2(420, 1020)
+	quit.custom_minimum_size = Vector2(240, 110)
+	quit.add_theme_font_size_override("font_size", Pix.fs(44))
+	var sq := s.duplicate() as StyleBoxFlat
+	sq.border_color = Color("f38ba8")
+	for k in ["normal", "hover", "pressed"]:
+		quit.add_theme_stylebox_override(k, sq)
+	quit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	quit.pressed.connect(func(): exited.emit())
+	add_child(quit)
 
 	_fx = Button.new()
 	_fx.position = Vector2(200, 1150)
