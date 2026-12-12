@@ -5,7 +5,9 @@ extends Control
 signal resumed
 signal exited
 
-var _grid: GridContainer
+var _table: Control
+var _rows: Array = []
+const TABLE := Rect2(40, 255, Arena.W - 80, 610)
 var _upgrades: RichTextLabel
 var _fx: Button
 
@@ -16,33 +18,27 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.03, 0.06, 0.88)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	# the dim backdrop is drawn in _draw (oversized, so it covers any screen shape)
 
 	var title := Label.new()
 	title.text = "PAUSED"
 	title.add_theme_font_size_override("font_size", Pix.fs(64))
 	title.add_theme_color_override("font_color", Color("89dceb"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position = Vector2(0, 170)
+	title.position = Vector2(0, 160)
 	title.size = Vector2(Arena.W, 80)
 	add_child(title)
 
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.position = Vector2(80, 290)
-	_grid.size = Vector2(Arena.W - 160, 520)
-	_grid.add_theme_constant_override("h_separation", 40)
-	_grid.add_theme_constant_override("v_separation", 10)
-	add_child(_grid)
+	_table = Control.new()
+	_table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_table.draw.connect(_draw_table)
+	add_child(_table)
 
 	_upgrades = RichTextLabel.new()
 	_upgrades.bbcode_enabled = true
 	_upgrades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_upgrades.position = Vector2(80, 800)
-	_upgrades.size = Vector2(Arena.W - 160, 200)
+	_upgrades.position = Vector2(56, 880)
+	_upgrades.size = Vector2(Arena.W - 112, 130)
 	_upgrades.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_upgrades.add_theme_font_size_override("normal_font_size", Pix.fs(22))
 	_upgrades.add_theme_color_override("default_color", Color(1, 1, 1, 0.8))
@@ -111,11 +107,9 @@ func _fx_text() -> void:
 
 
 func open() -> void:
-	for c in _grid.get_children():
-		c.queue_free()
-	for row in StatsText.rows():
-		_grid.add_child(_label(row[0], Color(1, 1, 1, 0.75)))
-		_grid.add_child(_label(row[1], Color("f9e2af")))
+	_rows = StatsText.rows()
+	_table.queue_redraw()
+	queue_redraw()
 	var names: Array[String] = []
 	for u in Catalog.UPGRADES:
 		var lv := RunState.upgrade_level(u.id)
@@ -124,6 +118,36 @@ func open() -> void:
 	_upgrades.text = "UPGRADES  " + ("   ".join(names) if not names.is_empty() else "none yet")
 	_fx_text()
 	visible = true
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-400, -400, Arena.W + 800, Arena.H + 800), Color(0.02, 0.02, 0.05, 0.94))
+
+
+## Stats as a table on a solid dark panel, so the game behind never hides them.
+func _draw_table() -> void:
+	var r := TABLE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("11111b")
+	bg.border_color = Color("45475a")
+	bg.set_border_width_all(3)
+	bg.set_corner_radius_all(14)
+	_table.draw_style_box(bg, r)
+	if _rows.is_empty():
+		return
+	var font := ThemeDB.fallback_font
+	var pad := 22.0
+	var row_h := minf(44.0, (r.size.y - 16.0) / _rows.size())
+	var fsz := 30 if row_h >= 34.0 else 20
+	var y := r.position.y + 8.0
+	for i in _rows.size():
+		var rr := Rect2(r.position.x + 6, y, r.size.x - 12, row_h)
+		if i % 2 == 0:
+			_table.draw_rect(rr, Color(1, 1, 1, 0.05))
+		var base := y + row_h * 0.5 + fsz * 0.32
+		_table.draw_string(font, Vector2(r.position.x + pad, base), str(_rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color("cdd6f4"))
+		_table.draw_string(font, Vector2(r.position.x, base), str(_rows[i][1]), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - pad, fsz, Color("f9e2af"))
+		y += row_h
 
 
 func close() -> void:
