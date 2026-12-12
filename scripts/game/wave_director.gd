@@ -240,19 +240,10 @@ func _on_beat(b: int) -> void:
 		pending.clear()
 		next_pattern_beat = max(next_pattern_beat, b + 3)
 		return
-	# a level-up gate is coming in: hold patterns until it has moved clear of
-	# the right edge, then obstacles resume right behind it
-	if main.gate_active() and main.orbs_node.get_child(0).position.x > Arena.W - 320.0:
-		pending.clear()
-		next_pattern_beat = max(next_pattern_beat, b + 1)
-		return
 	for i in range(pending.size() - 1, -1, -1):
 		if pending[i][0] <= b:
 			_place(pending[i][1], pending[i][2])
 			pending.remove_at(i)
-	# a level-up gate is waiting to come in: let the screen clear for it
-	if RunState.pending_levels > 0 and not main.gate_active():
-		return
 	if b >= next_pattern_beat:
 		var length := _queue_pattern(b)
 		# obstacles never stop outside boss fights: the next pattern follows a beat later

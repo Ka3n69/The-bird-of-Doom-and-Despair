@@ -999,10 +999,7 @@ func _on_level_up_ready() -> void:
 func _offer_powerups() -> void:
 	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
 		return
-	# wait until the entry point is clear of obstacles
-	for o in obstacles_node.get_children():
-		if o.position.x + o.half_width() > Arena.W - ChoiceGate.WIDTH:
-			return
+	# obstacles and level-ups are independent: the gate just sweeps over whatever is there
 	var choices := _roll_upgrades(2)
 	if choices.is_empty():
 		RunState.pending_levels = 0
