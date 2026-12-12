@@ -187,20 +187,12 @@ func _draw() -> void:
 		# telegraph: a warning line where it will lunge
 		draw_line(Vector2.ZERO, face * 900.0, Color(1, 0.3, 0.4, 0.35 + 0.3 * sin(t * 30.0)), 10.0)
 		draw_arc(Vector2.ZERO, r + 10.0 + attack_t * 60.0, 0.0, TAU, 40, Color("f38ba8"), 5.0)
-	# body: spiky hexagon
-	var pts := PackedVector2Array()
-	for i in 12:
-		var rr := r * (1.15 if i % 2 == 0 else 0.85)
-		pts.append(Vector2.from_angle(i * TAU / 12.0 + t * 0.4) * rr)
-	draw_colored_polygon(pts, Color(0.08, 0.06, 0.12))
-	pts.append(pts[0])
-	draw_polyline(pts, c, 6.0)
-	draw_circle(Vector2.ZERO, r * 0.62, c)
-	# beak toward the bird
-	draw_colored_polygon(PackedVector2Array([face * r * 1.25, face.rotated(0.5) * r * 0.55, face.rotated(-0.5) * r * 0.55]), Color("f9e2af"))
-	# angry eyes
-	var side := face.orthogonal()
-	for s in [-1.0, 1.0]:
-		var e: Vector2 = face * r * 0.15 + side * s * r * 0.28 - Vector2(0, r * 0.12)
-		draw_circle(e, r * 0.13, Color.WHITE)
-		draw_circle(e + face * 4.0, r * 0.06, Color.BLACK)
+	# pixel sprite: idle, attack (maw open) or lunge, red when enraged
+	var pose := "idle"
+	if attack in ["lunge", "lunge_windup"]:
+		pose = "lunge"
+	elif attack in ["fan", "spiral", "walls", "summon"]:
+		pose = "attack"
+	var sheet := "grimbeak_" + ("enraged_" if enraged else "") + pose
+	var mod := Color(4, 4, 4) if flash > 0.0 else Color.WHITE
+	Pix.draw(self, sheet, Vector2.ZERO, Pix.loop_frame(sheet, t), Pix.SCALE, 0.0, mod, face.x > 0.3)

@@ -115,6 +115,11 @@ func burst(pos: Vector2, color: Color, count: int, speed := 300.0) -> void:
 		fx.burst(pos, color, count, speed)
 
 
+func anim(name: String, pos: Vector2, scale := 3.0, rot := 0.0) -> void:
+	if fx and is_instance_valid(fx):
+		fx.anim(name, pos, scale, rot)
+
+
 func ring(pos: Vector2, radius: float, color: Color) -> void:
 	if fx and is_instance_valid(fx):
 		fx.ring(pos, radius, color)

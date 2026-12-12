@@ -22,6 +22,8 @@ var swing_angle := 0.0
 var muzzle := 0.0
 var autoplay := "--autoplay" in OS.get_cmdline_user_args()
 var look_id := "grit"
+## Where the body centre sits in the 32x32 bird sprites.
+const BODY_ANCHOR := Vector2(17, 16)
 var body_color := Color(0.54, 0.86, 0.92)
 var wing_color := Color(0.42, 0.74, 0.84)
 ## Title screen preview: just animates, no physics.
@@ -150,6 +152,7 @@ func _hammer(delta: float) -> void:
 		hammer_cd = RunState.stat("hammer_cooldown")
 		swing_t = 0.2
 		swing_angle = (target.position - position).angle()
+		Juice.anim("hammer_smear", position + Vector2.from_angle(swing_angle) * reach * 0.45, maxf(2.0, round(reach / 48.0 * 1.6)), swing_angle)
 		main.hammer_swing(position, reach)
 
 
@@ -176,7 +179,7 @@ func _draw() -> void:
 	var a := 1.0
 	if iframes > 0.0 and int(iframes * 16.0) % 2 == 0:
 		a = 0.35
-	# hammer: a big swing arc while swinging, carried on the back when ready
+	# hammer: a big swing arc while swinging, drawn only while swinging
 	if swing_t > 0.0:
 		var p := 1.0 - swing_t / 0.2
 		var sweep := lerpf(-1.6, 1.4, p)
@@ -188,42 +191,15 @@ func _draw() -> void:
 		var side := dir.orthogonal() * 22.0
 		var back := dir * 18.0
 		draw_colored_polygon(PackedVector2Array([head - side - back, head + side - back, head + side + back, head - side + back]), Color("cdd6f4"))
-	elif hammer_cd <= 0.0:
-		draw_line(Vector2(-6, -6), Vector2(-30, -34), Color(0.73, 0.76, 0.87, a), 5.0)
-		draw_rect(Rect2(-44, -46, 28, 18), Color(0.8, 0.84, 0.96, a))
 	if not preview and main.frenzy:
-		draw_circle(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, Color(0.65, 0.89, 0.63, 0.22))
-		draw_arc(Vector2.ZERO, radius + 18.0 + sin(anim) * 4.0, 0.0, TAU, 32, Color("a6e3a1"), 3.0)
-	# jetpack and flame
-	draw_rect(Rect2(-radius - 12, -10, 15, 26), Color(0.55, 0.57, 0.68, a))
-	if thrusting:
-		var flame := 22.0 + sin(anim) * 8.0
-		draw_colored_polygon(PackedVector2Array([Vector2(-radius - 12, 16), Vector2(-radius + 3, 16), Vector2(-radius - 4.5, 16 + flame)]), Color(0.98, 0.7, 0.35, a))
-		draw_colored_polygon(PackedVector2Array([Vector2(-radius - 9, 16), Vector2(-radius, 16), Vector2(-radius - 4.5, 16 + flame * 0.6)]), Color(1, 0.95, 0.7, a))
-	# body
-	draw_circle(Vector2.ZERO, radius, Color(body_color, a))
-	match look_id:
-		"boomer":
-			# steel helmet
-			draw_arc(Vector2.ZERO, radius - 1, PI + 0.25, TAU - 0.15, 16, Color(0.45, 0.47, 0.55, a), 9.0)
-			draw_rect(Rect2(-6, -radius - 8, 10, 8), Color(0.45, 0.47, 0.55, a))
-		"zip":
-			# swept crest feathers
-			for i in 3:
-				var bx := -4.0 - i * 7.0
-				draw_colored_polygon(PackedVector2Array([Vector2(bx, -radius + 4), Vector2(bx - 16, -radius - 16 + i * 3), Vector2(bx + 6, -radius + 2)]), Color(wing_color, a))
-	# wing
-	var wy := sin(anim) * 9.0
-	draw_colored_polygon(PackedVector2Array([Vector2(-6, 3), Vector2(-26, -6 + wy), Vector2(-4, 13)]), Color(wing_color, a))
-	# eye and angry brow
-	draw_circle(Vector2(9, -7), 6.5, Color(1, 1, 1, a))
-	draw_circle(Vector2(11, -7), 3.2, Color(0, 0, 0, a))
-	draw_line(Vector2(1, -17), Vector2(17, -12), Color(0.07, 0.07, 0.1, a), 3.5)
-	# beak
-	draw_colored_polygon(PackedVector2Array([Vector2(radius - 5, -2), Vector2(radius + 13, 4), Vector2(radius - 5, 10)]), Color(0.98, 0.7, 0.53, a))
+		Pix.draw(self, "overdrive_aura", Vector2.ZERO, Pix.loop_frame("overdrive_aura", anim / 9.0))
+	# pixel sprite: flap cycle with flame while thrusting, idle (no flame) otherwise
+	var sheet := look_id + ("_fly" if thrusting or preview else "_idle")
+	var fr := Pix.loop_frame(sheet, anim / 9.0 * 1.3) if thrusting or preview else 0
+	Pix.draw(self, sheet, Vector2.ZERO, fr, Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
 	# hitbox core: only this tiny dot gets hit by bullets
 	if not preview:
 		draw_circle(Vector2.ZERO, HITBOX + 2.0, Color(0, 0, 0, 0.8))
 		draw_circle(Vector2.ZERO, HITBOX - 1.0, Color(1, 1, 1, 0.95))
 	if muzzle > 0.0:
-		draw_circle(Vector2(radius + 16, 4), 9.0 * muzzle / 0.06, Color(1, 0.95, 0.75, a))
+		Pix.draw(self, "muzzle_flash", Vector2(radius + 22, 6), int((1.0 - muzzle / 0.06) * 2.99))

@@ -67,12 +67,26 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+var _t := 0.0
+
+
+func _process(delta: float) -> void:
+	_t += delta
+
+
+## Pixel sprites at 2x so their size matches the collision radius (10px art = 20px).
 func _draw() -> void:
+	var fe := Pix.loop_frame("bullet_enemy", _t)
+	var fp := Pix.loop_frame("bullet_player", _t)
+	var fpar := Pix.loop_frame("bullet_parryable", _t)
 	for b in bullets:
 		if not b.active:
 			continue
 		if b.launched:
 			draw_line(b.position - b.vel.normalized() * b.radius * 5.0, b.position, Color(b.color, 0.45), b.radius * 1.4)
-		draw_texture_rect(_dot, Rect2(b.position - Vector2(b.radius, b.radius), Vector2(b.radius, b.radius) * 2.0), false, b.color)
 		if b.parryable:
-			draw_arc(b.position, b.radius + 6.0, 0.0, TAU, 20, Color.WHITE, 3.0)
+			Pix.draw(self, "bullet_parryable", b.position, fpar, 2.0 * b.radius / 16.0 * 1.1)
+		elif b.hostile:
+			Pix.draw(self, "bullet_enemy", b.position, fe, maxf(2.0, round(b.radius / 3.0)))
+		else:
+			Pix.draw(self, "bullet_player", b.position, fp, 2.0)

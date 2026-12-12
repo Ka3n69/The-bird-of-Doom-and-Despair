@@ -385,11 +385,9 @@ func clear() -> void:
 func _draw() -> void:
 	for f in flames:
 		var k: float = f["life"] / 0.9
-		draw_circle(f["pos"], 8.0 + 14.0 * (1.0 - k), Color(FIRE_COLOR, 0.55 * k))
+		Pix.draw(self, "afterburn_fire", f["pos"], int((1.0 - k) * 3.99), 3.0, 0.0, Color(1, 1, 1, clampf(k * 2.0, 0.0, 1.0)))
 	for m in mines:
-		var blink := 0.5 + 0.5 * sin(t * 10.0 + m["pos"].y)
-		draw_circle(m["pos"], 11.0, Color("45475a"))
-		draw_circle(m["pos"], 5.0, Color(MINE_COLOR, 0.5 + 0.5 * blink))
+		Pix.draw(self, "mine", m["pos"], Pix.loop_frame("mine", t), 3.0)
 	if ring_on():
 		var bp: Vector2 = main.bird.position
 		var rr := ring_radius()
@@ -412,30 +410,28 @@ func _draw() -> void:
 		var k2: float = w["life"] / 0.35
 		var rr2: float = w["reach"] * (1.0 - 0.6 * k2)
 		var hf: float = w["half"]
-		for j in 3:
-			draw_arc(w["pos"], rr2 * (0.6 + 0.2 * j), -hf, hf, 24, Color(SCREECH_COLOR, 0.7 * k2), 5.0)
+		var fr2 := int((1.0 - k2) * 2.99)
+		if hf >= PI:
+			Pix.draw(self, "shockwave", w["pos"], int((1.0 - k2) * 4.99), maxf(3.0, round(rr2 * 2.0 / 48.0)))
+		else:
+			Pix.draw(self, "screech", w["pos"] + Vector2(rr2 * 0.5, 0), fr2, maxf(3.0, round(rr2 / 32.0 * 1.2)))
 	for w in wells:
 		var k: float = w["life"] / w["max_life"]
 		var rad: float = w["radius"]
 		var fade := clampf(min(k * 4.0, (1.0 - k) * 8.0), 0.0, 1.0)
 		var c := Color.BLACK if RunState.stat("evo_hole") > 0.0 else WELL_COLOR
-		draw_circle(w["pos"], rad * 0.35, Color(0.05, 0.0, 0.1, 0.75 * fade))
-		draw_circle(w["pos"], rad, Color(WELL_COLOR, 0.08 * fade))
-		for i in 4:
-			var ang := t * 5.0 + i * TAU / 4.0
-			draw_arc(w["pos"], rad * (0.4 + 0.15 * i), ang, ang + 2.2, 20, Color(WELL_COLOR, 0.55 * fade), 4.0)
-		draw_arc(w["pos"], rad * 0.35, 0.0, TAU, 28, Color(c if c != Color.BLACK else Color.WHITE, 0.8 * fade), 3.0)
+		draw_circle(w["pos"], rad, Color(WELL_COLOR, 0.06 * fade))
+		Pix.draw(self, "gravity_well", w["pos"], Pix.loop_frame("gravity_well", t), maxf(2.0, round(rad * 2.0 / 48.0)), 0.0, Color(1, 1, 1, fade) if c != Color.BLACK else Color(0.4, 0.3, 0.5, fade))
 	for r in rockets:
 		var p: Vector2 = r["pos"]
 		var d: Vector2 = (r["vel"] as Vector2).normalized()
-		draw_line(p - d * 30.0, p, Color(1, 0.8, 0.5, 0.5), 6.0)
-		draw_colored_polygon(PackedVector2Array([p + d * 12.0, p + d.orthogonal() * 6.0 - d * 6.0, p - d.orthogonal() * 6.0 - d * 6.0]), ROCKET_COLOR)
+		draw_line(p - d * 30.0, p, Color(1, 0.8, 0.5, 0.4), 6.0)
+		Pix.draw(self, "rocket", p, Pix.loop_frame("rocket", t), 3.0, d.angle())
 	if shield_on > 0.0:
 		var bp2: Vector2 = main.bird.position
 		var k2 := clampf(shield_on / 0.4, 0.0, 1.0)
 		var wob := 1.0 + 0.04 * sin(t * 14.0)
-		draw_circle(bp2, shield_radius() * wob, Color(SHIELD_COLOR, 0.12 * k2))
-		draw_arc(bp2, shield_radius() * wob, 0.0, TAU, 32, Color(SHIELD_COLOR, 0.8 * k2), 4.0)
+		Pix.draw(self, "shield_bubble", bp2, Pix.loop_frame("shield_bubble", t), maxf(2.0, round(shield_radius() * 2.0 * wob / 48.0 + 0.4)), 0.0, Color(1, 1, 1, k2))
 	if beam_on > 0.0:
 		var bird: Node2D = main.bird
 		var half := beam_half_width()
@@ -443,7 +439,14 @@ func _draw() -> void:
 		var flick := 0.85 + 0.15 * sin(t * 60.0)
 		var start: Vector2 = bird.position + Vector2(bird.radius, 0)
 		var w := Arena.W - start.x + 40.0
-		draw_rect(Rect2(start.x, start.y - half * 1.8, w, half * 3.6), Color(BEAM_COLOR, 0.18 * k))
-		draw_rect(Rect2(start.x, start.y - half, w, half * 2.0), Color(BEAM_COLOR, 0.8 * flick * min(1.0, k * 3.0)))
-		draw_rect(Rect2(start.x, start.y - half * 0.4, w, half * 0.8), Color(1, 1, 1, 0.95 * min(1.0, k * 3.0)))
-		draw_circle(start, half * 1.6, Color(1, 1, 1, 0.8))
+		draw_rect(Rect2(start.x, start.y - half * 1.8, w, half * 3.6), Color(BEAM_COLOR, 0.15 * k))
+		# tiled pixel beam, its height matched to the beam's damage width
+		var sc := maxf(2.0, round(half * 2.0 / 12.0))
+		var bf := Pix.loop_frame("beam_segment", t)
+		var seg := 8.0 * sc
+		var x := start.x + 6.0 * sc
+		var mod := Color(1, 1, 1, flick * min(1.0, k * 3.0))
+		while x < Arena.W + seg:
+			Pix.draw(self, "beam_segment", Vector2(x + seg / 2.0, start.y), bf, sc, 0.0, mod)
+			x += seg
+		Pix.draw(self, "beam_cap", start + Vector2(6.0 * sc, 0), Pix.loop_frame("beam_cap", t), sc, 0.0, mod)

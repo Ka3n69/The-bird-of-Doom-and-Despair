@@ -4,6 +4,14 @@ extends Node2D
 
 var parts: Array = []  # [pos, vel, age, life, color, size]
 var rings: Array = []  # [pos, radius, age, life, color]
+var anims: Array = []  # [name, pos, age, scale, rot] pixel sprite animations, played once
+
+
+## Plays a pixel sprite animation once at pos.
+func anim(name: String, pos: Vector2, scale := Pix.SCALE, rot := 0.0) -> void:
+	if anims.size() >= (14 if Juice.low_fx else 40):
+		return
+	anims.append([name, pos, 0.0, scale, rot])
 
 
 const MAX_PARTS := 350
@@ -38,6 +46,10 @@ func _process(delta: float) -> void:
 			continue
 		p[0] += p[1] * delta
 		p[1] *= pow(0.02, delta)
+	for i in range(anims.size() - 1, -1, -1):
+		anims[i][2] += delta
+		if anims[i][2] >= Pix.length(anims[i][0]):
+			anims.remove_at(i)
 	for i in range(rings.size() - 1, -1, -1):
 		rings[i][2] += delta
 		if rings[i][2] >= rings[i][3]:
@@ -46,6 +58,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	for a in anims:
+		var fr := int(a[2] / Pix.length(a[0]) * Pix.frames(a[0]))
+		Pix.draw(self, a[0], a[1], fr, a[3], a[4])
 	for p in parts:
 		var t: float = 1.0 - p[2] / p[3]
 		var s: float = p[5] * t

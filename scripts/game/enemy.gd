@@ -208,6 +208,8 @@ func hit(amount: float, dir := Vector2.ZERO, source := "blaster") -> void:
 		if randf() < 0.2:
 			Juice.burst(position - Vector2(radius, 0), Color.WHITE, 3, 200.0)
 	hp -= amount * main.combo_mult()
+	if flash <= 0.0 and source in ["blaster", "bouncer", "launch"]:
+		Juice.anim("hit_spark", position - Vector2(radius * 0.6, 0) + Vector2(randf_range(-6, 6), randf_range(-10, 10)), 2.0)
 	flash = 0.08
 	position += dir * (4.0 if data.heavy else 10.0) * (3.0 if source != "blaster" else 1.0)
 	if hp <= 0.0:
@@ -275,18 +277,17 @@ func _draw() -> void:
 	if data.shielded:
 		draw_arc(Vector2.ZERO, r + 12.0, PI - 1.1, PI + 1.1, 16, Color(0.85, 0.9, 1.0, 0.9), 7.0)
 	if elite:
-		var glow := 0.25 + 0.15 * sin(Time.get_ticks_msec() / 120.0)
+		var glow := 0.18 + 0.1 * sin(Time.get_ticks_msec() / 120.0)
 		draw_circle(Vector2.ZERO, r * 1.35, Color(0.98, 0.89, 0.69, glow))
-	draw_colored_polygon(pts, c)
-	if elite:
-		var rim := pts.duplicate()
-		rim.append(pts[0])
-		draw_polyline(rim, Color("f9e2af"), 5.0)
-	if data.heavy:
-		pts.append(pts[0])
-		draw_polyline(pts, Color(0.07, 0.07, 0.1), 5.0)
+	if not self is Boss:
+		# pixel sprite, faces left; flipped while heading right. White flash on hit.
+		var sheet: String = data.id + ("_elite_fly" if elite else "_fly")
+		if Pix.SHEETS.has(sheet):
+			var mod := Color(4, 4, 4) if flash > 0.0 else Color.WHITE
+			Pix.draw(self, sheet, Vector2.ZERO, Pix.loop_frame(sheet, born), Pix.SCALE, 0.0, mod, f.x > 0.3)
+		else:
+			draw_colored_polygon(pts, c)
 	if data.behaviour == "shooter":
-		draw_circle(Vector2.ZERO, r * 0.3, Color(0.07, 0.07, 0.1))
 		if charging > 0.0:
 			draw_circle(f * r * 1.4, (1.0 - charging / 0.9) * 16.0, Color("f38ba8"))
 	if state == 1:

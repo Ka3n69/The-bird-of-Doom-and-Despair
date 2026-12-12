@@ -35,10 +35,7 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if risky:
-		var s := 15.0 + sin(t * 10.0) * 2.0
-		draw_circle(Vector2.ZERO, s * 1.6, Color(0.98, 0.89, 0.69, 0.18))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -s), Vector2(s * 0.7, 0), Vector2(0, s), Vector2(-s * 0.7, 0)]), Color("f9e2af"))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.5), Vector2(s * 0.35, 0), Vector2(0, s * 0.5), Vector2(-s * 0.35, 0)]), Color.WHITE)
+		draw_circle(Vector2.ZERO, 24.0 + sin(t * 10.0) * 3.0, Color(0.98, 0.89, 0.69, 0.15))
+		Pix.draw(self, "gem_gold", Vector2.ZERO, Pix.loop_frame("gem_gold", t), 3.0)
 		return
-	var s := minf(9.0 + value * 2.0, 20.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(0, -s), Vector2(s * 0.7, 0), Vector2(0, s), Vector2(-s * 0.7, 0)]), Color("a6e3a1"))
+	Pix.draw(self, "gem_xp", Vector2.ZERO, Pix.loop_frame("gem_xp", t), 2.0 if value < 3 else 3.0)

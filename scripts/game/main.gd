@@ -117,6 +117,7 @@ func _ready() -> void:
 	Style.reset()
 
 	world = Node2D.new()
+	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(world)
 	obstacles_node = Node2D.new()
@@ -574,6 +575,7 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 		Juice.hitstop(0.14)
 		Juice.add_shake(18.0)
 		Sfx.play("parry")
+		Juice.anim("parry_flash", pos, 4.0)
 		Juice.popup("PARRY!", pos + Vector2(0, -60), Color("f9e2af"), 54)
 		Style.add(80.0 * parried, "+ PARRY")
 		RunState.count("parry", parried)
@@ -755,6 +757,7 @@ func _collisions() -> void:
 
 func _on_enemy_killed(e: Node2D, source: String) -> void:
 	RunState.kills += 1
+	Juice.anim("explosion", e.position, 2.0 if e.radius < 30.0 else 3.0)
 	if e is Boss:
 		_boss_down(e)
 	if e.elite:
@@ -963,6 +966,11 @@ func _explode(pos: Vector2, radius: float, damage: float, color: Color) -> void:
 
 
 func explode_from(pos: Vector2, radius: float, damage: float, color: Color, source: String) -> void:
+	# pixel explosion sized to the blast: 32px art up to ~100px radius, the big one past that
+	if radius > 110.0:
+		Juice.anim("explosion_big", pos, maxf(2.0, round(radius * 2.0 / 64.0)))
+	else:
+		Juice.anim("explosion", pos, maxf(2.0, round(radius * 2.0 / 32.0)))
 	Juice.ring(pos, radius, color)
 	Juice.burst(pos, color, 14, 400.0)
 	Juice.add_shake(6.0)

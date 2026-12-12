@@ -31,7 +31,8 @@ func _ready() -> void:
 	preview.preview = true
 	preview.set_physics_process(false)
 	preview.position = Vector2(Arena.W / 2.0, 470)
-	preview.scale = Vector2(2.5, 2.5)
+	preview.scale = Vector2(1.8, 1.8)
+	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(preview)
 
 	_feathers = _label(Vector2(0, 30), Vector2(Arena.W - 30, 50), 30, Color("f9e2af"), HORIZONTAL_ALIGNMENT_RIGHT)
