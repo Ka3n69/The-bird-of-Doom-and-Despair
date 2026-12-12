@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 				if overdrive_t <= 0.0:
 					overdrive_cooldown = max(0.0, overdrive_cooldown - delta)
 					if overdrive_cooldown <= 0.0 and Style.rank() >= 2:
-						_start_overdrive(3.0 + Style.rank())
+						_start_overdrive(2.0 + 0.5 * Style.rank())
 				frenzy = overdrive_t > 0.0
 				var base := RunState.base_speed()
 				var target_speed := base + (OVERDRIVE_SPEED - 1.0 if frenzy else 0.0)
@@ -746,6 +746,10 @@ func _collisions() -> void:
 				e.position += (e.position - bird.position).normalized() * 40.0
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
+		if d < 0.0 and overdrive_t > 0.0:
+			# Overdrive shatters obstacles on contact
+			_smash_obstacle(o)
+			continue
 		if d < 0.0:
 			o.touched = true
 			bird.hurt(0.5)
@@ -937,8 +941,9 @@ func _start_overdrive(seconds: float) -> void:
 ## escalates everything.
 func _smash_obstacle(o: Node2D) -> void:
 	RunState.count("smash")
+	# no streak scaling: every smash is the same size
 	smash_streak += 1
-	var k := mini(smash_streak, 8)
+	var k := 1
 	var green := Color("a6e3a1")
 	var hit_pos := bird.position + Vector2(40, 0)
 	# debris along the whole obstacle, not just one point
@@ -959,17 +964,14 @@ func _smash_obstacle(o: Node2D) -> void:
 	Sfx.play("smash", 0.0, 0.0, 0.8)
 	Sfx.play("block", 0.0, 0.05)
 	Sfx.play("rankup", -6.0, 0.0, 1.0 + 0.1 * k)
-	var word: String = BLOCK_WORDS.pick_random() if smash_streak == 1 else "SHATTER x%d!" % smash_streak
+	var word: String = BLOCK_WORDS.pick_random() if smash_streak == 1 else "SHATTER!"
 	Juice.popup(word, hit_pos + Vector2(0, -70), green, 46 + 5 * k)
-	Style.add(40.0 + 20.0 * k, "+ SHATTER" if smash_streak == 1 else "+ SHATTER x%d" % smash_streak)
+	Style.add(40.0 + 20.0 * k, "+ SHATTER" if smash_streak == 1 else "+ SHATTER")
 	# shockwave flattens enemies around the impact
 	explode_from.call_deferred(hit_pos, 200.0 + 25.0 * k, 3.0 + k, green, "ram")
 	# XP shower, pulled straight to the bird
 	for i in 3 + k:
 		_spawn_gem(o.position + Vector2(randf_range(-30, 30), randf_range(-span / 3.0, span / 3.0)), 1, true)
-	# keep the high going: every smash adds overdrive time (up to 2s over the start)
-	overdrive_t = minf(overdrive_t + 0.6, overdrive_len + 2.0)
-	overdrive_len = maxf(overdrive_len, overdrive_t)
 	o.queue_free()
 
 
@@ -1030,7 +1032,7 @@ func _on_rank_changed(r: int, went_up: bool) -> void:
 	if not went_up or mode != "play":
 		return
 	if r >= 2 and overdrive_t <= 0.0 and overdrive_cooldown <= 0.0:
-		_start_overdrive(3.0 + r)
+		_start_overdrive(2.0 + 0.5 * r)
 	var info: Dictionary = Style.RANKS[r]
 	Sfx.play("rankup", -2.0, 0.0)
 	Juice.flash(info["color"], 0.18)
