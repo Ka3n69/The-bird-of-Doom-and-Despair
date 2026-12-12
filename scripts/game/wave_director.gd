@@ -249,10 +249,19 @@ func _on_beat(b: int) -> void:
 		if pending[i][0] <= b:
 			_place(pending[i][1], pending[i][2])
 			pending.remove_at(i)
-	if b >= next_pattern_beat:
-		var length := _queue_pattern(b)
-		# obstacles never stop outside boss fights: the next pattern follows a beat later
-		next_pattern_beat = b + length + 1
+	# Patterns are spaced by distance, not beats: the next one only starts once
+	# the previous one is fully placed and its reach (swinging arms, spinning
+	# beams) is a clear flying gap away from where the new one's reach begins.
+	if b >= next_pattern_beat and pending.is_empty():
+		if next_kind == "":
+			next_kind = _pick_kind()
+		var right := -INF
+		for o in main.obstacles_node.get_children():
+			right = maxf(right, o.position.x + o.reach())
+		if right < SPAWN_X - CLEAR_GAP - LEFT_REACH.get(next_kind, 60.0):
+			_queue_pattern(b, next_kind)
+			next_kind = ""
+			next_pattern_beat = b + 1
 
 
 ## How nasty obstacle patterns get: 0 at the start, up to 4. Rises with the
@@ -269,9 +278,15 @@ func obstacle_tier() -> int:
 	return mini(tier, 4)
 
 
-## Queues a random pattern starting at beat b. Returns how many beats it lasts.
-func _queue_pattern(b: int) -> int:
-	var field := Arena.BOTTOM - Arena.TOP
+const SPAWN_X := Arena.W + 120.0
+## Clear flying room between one pattern's reach and the next one's.
+const CLEAR_GAP := 230.0
+## How far left of its spawn point each pattern can reach.
+const LEFT_REACH := {"pendulum": 520.0, "orbit": 200.0, "windmill": 210.0, "saw_rail": 60.0, "saw_pair": 60.0, "zapper": 140.0, "zap_pair": 140.0, "crusher": 45.0, "crusher_run": 45.0, "stomper": 50.0, "stomper_run": 50.0}
+var next_kind := ""
+
+
+func _pick_kind() -> String:
 	var tier := obstacle_tier()
 	var options := ["single", "gate", "zapper"]
 	if tier >= 1:
@@ -291,6 +306,13 @@ func _queue_pattern(b: int) -> int:
 	var pi := OS.get_cmdline_user_args().find("--pattern")
 	if pi >= 0 and pi + 1 < OS.get_cmdline_user_args().size():
 		kind = OS.get_cmdline_user_args()[pi + 1]
+	return kind
+
+
+## Queues pattern `kind` starting at beat b. Returns how many beats it lasts.
+func _queue_pattern(b: int, kind: String) -> int:
+	var field := Arena.BOTTOM - Arena.TOP
+	var tier := obstacle_tier()
 	match kind:
 		"single":
 			pending.append([b, "pillar", [rng.randf() < 0.5, field * rng.randf_range(0.28, 0.45)]])
@@ -367,10 +389,7 @@ func _queue_pattern(b: int) -> int:
 			return 3
 		"pendulum":
 			# a blade swinging from the ceiling (or two, out of step)
-			pending.append([b, "pendulum", [false, 2.4 + 0.2 * tier, 0.0]])
-			if tier >= 3:
-				pending.append([b + 2, "pendulum", [true, 2.4 + 0.2 * tier, PI]])
-				return 5
+			pending.append([b, "pendulum", [tier >= 3 and rng.randf() < 0.5, 2.4 + 0.2 * tier, 0.0]])
 			return 3
 		"stomper":
 			pending.append([b, "stomper", [rng.randf() < 0.5, 0.0]])

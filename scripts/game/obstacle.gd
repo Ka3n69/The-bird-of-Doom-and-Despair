@@ -52,6 +52,20 @@ func half_width() -> float:
 	return length / 2.0
 
 
+## How far this obstacle can reach sideways from its node, moving parts included.
+func reach() -> float:
+	match kind:
+		"pillar":
+			return size.x / 2.0
+		"saw":
+			if swing_amp > 0.0:
+				return absf(orbit_r) * sin(minf(swing_amp, PI / 2.0)) + radius
+			return absf(orbit_r) + radius + 10.0
+	if spin != 0.0:
+		return length / 2.0 + 17.0
+	return absf(cos(angle)) * length / 2.0 + 17.0
+
+
 ## Where the saw blade actually is (it can hang off an arm).
 func saw_center() -> Vector2:
 	if orbit_r <= 0.0:
