@@ -16,6 +16,8 @@ var _collection: CollectionPanel
 var _unlock: Button
 var _rows: Array = []  # [label, pips label, button, track]
 var _doom_l: Label
+var _map_l: Label
+var _map_btns: Array = []
 var _doom_info: Label
 var _doom_btns: Array = []
 var t := 0.0
@@ -56,6 +58,13 @@ func _ready() -> void:
 		b.pressed.connect(func(): _buy(tr["id"]))
 		_rows.append([l, info, b, tr])
 
+	# map picker: maps unlock one at a time by beating the previous map's final boss
+	var ml := _button("<", Vector2(110, 350), Vector2(70, 46), Color("89b4fa"), 26)
+	ml.pressed.connect(func(): _map(-1))
+	var mr := _button(">", Vector2(Arena.W - 180, 350), Vector2(70, 46), Color("89b4fa"), 26)
+	mr.pressed.connect(func(): _map(1))
+	_map_btns = [ml, mr]
+	_map_l = _label(Vector2(180, 350), Vector2(Arena.W - 360, 46), 26, Color("89b4fa"))
 	# DOOM picker (like Balatro stakes): unlocked one at a time by winning
 	var dl := _button("<", Vector2(40, 1010), Vector2(80, 72), Color("f38ba8"), 36)
 	dl.pressed.connect(func(): _doom(-1))
@@ -141,6 +150,17 @@ func _flip(dir: int) -> void:
 	_refresh()
 
 
+func _map(dir: int) -> void:
+	var m := clampi(Meta.map + dir, 0, Maps.count() - 1)
+	if m == Meta.map:
+		Sfx.play("block", -8.0)
+		return
+	Meta.map = m
+	Meta.save_game()
+	Sfx.play("pickup", -6.0, 0.0, 0.8 + 0.15 * m)
+	_refresh()
+
+
 func _doom(dir: int) -> void:
 	var d := clampi(Meta.doom + dir, 0, Meta.doom_unlocked)
 	if d == Meta.doom:
@@ -188,6 +208,12 @@ func _do_unlock() -> void:
 
 func _refresh() -> void:
 	var b: Dictionary = Meta.BIRDS[index]
+	var mp: Dictionary = Maps.LIST[Meta.map]
+	var map_open := Meta.map <= Meta.maps_unlocked
+	_map_l.text = mp["name"] if map_open else "LOCKED: beat %s" % Maps.LIST[Meta.map - 1]["name"]
+	_map_l.add_theme_color_override("font_color", mp["accent"] if map_open else Color(1, 1, 1, 0.45))
+	(_map_btns[0] as Button).disabled = Meta.map <= 0
+	(_map_btns[1] as Button).disabled = Meta.map >= Maps.count() - 1
 	var owned := Meta.is_unlocked(b["id"])
 	var look := Meta.look(b["id"])
 	var si: int = Meta.skin.get(b["id"], 0)
@@ -222,11 +248,11 @@ func _refresh() -> void:
 	_unlock.visible = not owned
 	_unlock.text = "UNLOCK  ·  %d FEATHERS" % b["cost"]
 	_unlock.disabled = Meta.feathers < int(b["cost"])
-	_fly.disabled = not owned
-	_fly.text = "FLY" if owned else "LOCKED"
+	_fly.disabled = not owned or not map_open
+	_fly.text = "FLY" if owned and map_open else "LOCKED"
 	if Meta.doom_unlocked == 0:
 		_doom_l.text = "DOOM LEVELS"
-		_doom_info.text = "Win a run (level 100) to unlock DOOM 1"
+		_doom_info.text = "Win a run (beat the final boss) to unlock DOOM 1"
 	elif Meta.doom == 0:
 		_doom_l.text = "DOOM 0  ·  normal"
 		_doom_info.text = "Up to DOOM %d unlocked  ·  rules stack, +25%% feathers each" % Meta.doom_unlocked

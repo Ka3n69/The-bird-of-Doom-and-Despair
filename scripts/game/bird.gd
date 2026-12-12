@@ -157,7 +157,12 @@ func _hammer(delta: float) -> void:
 
 
 ## Returns true if the hit landed (false while invincible).
+var _god := "--god" in OS.get_cmdline_user_args()
+
+
 func hurt(amount: float) -> bool:
+	if _god:
+		return false
 	if iframes > 0.0 or not RunState.running:
 		return false
 	if main.weapons.shield_on > 0.0:

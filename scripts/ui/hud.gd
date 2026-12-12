@@ -166,7 +166,8 @@ func _draw() -> void:
 		var r := Rect2(40, 1206, Arena.W - 80, 18)
 		draw_rect(r.grow(4), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * hp / mx, r.size.y)), Color("f38ba8") if rage else Color("cba6f7"))
-		var nm: String = Boss.NAME if main.bosses.size() <= 1 else "TWIN %sS  ·  %d LEFT" % [Boss.NAME, live.size()]
+		var bn: String = live[0].boss_name() if not live.is_empty() else ""
+		var nm: String = bn if main.bosses.size() <= 1 else "TWIN %s  ·  %d LEFT" % [bn, live.size()]
 		_text(nm + ("  ·  ENRAGED" if rage else ""), Vector2(c, 1196), 26, Color.WHITE, true)
 	if main.edge_side != "" and main.mode == "play":
 		var top: bool = main.edge_side == "top"

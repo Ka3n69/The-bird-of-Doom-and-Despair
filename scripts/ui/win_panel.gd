@@ -1,6 +1,6 @@
 class_name WinPanel
 extends Control
-## Shown once at level 100: take the win, or continue into endless.
+## Shown once the map's final boss falls: take the win, or continue into endless.
 
 signal claimed
 signal endless
@@ -33,6 +33,8 @@ func open() -> void:
 	if Meta.last_doom_unlock > 0:
 		var d: Array = RunState.DOOMS[Meta.last_doom_unlock - 1]
 		_info.text = "DOOM %d UNLOCKED: %s\n%s\n\n" % [Meta.last_doom_unlock, d[0], d[1]] + _info.text
+	if Meta.last_map_unlock > 0:
+		_info.text = "NEW MAP UNLOCKED: %s!\n\n" % Maps.LIST[Meta.last_map_unlock]["name"] + _info.text
 	visible = true
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--shots")

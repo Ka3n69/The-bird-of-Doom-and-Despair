@@ -10,6 +10,8 @@ extends Node2D
 const BEAT := 60.0 / 128.0
 
 var kind := "pillar"
+## Look override: "coffin" for the Pale Lord's coffins.
+var skin := ""
 var size := Vector2(80, 400)  # pillar
 var from_top := true          # pillar
 var length := 280.0           # zapper
@@ -134,6 +136,9 @@ func _draw() -> void:
 		# sliding pillars overhang the arena: only draw the part inside it
 		var r := Rect2(-size / 2.0, size).intersection(Rect2(-size.x, Arena.TOP - position.y, size.x * 2.0, Arena.BOTTOM - Arena.TOP))
 		if r.size.y <= 0.0:
+			return
+		if skin == "coffin":
+			Pix.tile_v(self, "coffin_tile", r)
 			return
 		# thin tunnel slices: plain wall tiles
 		if size.x < 60.0:

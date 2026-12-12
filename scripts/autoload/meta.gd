@@ -77,8 +77,8 @@ const UNLOCKS := {
 	"piercing": ["Kill 500 enemies in total", "total_kills", 500],
 	"volatile": ["Kill 1,500 enemies in total", "total_kills", 1500],
 	"blood_feathers": ["Parry 25 shots in total", "total_parry", 25],
-	"infinite_damage": ["Win a run (level 100)", "wins", 1],
-	"infinite_hammer": ["Win a run (level 100)", "wins", 1],
+	"infinite_damage": ["Win a run (beat a final boss)", "wins", 1],
+	"infinite_hammer": ["Win a run (beat a final boss)", "wins", 1],
 	"gravity_bouncer": ["Graze 100 bullets in total", "total_graze", 100],
 	"homer_ring": ["Grab 100 risky gold gems in total", "total_risky", 100],
 	"chain_lightning": ["Hit a x30 combo", "best_combo", 30],
@@ -130,6 +130,9 @@ var best_score := 0
 ## Set by "fly again" so the reloaded scene starts straight away.
 var quick_start := false
 var tutorial_done := false
+var map := 0            # selected map
+var maps_unlocked := 0  # highest map index unlocked
+var last_map_unlock := -1
 var last_earned := 0
 var last_mission_feathers := 0
 var last_completed: Array = []
@@ -247,6 +250,8 @@ func load_game() -> void:
 	daily_best = cfg.get_value("meta", "daily_best", 0)
 	# players who already have runs on their save skip the automatic tutorial
 	tutorial_done = cfg.get_value("meta", "tutorial_done", int(lifetime.get("runs", 0)) > 0)
+	maps_unlocked = cfg.get_value("meta", "maps_unlocked", 0)
+	map = mini(cfg.get_value("meta", "map", 0), maps_unlocked)
 	if daily_day != today():
 		daily_best = 0
 	if bird_index(selected) < 0 or not is_unlocked(selected):
@@ -277,6 +282,8 @@ func save_game() -> void:
 	cfg.set_value("meta", "daily_day", daily_day)
 	cfg.set_value("meta", "daily_best", daily_best)
 	cfg.set_value("meta", "tutorial_done", tutorial_done)
+	cfg.set_value("meta", "map", map)
+	cfg.set_value("meta", "maps_unlocked", maps_unlocked)
 	cfg.save(SAVE_PATH)
 
 
@@ -335,7 +342,12 @@ func run_reward() -> int:
 		waves_done += Catalog.STAGES[mini(i, Catalog.STAGES.size() - 1)].waves.size()
 	waves_done += max(0, RunState.wave - 1)
 	var base := RunState.kills / 4 + waves_done * 2 + (RunState.stage - 1) * 15 + Style.best_rank * 3
-	return int(base * doom_reward(RunState.doom))
+	return int(base * doom_reward(RunState.doom) * map_reward(RunState.map))
+
+
+## Harder maps pay more: +50% feathers per map after the first.
+func map_reward(m: int) -> float:
+	return 1.0 + 0.5 * m
 
 
 ## Feather multiplier for a DOOM level: +25% per level.
@@ -346,6 +358,12 @@ func doom_reward(d: int) -> float:
 ## Winning on your highest DOOM unlocks the next one. Returns the new level, or 0.
 func on_win() -> int:
 	last_doom_unlock = 0
+	last_map_unlock = -1
+	# beating a map's final boss opens the next map
+	if not daily and RunState.map == maps_unlocked and maps_unlocked < Maps.count() - 1:
+		maps_unlocked += 1
+		last_map_unlock = maps_unlocked
+		save_game()
 	if daily or RunState.doom < doom_unlocked or doom_unlocked >= RunState.MAX_DOOM:
 		return 0
 	doom_unlocked += 1
@@ -443,7 +461,7 @@ func finish_run() -> void:
 	if RunState.won:
 		if not _paid_win:
 			wins += 1
-			win_bonus = int(WIN_BONUS * doom_reward(RunState.doom))
+			win_bonus = int(WIN_BONUS * doom_reward(RunState.doom) * map_reward(RunState.map))
 			_paid_win = true
 		win_bonus += 15 * RunState.heat
 		best_heat = maxi(best_heat, RunState.heat)

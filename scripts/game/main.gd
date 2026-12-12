@@ -191,7 +191,7 @@ func _process(delta: float) -> void:
 	match mode:
 		"title":
 			scroll += delta * Arena.SCROLL_SPEED * 0.5
-			if Input.is_action_just_pressed("start") and Meta.is_unlocked(Meta.selected):
+			if Input.is_action_just_pressed("start") and Meta.is_unlocked(Meta.selected) and Meta.map <= Meta.maps_unlocked:
 				_start_run()
 		"play":
 			if Input.is_action_just_pressed("pause"):
@@ -200,8 +200,6 @@ func _process(delta: float) -> void:
 				scroll += delta * Arena.SCROLL_SPEED * RunState.speed_mult
 				RunState.time += delta
 				_tick_pickups(delta)
-				if not RunState.won and RunState.level >= RunState.WIN_LEVEL:
-					_show_win()
 				if RunState.endless:
 					RunState.endless_t += delta
 					if RunState.endless_t >= RunState.HEAT_EVERY * (RunState.heat + 1):
@@ -332,6 +330,11 @@ func _start_run(tut := false) -> void:
 	if tut:
 		Meta.daily = false
 		RunState.tutorial = true
+	# the daily and the tutorial are always on the first map (dev: "--map N")
+	RunState.map = 0 if Meta.daily or tut else mini(Meta.map, Meta.maps_unlocked)
+	var mi := OS.get_cmdline_user_args().find("--map")
+	if mi >= 0 and mi + 1 < OS.get_cmdline_user_args().size():
+		RunState.map = clampi(int(OS.get_cmdline_user_args()[mi + 1]), 0, Maps.count() - 1)
 	Meta.begin_run()
 	if "--daily" in OS.get_cmdline_user_args():
 		Meta.daily = true
@@ -363,6 +366,10 @@ func _start_run(tut := false) -> void:
 	if li >= 0 and li + 1 < OS.get_cmdline_user_args().size():
 		RunState.level = int(OS.get_cmdline_user_args()[li + 1])
 		RunState.xp_need = 5 + RunState.level * 3
+	# dev: "--stage N" starts at that milestone stage (2 = map boss next, 4 = final next)
+	var si := OS.get_cmdline_user_args().find("--stage")
+	if si >= 0 and si + 1 < OS.get_cmdline_user_args().size():
+		RunState.stage = int(OS.get_cmdline_user_args()[si + 1])
 	var gi := OS.get_cmdline_user_args().find("--give")
 	if gi >= 0 and gi + 1 < OS.get_cmdline_user_args().size():
 		for id in OS.get_cmdline_user_args()[gi + 1].split(","):
@@ -397,7 +404,7 @@ func spawn_enemy(data: EnemyData, y: float, hp_scale: float) -> void:
 	e.main = self
 	# elites appear from level 3 and get more common as the bird levels up
 	var elite_chance := clampf(0.035 * (RunState.level - 2), 0.0, 0.4)
-	if RunState.stage == 1:
+	if RunState.calm():
 		elite_chance = clampf(0.01 * (RunState.level - 8), 0.0, 0.12) + 0.1 * RunState.curse("elite") + (0.15 if RunState.doomed(4) else 0.0)
 	e.elite = randf() < elite_chance and data.id != "spinner"
 	e.setup(data, hp_scale)
@@ -410,14 +417,15 @@ var bosses: Array = []
 
 
 ## From level 50 the stage boss comes as a pair of GRIMBEAKs.
-func spawn_boss(hp: float) -> void:
-	var count := 2 if RunState.level >= (25 if RunState.doomed(8) else 50) else 1
+func spawn_boss(hp: float, kind := "grimbeak") -> void:
+	# twins: in endless after the win, or on DOOM 8 for the mid-map boss
+	var count := 2 if RunState.won or (RunState.doomed(8) and not kind in Boss.FINALS) else 1
 	if _autoplay: print("BOSS spawn t=%.1f lv=%d hp=%d x%d" % [RunState.time, RunState.level, hp, count])
 	bosses.clear()
 	for i in count:
 		var bb := Boss.new()
 		bb.main = self
-		bb.setup_boss(hp * (0.75 if count > 1 else 1.0))
+		bb.setup_boss(hp * (0.75 if count > 1 else 1.0), kind)
 		if count > 1:
 			bb.lane = -220.0 if i == 0 else 220.0
 			bb.attack_t = 1.2 + i * 1.3
@@ -426,7 +434,8 @@ func spawn_boss(hp: float) -> void:
 		enemies_node.add_child(bb)
 		bosses.append(bb)
 	boss = bosses[0]
-	hud.show_banner("WARNING: %s" % Boss.NAME if count == 1 else "WARNING: TWIN %sS" % Boss.NAME)
+	var nm := boss.boss_name()
+	hud.show_banner(("FINAL BOSS: %s" if boss.is_final() else "WARNING: %s") % nm if count == 1 else "WARNING: TWIN %s" % nm)
 	Juice.flash(Color("f38ba8"), 0.3)
 	Juice.add_shake(18.0)
 	Sfx.play("rankup", 0.0, 0.0, 0.5)
@@ -879,7 +888,7 @@ func _boss_down(e: Node2D) -> void:
 	# every boss leaves a curse behind: the run keeps getting meaner
 	_take_curse.call_deferred(RunState.random_curse())
 	if _autoplay: print("BOSS down t=%.1f" % RunState.time)
-	Juice.popup("%s DOWN!" % Boss.NAME, Vector2(Arena.W / 2.0, Arena.H * 0.4), Color("f9e2af"), 64)
+	Juice.popup("%s DOWN!" % e.boss_name(), Vector2(Arena.W / 2.0, Arena.H * 0.4), Color("f9e2af"), 64)
 	for i in 4:
 		Juice.ring(e.position, 120.0 + i * 90.0, [Color("cba6f7"), Color("f9e2af"), Color.WHITE, Color("f38ba8")][i])
 	Juice.burst(e.position, Color("cba6f7"), 80, 900.0)
@@ -900,6 +909,9 @@ func _boss_down(e: Node2D) -> void:
 	RunState.heal(1.0)
 	bosses.erase(e)
 	boss = bosses[0] if not bosses.is_empty() else null
+	# the map's final boss down for the first time: the run is won
+	if e.is_final() and bosses.is_empty() and not RunState.won:
+		_win_after_boss.call_deferred()
 	# slow-mo moment
 	Engine.time_scale = 0.3
 	await get_tree().create_timer(0.7, true, false, true).timeout
@@ -1218,6 +1230,12 @@ func _show_win() -> void:
 	win_panel.open()
 
 
+func _win_after_boss() -> void:
+	await get_tree().create_timer(1.6, true, false, true).timeout
+	if mode == "play" and not RunState.won:
+		_show_win()
+
+
 func _continue_endless() -> void:
 	RunState.endless = true
 	RunState.endless_t = 0.0
@@ -1284,20 +1302,29 @@ func _draw() -> void:
 	if RunState.tutorial:
 		_draw_factory()
 		return
-	if RunState.stage == 1:
-		# pixel parallax sky (far, mid, near), tinted toward the overdrive colours
-		var tint := Color.WHITE.lerp(Color.from_hsv(fmod(_clock * 0.6, 1.0), 0.4, 1.0), od * 0.6)
+	if true:
+		# the map's pixel parallax sky (far, mid, near); maps without art yet use
+		# the first map's sky tinted. Blood Moon turns everything red.
+		var mp := Maps.current()
+		var base: String = mp["bg"]
+		var tint: Color = Color.WHITE
+		if not Pix.SHEETS.has(base + "_far"):
+			base = "bg_stage1"
+			tint = mp["tint"]
+		if director and director.milestone == "bloodmoon":
+			tint = tint * Color(1.5, 0.45, 0.45)
+		tint = tint.lerp(Color.from_hsv(fmod(_clock * 0.6, 1.0), 0.4, 1.0), od * 0.6)
 		var lw := 240.0 * Pix.SCALE
 		for layer in [["far", 0.1], ["mid", 0.3], ["near", 0.6]]:
 			var off := fmod(scroll * float(layer[1]), lw)
 			for k in 2:
-				Pix.draw(self, "bg_stage1_" + layer[0], Vector2(k * lw - off, 0), 0, Pix.SCALE, 0.0, tint, false, Vector2.ZERO)
+				Pix.draw(self, base + "_" + layer[0], Vector2(k * lw - off, 0), 0, Pix.SCALE, 0.0, tint, false, Vector2.ZERO)
 	# grid that pulses on the beat
 	var far := fmod(scroll * 0.35, 120.0)
-	for i in range(-1, -1 if Juice.low_fx or RunState.stage == 1 else 8):
+	for i in range(-1, -1):
 		var x := i * 120.0 - far
 		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(line_col, 0.04 + 0.08 * pulse))
-	for j in range(1, 1 if RunState.stage == 1 else 9):
+	for j in range(1, 1):
 		var y := Arena.TOP + j * (Arena.BOTTOM - Arena.TOP) / 9.0
 		draw_rect(Rect2(0, y, Arena.W, 2), Color(line_col, 0.03 + 0.05 * pulse))
 	# speed lines (many more and brighter in overdrive)

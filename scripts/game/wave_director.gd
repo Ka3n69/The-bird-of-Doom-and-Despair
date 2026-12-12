@@ -16,6 +16,13 @@ var next_pattern_beat := 4
 var pending: Array = []  # [beat, kind, args]
 ## Boss fight at the end of each stage: "" (not yet), "fight", "done".
 var boss_state := ""
+## Milestone special event running right now ("" when none), see Maps.EVENT_NAMES.
+var milestone := ""
+var milestone_left := 0.0
+var _ms_t := 0.0
+var _ms_phase := 0.0
+var _lanes: Array = []  # judgement: [y, time_left_to_fire]
+const MILESTONE_TIME := 22.0
 ## Late-game events, roughly once a minute from level 30.
 var event_t := 45.0
 var event := ""
@@ -46,15 +53,15 @@ func stage_data() -> StageData:
 func hp_scale() -> float:
 	var extra: int = max(0, RunState.stage - Catalog.STAGES.size())
 	# enemies toughen up as the bird levels, so they keep up with its upgrades
-	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.07 * (RunState.level - 1)) * RunState.enemy_hp_mult * pow(1.3, RunState.heat) * pow(1.35, RunState.curse("heavy"))
+	return (stage_data().hp_scale + extra * 0.5) * (1.0 + 0.35 * RunState.map) * (1.0 + 0.07 * (RunState.level - 1)) * RunState.enemy_hp_mult * pow(1.3, RunState.heat) * pow(1.35, RunState.curse("heavy"))
 
 
 ## How many enemies we want alive at once; grows with the bird's level.
 func min_alive() -> int:
 	# stage 1 (before the first GRIMBEAK) stays light so obstacles are the main threat
-	if RunState.stage == 1:
+	if RunState.calm():
 		return mini(2 + RunState.level / 6, 6) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
-	return mini(3 + RunState.level / 2, 18) + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
+	return mini(3 + RunState.level / 2, 18) + 2 * RunState.map + mini(2 * RunState.heat, 14) + 3 * RunState.curse("horde") + (3 if RunState.doomed(6) else 0)
 
 
 func _physics_process(delta: float) -> void:
@@ -62,12 +69,17 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if not RunState.running or RunState.tutorial:
 		return
-	_events(delta)
+	if milestone != "":
+		_tick_milestone(delta)
+	else:
+		_events(delta)
 	for i in range(warnings.size() - 1, -1, -1):
 		warnings[i][1] -= delta
 		if warnings[i][1] <= 0.0:
 			main.spawn_enemy(Catalog.ENEMIES[warnings[i][2]], warnings[i][0], hp_scale())
 			warnings.remove_at(i)
+	if milestone != "":
+		return
 	if in_wave:
 		if not queue.is_empty():
 			spawn_t -= delta
@@ -87,7 +99,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _start_wave() -> void:
-	if "--boss" in OS.get_cmdline_user_args() and RunState.wave == 0 and RunState.stage == 1:
+	if "--boss" in OS.get_cmdline_user_args() and RunState.wave == 0 and boss_state == "" and RunState.time < 5.0:
 		RunState.wave = stage_data().waves.size()
 		_start_boss()
 		return
@@ -98,7 +110,7 @@ func _start_wave() -> void:
 	var pool: Array = []
 	# bigger waves as the bird gets stronger
 	var size_scale := (1.2 + 0.12 * (RunState.level - 1)) * (1.25 if RunState.doomed(6) else 1.0)
-	if RunState.stage == 1:
+	if RunState.calm():
 		size_scale = (0.6 + 0.03 * (RunState.level - 1)) * (1.25 if RunState.doomed(6) else 1.0)
 	var early := 25 if RunState.doomed(5) else 0
 	var late: Array = Catalog.LATE_ENEMIES.filter(func(x): return RunState.level + early >= Catalog.ENEMIES[x].min_level)
@@ -113,7 +125,7 @@ func _start_wave() -> void:
 	queue.clear()
 	var i := 0
 	while i < pool.size():
-		var group := rng.randi_range(1, mini(1 + RunState.wave, 2) if RunState.stage == 1 else 1 + RunState.wave)
+		var group := rng.randi_range(1, mini(1 + RunState.wave, 2) if RunState.calm() else 1 + RunState.wave)
 		queue.append(pool.slice(i, i + group))
 		i += group
 	Events.wave_started.emit(RunState.stage, RunState.wave)
@@ -129,9 +141,17 @@ func _finish_wave() -> void:
 		break_t = 2.0
 		return
 	Events.wave_cleared.emit(RunState.stage, RunState.wave)
-	# bosses guard levels 25, 50 and 75 (level 100 is the win); in endless, every 25 levels
+	# milestones every 25 levels: event, map boss, event, final boss (the win);
+	# after the win (endless), every 25 levels brings the map boss or the final again
 	if RunState.level >= boss_level():
-		_start_boss()
+		var mp := Maps.current()
+		match RunState.stage:
+			1:
+				_start_milestone(mp["events"][0])
+			3:
+				_start_milestone(mp["events"][1])
+			_:
+				_start_boss()
 	else:
 		if RunState.wave >= stage_data().waves.size():
 			# keep cycling the stage's last two waves until the boss level
@@ -140,9 +160,17 @@ func _finish_wave() -> void:
 
 
 func boss_level() -> int:
-	if RunState.stage >= 4:
-		return 25 * (RunState.stage + 1) if RunState.won else 999999
+	if RunState.stage >= 5:
+		return 25 * RunState.stage if RunState.won else 999999
 	return 25 * RunState.stage
+
+
+## Which boss guards the current milestone: the map's boss at 50, its final at 100.
+func boss_kind() -> String:
+	var mp := Maps.current()
+	if RunState.stage == 4 or (RunState.stage >= 5 and RunState.stage % 2 == 0):
+		return mp["final"]
+	return mp["boss"]
 
 
 func _start_boss() -> void:
@@ -153,8 +181,8 @@ func _start_boss() -> void:
 	# tough enough for a ~30s fight at the expected level, grows per stage
 	# the adaptive multiplier counts less for bosses: one big target vs a swarm
 	var base := hp_scale() / RunState.enemy_hp_mult
-	var hp := 380.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1))
-	main.spawn_boss(hp)
+	var hp := 380.0 * base * pow(RunState.enemy_hp_mult, 0.6) * (1.0 + 0.6 * (RunState.stage - 1)) / (1.0 + 0.35 * RunState.map) * (1.0 + 0.3 * RunState.map)
+	main.spawn_boss(hp, boss_kind())
 
 
 func _events(delta: float) -> void:
@@ -222,11 +250,131 @@ func _events(delta: float) -> void:
 	Juice.flash(Color("fab387"), 0.2)
 
 
+# --- milestone events (levels 25 and 75) --------------------------------------
+
+func _start_milestone(kind: String) -> void:
+	milestone = kind
+	milestone_left = MILESTONE_TIME
+	boss_state = "event"
+	in_wave = true
+	queue.clear()
+	_ms_t = 1.0
+	_ms_phase = 0.0
+	_lanes.clear()
+	main.hud.show_banner(Maps.EVENT_NAMES.get(kind, kind.to_upper()))
+	Juice.flash(Maps.current()["accent"], 0.3)
+	Juice.add_shake(14.0)
+	Sfx.play("rankup", 0.0, 0.0, 0.7)
+	if main._autoplay: print("EVENT %s t=%.1f lv=%d" % [kind, RunState.time, RunState.level])
+
+
+func _end_milestone() -> void:
+	if main._autoplay: print("EVENT done t=%.1f" % RunState.time)
+	main.event_reward("SURVIVED!")
+	RunState.heal(1.0)
+	milestone = ""
+	_lanes.clear()
+	boss_state = ""
+	in_wave = false
+	Events.stage_cleared.emit(RunState.stage)
+	RunState.stage += 1
+	RunState.wave = 0
+	break_t = 2.0
+
+
+func _tick_milestone(delta: float) -> void:
+	milestone_left -= delta
+	_ms_t -= delta
+	_ms_phase += delta
+	var mp := Maps.current()
+	var col: Color = mp["bullet"]
+	var th := RunState.threat()
+	match milestone:
+		"gauntlet", "tide":
+			# obstacles do the work here (see _on_beat); a few enemies keep the guns busy
+			if main.enemy_count() < 3 and _ms_t <= 0.0:
+				_ms_t = 1.5
+				main.spawn_enemy(Catalog.ENEMIES["normie"], rng.randf_range(Arena.TOP + 80.0, Arena.BOTTOM - 80.0), hp_scale())
+		"swarm", "bloodmoon":
+			if _ms_t <= 0.0:
+				_ms_t = 1.1 if milestone == "swarm" else 0.7
+				var ids := ["normie", "shooter", "tank", "spinner"] if milestone == "swarm" else ["normie", "normie", "shooter", "splitter"]
+				if main.enemy_count() < (9 if milestone == "swarm" else 14):
+					main.spawn_enemy(Catalog.ENEMIES[ids[rng.randi() % ids.size()]], rng.randf_range(Arena.TOP + 80.0, Arena.BOTTOM - 80.0), hp_scale() * (0.8 if milestone == "bloodmoon" else 1.0))
+					var kids: Array = main.enemies_node.get_children()
+					var e: Node2D = kids[kids.size() - 1]
+					if milestone == "swarm" and not e.elite:
+						e.elite = true
+						e.hp *= 2.5
+						e.max_hp = e.hp
+			if milestone == "bloodmoon" and fmod(_ms_phase, 3.0) < delta:
+				_bullet_wall(Color("e64553"), 230.0 * th, 110.0)
+		"bubbles":
+			if _ms_t <= 0.0:
+				_ms_t = 1.25
+				# a wall of big slow bubbles with a gap; every third bubble can be parried
+				var gap_y := clampf(main.bird.position.y + rng.randf_range(-300.0, 300.0), Arena.TOP + 130.0, Arena.BOTTOM - 130.0)
+				var y := Arena.TOP + 30.0
+				var k := 0
+				while y < Arena.BOTTOM:
+					if absf(y - gap_y) > 125.0:
+						main.pool.fire(Vector2(Arena.W + 30.0, y + sin(y) * 10.0), Vector2(-200.0 * th, sin(y * 0.1) * 30.0), true, 16.0, 0.5, col, 0, k % 3 == 0)
+						k += 1
+					y += 62.0
+		"bats":
+			if _ms_t <= 0.0:
+				_ms_t = 2.2
+				var cy := rng.randf_range(Arena.TOP + 220.0, Arena.BOTTOM - 220.0)
+				for i in 6:
+					main.spawn_enemy(Catalog.ENEMIES["normie"], cy + (i - 2.5) * 70.0, hp_scale() * 0.5)
+		"feathers":
+			if _ms_t <= 0.0:
+				_ms_t = 0.16
+				# feathers drift in from the upper right
+				var x := rng.randf_range(Arena.W * 0.35, Arena.W + 200.0)
+				main.pool.fire(Vector2(x, Arena.TOP + 5.0), Vector2(-230.0, 210.0) * th, true, 9.0, 0.5, col)
+		"judgement":
+			# lanes light up, then holy fire sweeps through them
+			if _ms_t <= 0.0:
+				_ms_t = 2.0
+				var safe := rng.randi_range(0, 4)
+				for i in 5:
+					if i != safe:
+						_lanes.append([Arena.TOP + (i + 0.5) * (Arena.BOTTOM - Arena.TOP) / 5.0, 1.1])
+			for l in _lanes:
+				l[1] -= delta
+				if l[1] <= 0.0 and l[1] > -delta * 1.5:
+					var h := (Arena.BOTTOM - Arena.TOP) / 5.0
+					var y: float = l[0] - h / 2.0 + 18.0
+					while y < l[0] + h / 2.0 - 10.0:
+						main.pool.fire(Vector2(Arena.W + 20.0, y), Vector2(-900.0, 0), true, 10.0, 0.5, Color("f9e2af"))
+						y += 34.0
+					Sfx.play("launch", -6.0, 0.1, 1.4)
+			_lanes = _lanes.filter(func(l): return l[1] > -0.6)
+	if milestone_left <= 0.0:
+		_end_milestone()
+
+
+## Full-height wall of bullets from the right with one gap.
+func _bullet_wall(col: Color, speed: float, gap: float) -> void:
+	var gap_y := clampf(main.bird.position.y + rng.randf_range(-260.0, 260.0), Arena.TOP + gap + 10.0, Arena.BOTTOM - gap - 10.0)
+	var y := Arena.TOP + 20.0
+	while y < Arena.BOTTOM:
+		if absf(y - gap_y) > gap:
+			main.pool.fire(Vector2(Arena.W + 20.0, y), Vector2(-speed, 0), true, 10.0, 0.5, col)
+		y += 46.0
+
+
 func boss_active() -> bool:
 	return boss_state == "fight"
 
 
 func _draw() -> void:
+	for l in _lanes:
+		if l[1] > 0.0:
+			var h := (Arena.BOTTOM - Arena.TOP) / 5.0
+			var a := 0.12 + 0.18 * (0.5 + 0.5 * sin(blink * 30.0))
+			draw_rect(Rect2(0, l[0] - h / 2.0, Arena.W, h), Color(1, 0.92, 0.6, a))
 	# Spawn warnings on the right edge, so portrait players see enemies coming.
 	for w in warnings:
 		if int(blink * 8.0) % 2 == 0:
@@ -267,11 +415,13 @@ func _on_beat(b: int) -> void:
 ## How nasty obstacle patterns get: 0 at the start, up to 4. Rises with the
 ## bird's level and stage; DOOM 3 adds one.
 func obstacle_tier() -> int:
+	if milestone == "gauntlet":
+		return 4
 	var tier := 0
 	for need in [6, 16, 30, 50]:
 		if RunState.level >= need:
 			tier += 1
-	tier += mini(RunState.stage - 1, 2)
+	tier += mini(RunState.stage - 1, 2) + RunState.map
 	if RunState.doomed(3):
 		tier += 1
 	tier += RunState.curse("spikes")
@@ -287,6 +437,8 @@ var next_kind := ""
 
 
 func _pick_kind() -> String:
+	if milestone == "tide":
+		return "tunnel"
 	var tier := obstacle_tier()
 	var options := ["single", "gate", "zapper"]
 	if tier >= 1:

@@ -2,6 +2,8 @@ class_name Enemy
 extends Node2D
 ## One enemy. Behaviour and stats come from its EnemyData.
 
+## Sprite sheet override (e.g. GLOBULE's splits); "" uses the normal one.
+var sprite := ""
 var main: Node
 var data: EnemyData
 var hp := 1.0
@@ -240,7 +242,7 @@ func _split() -> void:
 ## Late game: some enemies burst into a ring of slow bullets when they die,
 ## so mowing everything down still means dodging the fallout.
 func _revenge() -> void:
-	if ((RunState.level < 10 or RunState.stage == 1) and not RunState.doomed(7) and not elite) or self is Boss:
+	if ((RunState.level < 10 or RunState.calm()) and not RunState.doomed(7) and not elite) or self is Boss:
 		return
 	var chance := 1.0 if elite else clampf(0.015 * (RunState.level - 9), 0.0, 0.25) + 0.15 * RunState.curse("revenge") + (0.2 if RunState.doomed(7) else 0.0)
 	if randf() >= chance:
@@ -282,8 +284,18 @@ func _draw() -> void:
 	if not self is Boss:
 		# pixel sprite, faces left; flipped while heading right. White flash on hit.
 		var sheet: String = data.id + ("_elite_fly" if elite else "_fly")
+		if sprite != "":
+			sheet = sprite
+		# map-themed version if the map has one, else the base sprite tinted
+		var mp := Maps.current()
+		var themed: String = mp["id"] + "_" + sheet
+		var tint: Color = Color.WHITE
+		if Pix.SHEETS.has(themed):
+			sheet = themed
+		else:
+			tint = mp["enemy_tint"]
 		if Pix.SHEETS.has(sheet):
-			var mod := Color(4, 4, 4) if flash > 0.0 else Color.WHITE
+			var mod := Color(4, 4, 4) if flash > 0.0 else tint
 			Pix.draw(self, sheet, Vector2.ZERO, Pix.loop_frame(sheet, born), Pix.SCALE, 0.0, mod, f.x > 0.3)
 		else:
 			draw_colored_polygon(pts, c)

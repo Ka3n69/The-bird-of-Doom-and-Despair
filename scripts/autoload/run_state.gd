@@ -47,6 +47,8 @@ var pending_levels := 0
 var running := false
 ## The guided tutorial run: hits cost nothing and nothing is saved.
 var tutorial := false
+## Which map this run is on (index into Maps.LIST).
+var map := 0
 ## Hammer hits in a row without getting hurt. Every 6 heals half a heart.
 var hammer_chain := 0
 ## World speed multiplier; overdrive pushes it up.
@@ -121,10 +123,17 @@ func base_speed() -> float:
 	return 0.72 + 0.6 * clampf(time / 420.0, 0.0, 1.0)
 
 
+## The gentle opening (before the first milestone) only exists on the first map:
+## later maps hit hard from the start.
+func calm() -> bool:
+	return stage == 1 and map == 0
+
+
 func threat() -> float:
-	# enemies fire slower before the first boss; the full ramp starts after it
-	var lv_part := minf(0.015 * (level - 1), 0.4) if stage > 1 else minf(0.006 * (level - 1), 0.12)
-	return 1.0 + lv_part + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
+	# enemies fire slower before the first boss; the full ramp starts after it.
+	# Each later map adds 12% on top.
+	var lv_part := minf(0.006 * (level - 1), 0.12) if calm() else minf(0.015 * (level - 1), 0.4)
+	return 1.0 + lv_part + 0.12 * map + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
 
 
 ## Called on every kill with how long the enemy lived on screen.
