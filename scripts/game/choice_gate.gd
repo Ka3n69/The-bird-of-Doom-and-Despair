@@ -98,8 +98,10 @@ func _zone(u: UpgradeData, rarity: int, y0: float, y1: float, curse_id := "") ->
 	var bw := 6.0 + 4.0 * mini(rarity, 3)
 	if rarity == CURSED:
 		draw_rect(Rect2(-WIDTH / 2.0, y0, WIDTH, y1 - y0), Color(0.3, 0.0, 0.05, 0.35 + 0.15 * sin(t * 9.0)))
-	draw_rect(Rect2(-WIDTH / 2.0, y0, bw, y1 - y0), Color(edge, 0.9))
-	draw_rect(Rect2(WIDTH / 2.0 - bw, y0, bw, y1 - y0), Color(edge, 0.9))
+	# pixel strip edges, tinted to the zone (thicker for rarer picks)
+	bw = 8.0 * (2.0 + mini(rarity, 3) * 0.5)
+	Pix.tile_v(self, "gate_strip_white", Rect2(-WIDTH / 2.0, y0, bw, y1 - y0), 0, Color(edge, 0.95), bw / 8.0)
+	Pix.tile_v(self, "gate_strip_white", Rect2(WIDTH / 2.0 - bw, y0, bw, y1 - y0), 0, Color(edge, 0.95), bw / 8.0)
 	if rarity >= LEGENDARY:
 		# sparkles climbing the edges
 		for i in 6:

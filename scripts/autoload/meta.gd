@@ -370,6 +370,8 @@ func look(bird_id := "") -> Dictionary:
 	if SKINS.has(b["id"]) and i < SKINS[b["id"]].size() and skin_unlocked(b["id"], i):
 		b["body"] = SKINS[b["id"]][i]["body"]
 		b["wing"] = SKINS[b["id"]][i]["wing"]
+		if i > 0:
+			b["sprite"] = b["id"] + "_" + String(SKINS[b["id"]][i]["name"]).to_lower()
 	return b
 
 

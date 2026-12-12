@@ -118,6 +118,7 @@ func _ready() -> void:
 
 	world = Node2D.new()
 	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(world)
 	obstacles_node = Node2D.new()
@@ -1239,12 +1240,20 @@ func _draw() -> void:
 		line_col = line_col.lerp(Color.from_hsv(hue, 0.6, 1.0), od)
 		bg = bg.lerp(Color.from_hsv(hue, 0.5, 0.12 + 0.08 * pulse), od * 0.8)
 	draw_rect(Rect2(0, 0, Arena.W, Arena.H), bg)
+	if RunState.stage == 1:
+		# pixel parallax sky (far, mid, near), tinted toward the overdrive colours
+		var tint := Color.WHITE.lerp(Color.from_hsv(fmod(_clock * 0.6, 1.0), 0.4, 1.0), od * 0.6)
+		var lw := 240.0 * Pix.SCALE
+		for layer in [["far", 0.1], ["mid", 0.3], ["near", 0.6]]:
+			var off := fmod(scroll * float(layer[1]), lw)
+			for k in 2:
+				Pix.draw(self, "bg_stage1_" + layer[0], Vector2(k * lw - off, 0), 0, Pix.SCALE, 0.0, tint, false, Vector2.ZERO)
 	# grid that pulses on the beat
 	var far := fmod(scroll * 0.35, 120.0)
-	for i in range(-1, -1 if Juice.low_fx else 8):
+	for i in range(-1, -1 if Juice.low_fx or RunState.stage == 1 else 8):
 		var x := i * 120.0 - far
 		draw_rect(Rect2(x, Arena.TOP, 2, Arena.BOTTOM - Arena.TOP), Color(line_col, 0.04 + 0.08 * pulse))
-	for j in range(1, 9):
+	for j in range(1, 1 if RunState.stage == 1 else 9):
 		var y := Arena.TOP + j * (Arena.BOTTOM - Arena.TOP) / 9.0
 		draw_rect(Rect2(0, y, Arena.W, 2), Color(line_col, 0.03 + 0.05 * pulse))
 	# speed lines (many more and brighter in overdrive)

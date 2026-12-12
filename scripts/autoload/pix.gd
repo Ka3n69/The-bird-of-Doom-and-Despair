@@ -52,6 +52,54 @@ const SHEETS := {
 	"tank_fly": ["res://assets/pixel/enemies/tank_fly.png", 4, 32, 32, 110],
 	"warden_elite_fly": ["res://assets/pixel/enemies/warden_elite_fly.png", 4, 32, 32, 110],
 	"warden_fly": ["res://assets/pixel/enemies/warden_fly.png", 4, 32, 32, 110],
+	"chain_link": ["res://assets/pixel/obstacles/chain_link.png", 1, 6, 6, 100],
+	"crusher_face_plate": ["res://assets/pixel/obstacles/crusher_face_plate.png", 1, 28, 4, 100],
+	"crusher_spikes_down": ["res://assets/pixel/obstacles/crusher_spikes_down.png", 1, 24, 8, 100],
+	"crusher_spikes_up": ["res://assets/pixel/obstacles/crusher_spikes_up.png", 1, 24, 8, 100],
+	"crusher_tile": ["res://assets/pixel/obstacles/crusher_tile.png", 1, 24, 16, 100],
+	"pillar_slider_spikes_down": ["res://assets/pixel/obstacles/pillar_slider_spikes_down.png", 1, 26, 8, 100],
+	"pillar_slider_spikes_up": ["res://assets/pixel/obstacles/pillar_slider_spikes_up.png", 1, 26, 8, 100],
+	"pillar_slider_tile": ["res://assets/pixel/obstacles/pillar_slider_tile.png", 1, 26, 16, 100],
+	"pillar_spikes_down": ["res://assets/pixel/obstacles/pillar_spikes_down.png", 1, 26, 8, 100],
+	"pillar_spikes_up": ["res://assets/pixel/obstacles/pillar_spikes_up.png", 1, 26, 8, 100],
+	"pillar_tile": ["res://assets/pixel/obstacles/pillar_tile.png", 1, 26, 16, 100],
+	"saw_blade": ["res://assets/pixel/obstacles/saw_blade.png", 2, 32, 32, 100],
+	"saw_hub": ["res://assets/pixel/obstacles/saw_hub.png", 1, 10, 10, 100],
+	"stomper_face_plate": ["res://assets/pixel/obstacles/stomper_face_plate.png", 1, 34, 4, 100],
+	"stomper_spikes_down": ["res://assets/pixel/obstacles/stomper_spikes_down.png", 1, 30, 8, 100],
+	"stomper_spikes_up": ["res://assets/pixel/obstacles/stomper_spikes_up.png", 1, 30, 8, 100],
+	"stomper_tile": ["res://assets/pixel/obstacles/stomper_tile.png", 1, 30, 16, 100],
+	"tunnel_wall_tile": ["res://assets/pixel/obstacles/tunnel_wall_tile.png", 1, 16, 16, 100],
+	"zapper_beam_off": ["res://assets/pixel/obstacles/zapper_beam_off.png", 2, 8, 8, 120],
+	"zapper_beam_on": ["res://assets/pixel/obstacles/zapper_beam_on.png", 2, 8, 8, 100],
+	"zapper_node": ["res://assets/pixel/obstacles/zapper_node.png", 2, 12, 12, 100],
+	"bouncer_shot": ["res://assets/pixel/items/bouncer_shot.png", 2, 8, 8, 100],
+	"chest": ["res://assets/pixel/items/chest.png", 2, 20, 16, 250],
+	"feather_icon": ["res://assets/pixel/items/feather_icon.png", 1, 9, 9, 100],
+	"gate_strip_cyan": ["res://assets/pixel/items/gate_strip_cyan.png", 1, 8, 16, 100],
+	"gate_strip_gold": ["res://assets/pixel/items/gate_strip_gold.png", 1, 8, 16, 100],
+	"gate_strip_pink": ["res://assets/pixel/items/gate_strip_pink.png", 1, 8, 16, 100],
+	"gate_strip_white": ["res://assets/pixel/items/gate_strip_white.png", 1, 8, 16, 100],
+	"heart_empty": ["res://assets/pixel/items/heart_empty.png", 1, 9, 8, 100],
+	"heart_full": ["res://assets/pixel/items/heart_full.png", 1, 9, 8, 100],
+	"heart_half": ["res://assets/pixel/items/heart_half.png", 1, 9, 8, 100],
+	"homer_ring": ["res://assets/pixel/items/homer_ring.png", 4, 48, 48, 100],
+	"nuke": ["res://assets/pixel/items/nuke.png", 2, 16, 16, 150],
+	"grit_ember_fly": ["res://assets/pixel/skins/grit_ember_fly_sheet.png", 4, 32, 32, 90],
+	"grit_ember_idle": ["res://assets/pixel/skins/grit_ember_idle.png", 1, 32, 32, 100],
+	"grit_void_fly": ["res://assets/pixel/skins/grit_void_fly_sheet.png", 4, 32, 32, 90],
+	"grit_void_idle": ["res://assets/pixel/skins/grit_void_idle.png", 1, 32, 32, 100],
+	"boomer_army_fly": ["res://assets/pixel/skins/boomer_army_fly_sheet.png", 4, 32, 32, 90],
+	"boomer_army_idle": ["res://assets/pixel/skins/boomer_army_idle.png", 1, 32, 32, 100],
+	"boomer_gold_fly": ["res://assets/pixel/skins/boomer_gold_fly_sheet.png", 4, 32, 32, 90],
+	"boomer_gold_idle": ["res://assets/pixel/skins/boomer_gold_idle.png", 1, 32, 32, 100],
+	"zip_neon_fly": ["res://assets/pixel/skins/zip_neon_fly_sheet.png", 4, 32, 32, 90],
+	"zip_neon_idle": ["res://assets/pixel/skins/zip_neon_idle.png", 1, 32, 32, 100],
+	"zip_ghost_fly": ["res://assets/pixel/skins/zip_ghost_fly_sheet.png", 4, 32, 32, 90],
+	"zip_ghost_idle": ["res://assets/pixel/skins/zip_ghost_idle.png", 1, 32, 32, 100],
+	"bg_stage1_far": ["res://assets/pixel/bg/bg_stage1_far.png", 1, 240, 428, 100],
+	"bg_stage1_mid": ["res://assets/pixel/bg/bg_stage1_mid.png", 1, 240, 428, 100],
+	"bg_stage1_near": ["res://assets/pixel/bg/bg_stage1_near.png", 1, 240, 428, 100],
 	"zip_idle": ["res://assets/pixel/birds/zip_idle.png", 1, 32, 32, 100],
 }
 
@@ -91,4 +139,33 @@ func draw(ci: CanvasItem, name: String, pos: Vector2, frame := 0, scale := SCALE
 		return
 	ci.draw_set_transform(pos, rot, Vector2(-scale if flip else scale, scale))
 	ci.draw_texture_rect_region(_tex[name], Rect2(-a, Vector2(w, h)), src, mod)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## Tiles a 1-frame-high strip down a rect (pillars, walls). Width is stretched to fit the rect.
+func tile_v(ci: CanvasItem, name: String, r: Rect2, frame := 0, mod := Color.WHITE, scale := SCALE) -> void:
+	var s: Array = SHEETS[name]
+	var w: float = s[2]
+	var h: float = s[3]
+	var th := h * scale
+	var y := r.position.y
+	while y < r.end.y - 0.01:
+		var part := minf(th, r.end.y - y)
+		ci.draw_texture_rect_region(_tex[name], Rect2(r.position.x, y, r.size.x, part), Rect2(w * frame, 0, w, h * part / th), mod)
+		y += th
+
+
+## Tiles a strip along a line from a to b (beams), rotated to match.
+func tile_line(ci: CanvasItem, name: String, a: Vector2, b: Vector2, frame := 0, mod := Color.WHITE, scale := SCALE) -> void:
+	var s: Array = SHEETS[name]
+	var w: float = s[2]
+	var h: float = s[3]
+	var len := a.distance_to(b)
+	ci.draw_set_transform(a, (b - a).angle(), Vector2.ONE)
+	var x := 0.0
+	var tw := w * scale
+	while x < len - 0.01:
+		var part := minf(tw, len - x)
+		ci.draw_texture_rect_region(_tex[name], Rect2(x, -h * scale / 2.0, part, h * scale), Rect2(w * frame, 0, w * part / tw, h), mod)
+		x += tw
 	ci.draw_set_transform(Vector2.ZERO)

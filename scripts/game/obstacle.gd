@@ -135,30 +135,34 @@ func _draw() -> void:
 		var r := Rect2(-size / 2.0, size).intersection(Rect2(-size.x, Arena.TOP - position.y, size.x * 2.0, Arena.BOTTOM - Arena.TOP))
 		if r.size.y <= 0.0:
 			return
-		var accent := Color("fab387") if crush else (Color("cba6f7") if bob_amp > 0.0 else Color("f38ba8"))
-		draw_rect(r, Color("1e1e2e"))
-		# hazard stripes down the sides
-		var stripe := 34.0
-		var y := r.position.y
-		# thin tunnel slices: a plain wall with an accent edge, stripes would be noise
+		# thin tunnel slices: plain wall tiles
 		if size.x < 60.0:
-			draw_rect(Rect2(r.position.x, r.position.y, r.size.x, r.size.y), Color("313244"))
-			y = r.end.y
-		while y < r.end.y:
-			draw_rect(Rect2(r.position.x, y, 8, min(stripe / 2.0, r.end.y - y)), accent)
-			draw_rect(Rect2(r.end.x - 8, y + stripe / 2.0, 8, max(0.0, min(stripe / 2.0, r.end.y - y - stripe / 2.0))), accent)
-			y += stripe
-		# spikes on the open end
-		var tip_y := size.y / 2.0 if from_top else -size.y / 2.0
-		var dir := 1.0 if from_top else -1.0
-		var n := 4
-		for i in n:
-			var x0 := r.position.x + i * size.x / n
-			var x1 := x0 + size.x / n
-			draw_colored_polygon(PackedVector2Array([Vector2(x0, tip_y), Vector2(x1, tip_y), Vector2((x0 + x1) / 2.0, tip_y + dir * 22.0)]), accent)
+			Pix.tile_v(self, "tunnel_wall_tile", r)
+			return
+		var base := "pillar"
 		if crush:
-			# crusher face plate
-			draw_rect(Rect2(r.position.x - 6, tip_y - (12.0 if from_top else 0.0), size.x + 12, 12), Color("fab387"))
+			base = "stomper" if size.x > 85.0 else "crusher"
+		elif bob_amp > 0.0:
+			base = "pillar_slider"
+		var tip_y := size.y / 2.0 if from_top else -size.y / 2.0
+		# body tiles grow away from the tip so the cut-off end is the one off screen
+		var body := r
+		if from_top:
+			body = Rect2(r.position.x, r.position.y, r.size.x, maxf(0.0, tip_y - r.position.y))
+		else:
+			body = Rect2(r.position.x, tip_y, r.size.x, maxf(0.0, r.end.y - tip_y))
+		Pix.tile_v(self, base + "_tile", body)
+		# spikes on the open end (8px tall art = 24 game px, matching the old spikes)
+		var sh := 8.0 * Pix.SCALE
+		if from_top:
+			Pix.tile_v(self, base + "_spikes_down", Rect2(r.position.x, tip_y, r.size.x, sh))
+		else:
+			Pix.tile_v(self, base + "_spikes_up", Rect2(r.position.x, tip_y - sh, r.size.x, sh))
+		if crush:
+			var plate := base + "_face_plate"
+			var ph := 4.0 * Pix.SCALE
+			var pw: float = Pix.SHEETS[plate][2] * Pix.SCALE * size.x / (Pix.SHEETS[base + "_tile"][2] * Pix.SCALE)
+			Pix.tile_v(self, plate, Rect2(-pw / 2.0, tip_y - (ph if from_top else 0.0), pw, ph))
 	elif kind == "saw":
 		if bob_amp > 0.0:
 			# the rail it rides on
@@ -167,29 +171,19 @@ func _draw() -> void:
 		var c := saw_center() - position
 		if orbit_r > 0.0:
 			if swing_amp > 0.0:
-				draw_line(Vector2.ZERO, c, Color("6c7086"), 6.0)
+				Pix.tile_line(self, "chain_link", Vector2.ZERO, c)
 			else:
 				draw_arc(Vector2.ZERO, orbit_r, 0.0, TAU, 40, Color(1, 1, 1, 0.08), 3.0)
-			draw_circle(Vector2.ZERO, 12.0, Color("45475a"))
-		var pts := PackedVector2Array()
-		var teeth := 10
-		for i in teeth * 2:
-			var a := angle + TAU * i / (teeth * 2)
-			pts.append(c + Vector2.from_angle(a) * (radius + (10.0 if i % 2 == 0 else -4.0)))
-		draw_colored_polygon(pts, Color("f38ba8"))
-		draw_circle(c, radius * 0.62, Color("1e1e2e"))
-		draw_circle(c, radius * 0.22, Color("f38ba8"))
+			Pix.draw(self, "saw_hub", Vector2.ZERO)
+		# art radius ~15px; scale it to the real hitbox radius
+		Pix.draw(self, "saw_blade", c, Pix.loop_frame("saw_blade", t), radius / 15.0, angle)
 	else:
 		var off := Vector2.from_angle(angle) * length / 2.0
 		if pulse and not is_on():
-			# off: a faint dashed guide, flickering just before it turns on
+			# off: dashed guide, flickering just before it turns on
 			var left := BEAT - fmod(t, BEAT)
-			var a := 0.18 if left > 0.15 else 0.12 + 0.5 * (0.5 + 0.5 * sin(t * 80.0))
-			draw_dashed_line(-off, off, Color(0.98, 0.89, 0.69, a), 4.0, 18.0)
+			Pix.tile_line(self, "zapper_beam_off", -off, off, 1 if left < 0.15 and int(t * 20.0) % 2 == 0 else 0, Color.WHITE, 2.0)
 		else:
-			var w := 7.0 + sin(t * 45.0) * 2.5
-			draw_line(-off, off, Color(0.98, 0.89, 0.69, 0.25), w * 3.0)
-			draw_line(-off, off, Color("f9e2af"), w)
+			Pix.tile_line(self, "zapper_beam_on", -off, off, Pix.loop_frame("zapper_beam_on", t), Color.WHITE, 2.0)
 		for p in [-off, off]:
-			draw_circle(p, 17.0, Color("45475a"))
-			draw_circle(p, 9.0, Color("f9e2af"))
+			Pix.draw(self, "zapper_node", p, Pix.loop_frame("zapper_node", t))

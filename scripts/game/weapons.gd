@@ -392,11 +392,11 @@ func _draw() -> void:
 		var bp: Vector2 = main.bird.position
 		var rr := ring_radius()
 		draw_circle(bp, rr, Color(RING_COLOR, 0.07))
-		draw_arc(bp, rr, t * 3.0, t * 3.0 + TAU * 0.8, 40, Color(RING_COLOR, 0.75), 4.0)
+		Pix.draw(self, "homer_ring", bp, Pix.loop_frame("homer_ring", t), rr / 23.0, 0.0, Color(1, 1, 1, 0.85))
 	for p in bouncers:
 		var d: Vector2 = (p["vel"] as Vector2).normalized()
 		draw_line(p["pos"] - d * 22.0, p["pos"], Color(BOUNCE_COLOR, 0.45), 6.0)
-		draw_circle(p["pos"], 8.0, BOUNCE_COLOR)
+		Pix.draw(self, "bouncer_shot", p["pos"], Pix.loop_frame("bouncer_shot", t), 2.0)
 	for z in zaps:
 		var pts: PackedVector2Array = z["pts"]
 		var a := clampf(z["life"] / 0.18, 0.0, 1.0)

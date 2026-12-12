@@ -31,7 +31,7 @@ var preview := false
 
 
 func apply_look(b: Dictionary) -> void:
-	look_id = b["id"]
+	look_id = b.get("sprite", b["id"])
 	body_color = b["body"]
 	wing_color = b["wing"]
 	queue_redraw()

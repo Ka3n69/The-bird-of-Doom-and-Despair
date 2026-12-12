@@ -14,6 +14,7 @@ var _birds: Button
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	Events.wave_started.connect(func(s: int, w: int): _show_banner("STAGE %d  ·  WAVE %d" % [s, w]))
 	Events.wave_cleared.connect(func(_s: int, _w: int): _show_banner("WAVE CLEAR"))
 	Events.stage_cleared.connect(func(s: int): _show_banner("STAGE %d CLEAR" % s))
@@ -119,12 +120,9 @@ func _draw() -> void:
 	# Hearts
 	for i in int(RunState.max_hearts):
 		var pos := Vector2(52 + i * 72, 70)
-		draw_colored_polygon(_heart_points(pos, 1.6, false), Color(1, 1, 1, 0.12))
 		var fill := clampf(RunState.hearts - i, 0.0, 1.0)
-		if fill >= 1.0:
-			draw_colored_polygon(_heart_points(pos, 1.6, false), Color("f38ba8"))
-		elif fill > 0.0:
-			draw_colored_polygon(_heart_points(pos, 1.6, true), Color("f38ba8"))
+		var hs := "heart_full" if fill >= 1.0 else ("heart_half" if fill > 0.0 else "heart_empty")
+		Pix.draw(self, hs, pos, 0, 5.0)
 
 	# Stage, wave, kills
 	if RunState.endless:
