@@ -292,7 +292,6 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	if mode == "play":
 		_collisions()
-		_edge_laser(delta)
 
 
 ## Back to a fresh scene: straight into a new run, or to the bird select screen.
@@ -1138,6 +1137,13 @@ func _roll_upgrades(count: int) -> Array:
 
 func _take_powerup(g: ChoiceGate) -> void:
 	g.resolved = true
+	if g.is_skip(bird.position.y):
+		# skipped: keep the level-up and roll a fresh gate
+		Sfx.play("block", -4.0, 0.05, 1.3)
+		Juice.popup("SKIPPED", bird.position + Vector2(90, -60), Color("cdd6f4"), 34)
+		g.queue_free()
+		get_tree().create_timer(0.6).timeout.connect(_offer_powerups)
+		return
 	var u := g.pick_for(bird.position.y)
 	var rarity := g.rarity_for(bird.position.y)
 	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]

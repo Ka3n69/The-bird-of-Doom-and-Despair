@@ -10,7 +10,7 @@ const STEPS := [
 	["YOU SHOOT BY YOURSELF", "Just steer. Line up with the birds to shoot them, then grab the gems they drop."],
 	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Smash the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
-	["LEVEL UP", "When you level up, a gate comes. Stay ABOVE or BELOW the red line to pick that side."],
+	["LEVEL UP", "When you level up, a gate comes. Fly through the TOP or BOTTOM to pick that upgrade, or the middle to SKIP and get new picks."],
 	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get OVERDRIVE: nothing can hurt you and you SMASH through walls. Try it!"],
 	["YOU'RE READY", "Reach level 100 to win the run. GRIMBEAK shows up every 25 levels. Good luck!"],
 ]

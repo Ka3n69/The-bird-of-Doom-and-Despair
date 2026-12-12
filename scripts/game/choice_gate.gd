@@ -5,6 +5,9 @@ extends Node2D
 ## The director keeps obstacles out of the gate's path.
 
 const WIDTH := 150.0
+## Half the height of the middle SKIP band: flying through it passes on both
+## picks and a fresh gate rolls in right after.
+const SKIP_HALF := 100.0
 
 ## Rarity of each side. Rare and legendary give a bigger dose of the same upgrade.
 const COMMON := 0
@@ -54,6 +57,10 @@ func mid_y() -> float:
 	return (Arena.TOP + Arena.BOTTOM) / 2.0
 
 
+func is_skip(y: float) -> bool:
+	return absf(y - mid_y()) < SKIP_HALF
+
+
 func pick_for(y: float) -> UpgradeData:
 	return top_upgrade if y < mid_y() else bottom_upgrade
 
@@ -79,15 +86,22 @@ func _draw() -> void:
 	var left := -position.x
 	var c_top := color_for(top_upgrade)
 	var c_bottom := color_for(bottom_upgrade)
-	draw_rect(Rect2(left, top, -left - WIDTH / 2.0, mid - top), Color(c_top, 0.06))
-	draw_rect(Rect2(left, mid, -left - WIDTH / 2.0, bottom - mid), Color(c_bottom, 0.06))
-	_zone(top_upgrade, top_rarity, top, mid, top_curse)
-	_zone(bottom_upgrade, bottom_rarity, mid, bottom, bottom_curse)
-	var x := left
-	while x < WIDTH / 2.0:
-		draw_line(Vector2(x, mid), Vector2(min(x + 28.0, WIDTH / 2.0), mid), Color("f38ba8"), 5.0)
-		x += 44.0
-	draw_line(Vector2(-WIDTH / 2.0, mid), Vector2(WIDTH / 2.0, mid), Color("f38ba8"), 6.0)
+	var s0 := mid - SKIP_HALF
+	var s1 := mid + SKIP_HALF
+	draw_rect(Rect2(left, top, -left - WIDTH / 2.0, s0 - top), Color(c_top, 0.06))
+	draw_rect(Rect2(left, s1, -left - WIDTH / 2.0, bottom - s1), Color(c_bottom, 0.06))
+	_zone(top_upgrade, top_rarity, top, s0, top_curse)
+	_zone(bottom_upgrade, bottom_rarity, s1, bottom, bottom_curse)
+	# middle SKIP band: grey, with dashed red edges reaching back across the screen
+	draw_rect(Rect2(-WIDTH / 2.0, s0, WIDTH, s1 - s0), Color(0.42, 0.44, 0.53, 0.35 + 0.08 * sin(t * 5.0)))
+	_label("SKIP", Vector2(0, mid - 6), 34, Color("cdd6f4"))
+	_label("new picks", Vector2(0, mid + 30), 18, Color(1, 1, 1, 0.7))
+	for y in [s0, s1]:
+		var x := left
+		while x < WIDTH / 2.0:
+			draw_line(Vector2(x, y), Vector2(min(x + 28.0, WIDTH / 2.0), y), Color("f38ba8"), 4.0)
+			x += 44.0
+		draw_line(Vector2(-WIDTH / 2.0, y), Vector2(WIDTH / 2.0, y), Color("f38ba8"), 6.0)
 
 
 func _zone(u: UpgradeData, rarity: int, y0: float, y1: float, curse_id := "") -> void:
