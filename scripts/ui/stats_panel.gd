@@ -6,7 +6,7 @@ signal resumed
 signal exited
 
 var _grid: GridContainer
-var _upgrades: Label
+var _upgrades: RichTextLabel
 var _fx: Button
 
 
@@ -38,12 +38,14 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 10)
 	add_child(_grid)
 
-	_upgrades = Label.new()
-	_upgrades.position = Vector2(80, 820)
-	_upgrades.size = Vector2(Arena.W - 160, 160)
+	_upgrades = RichTextLabel.new()
+	_upgrades.bbcode_enabled = true
+	_upgrades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_upgrades.position = Vector2(80, 800)
+	_upgrades.size = Vector2(Arena.W - 160, 200)
 	_upgrades.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_upgrades.add_theme_font_size_override("font_size", Pix.fs(26))
-	_upgrades.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	_upgrades.add_theme_font_size_override("normal_font_size", Pix.fs(22))
+	_upgrades.add_theme_color_override("default_color", Color(1, 1, 1, 0.8))
 	add_child(_upgrades)
 
 	var resume := Button.new()
@@ -118,8 +120,8 @@ func open() -> void:
 	for u in Catalog.UPGRADES:
 		var lv := RunState.upgrade_level(u.id)
 		if lv > 0:
-			names.append("%s %d" % [u.title, lv] if u.max_level < 50 else "%s x%d" % [u.title, lv])
-	_upgrades.text = "Upgrades: " + (", ".join(names) if not names.is_empty() else "none yet")
+			names.append("%s%d" % [Pix.icon_bb(u.id, 48), lv])
+	_upgrades.text = "UPGRADES  " + ("   ".join(names) if not names.is_empty() else "none yet")
 	_fx_text()
 	visible = true
 

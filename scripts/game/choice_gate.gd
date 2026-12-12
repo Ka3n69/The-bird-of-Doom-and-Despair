@@ -109,10 +109,7 @@ func _zone(u: UpgradeData, rarity: int, y0: float, y1: float, curse_id := "") ->
 			draw_circle(Vector2(-WIDTH / 2.0 + bw / 2.0, sy), 5.0, Color.WHITE)
 			draw_circle(Vector2(WIDTH / 2.0 - bw / 2.0, y1 - (sy - y0)), 5.0, Color.WHITE)
 	var cy := (y0 + y1) / 2.0
-	var icon := ""
-	for w in u.title.split(" "):
-		icon += w.substr(0, 1)
-	_label(icon, Vector2(0, cy + 10), 64, c)
+	Pix.icon(self, u.id, Vector2(0, cy - 8), 5.0)
 	_label(u.title.to_upper(), Vector2(0, cy - 70), 26, Color.WHITE)
 	if rarity != COMMON:
 		_label(RARITY_NAMES[rarity], Vector2(0, cy - 110), 24 + 4 * mini(rarity, 3), edge)

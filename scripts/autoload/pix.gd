@@ -111,6 +111,7 @@ const SHEETS := {
 }
 
 var _tex := {}
+var _icons := {}
 
 
 ## Rustic pixel font for every label and drawn string (OFL, see assets/fonts/LICENSE.txt).
@@ -212,3 +213,27 @@ func nine(ci: CanvasItem, name: String, r: Rect2, corner := 8.0, scale := SCALE,
 	for i in 3:
 		for j in 3:
 			ci.draw_texture_rect_region(_tex[name], Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(us[i], vs[j], us[i + 1] - us[i], vs[j + 1] - vs[j]), mod)
+
+
+## Power-up icon (16x16 on a dark tile; evolutions have a gold rim).
+func icon_path(id: String) -> String:
+	return "res://assets/pixel/icons/icon_%s.png" % id
+
+
+func icon_tex(id: String) -> Texture2D:
+	if not _icons.has(id):
+		_icons[id] = load(icon_path(id)) if ResourceLoader.exists(icon_path(id)) else null
+	return _icons[id]
+
+
+func icon(ci: CanvasItem, id: String, pos: Vector2, scale := SCALE, mod := Color.WHITE) -> void:
+	var t := icon_tex(id)
+	if t:
+		ci.draw_texture_rect(t, Rect2(pos - Vector2(8, 8) * scale, Vector2(16, 16) * scale), false, mod)
+
+
+## BBCode for an inline icon in a RichTextLabel.
+func icon_bb(id: String, size := 40, dim := false) -> String:
+	if not ResourceLoader.exists(icon_path(id)):
+		return ""
+	return "[img=%dx%d%s]%s[/img]" % [size, size, " color=#ffffff60" if dim else "", icon_path(id)]
