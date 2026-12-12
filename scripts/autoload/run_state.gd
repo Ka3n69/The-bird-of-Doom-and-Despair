@@ -133,10 +133,15 @@ func threat() -> float:
 	# enemies fire slower before the first boss; the full ramp starts after it.
 	# Each later map adds 12% on top.
 	var lv_part := minf(0.006 * (level - 1), 0.12) if calm() else minf(0.015 * (level - 1), 0.4)
-	return 1.0 + lv_part + 0.12 * map + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
+	return 1.0 + lv_part + 0.12 * map + aggro + 0.08 * heat + 0.15 * curse("swift") + (0.15 if doomed(1) else 0.0)
 
 
 ## Called on every kill with how long the enemy lived on screen.
+## Extra enemy threat earned by not getting hit (see tune_difficulty).
+var aggro := 0.0
+var _last_hit := 0.0
+
+
 func record_kill_time(seconds: float) -> void:
 	_ttk.append(seconds)
 	if _ttk.size() > 24:
@@ -151,14 +156,19 @@ func tune_difficulty() -> void:
 	for x in _ttk:
 		avg += x
 	avg /= _ttk.size()
-	# target: a normal enemy takes about 1.3s of focused fire to drop
-	if avg < 0.9:
-		enemy_hp_mult *= 1.08
-	elif avg < 1.3:
-		enemy_hp_mult *= 1.03
-	elif avg > 2.4:
-		enemy_hp_mult *= 0.95
-	enemy_hp_mult = clampf(enemy_hp_mult, 1.0, 60.0)
+	# target: a normal enemy takes about 1.8s of focused fire to drop
+	if avg < 1.0:
+		enemy_hp_mult *= 1.12
+	elif avg < 1.8:
+		enemy_hp_mult *= 1.04
+	elif avg > 3.0:
+		enemy_hp_mult *= 0.94
+	enemy_hp_mult = clampf(enemy_hp_mult, 1.0, 200.0)
+	# aggression: a bird that isn't getting hit makes enemies shoot faster and harder
+	if time - _last_hit > 20.0:
+		aggro = minf(aggro + 0.01, 0.35)
+	else:
+		aggro = maxf(aggro - 0.02, 0.0)
 
 
 func count(key: String, amount := 1) -> void:
@@ -178,6 +188,8 @@ func reset() -> void:
 	time = 0.0
 	pending_levels = 0
 	running = false
+	aggro = 0.0
+	_last_hit = 0.0
 	_dps_bins.clear()
 	_dps_sec = -1
 	tutorial = false
@@ -222,6 +234,7 @@ func damage(amount: float) -> void:
 		return
 	hearts = max(0.0, hearts - amount)
 	hammer_chain = 0
+	_last_hit = time
 	if hearts <= 0.0 and stat("second_wind") > 0.0 and not second_wind_used:
 		second_wind_used = true
 		hearts = 0.5

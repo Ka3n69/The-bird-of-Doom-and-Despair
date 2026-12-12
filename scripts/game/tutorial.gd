@@ -11,7 +11,7 @@ const STEPS := [
 	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Smash the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
 	["LEVEL UP", "When you level up, a gate comes. Fly through the TOP or BOTTOM to pick that upgrade, or the middle to SKIP and get new picks."],
-	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get OVERDRIVE: nothing can hurt you and you SMASH through walls. Try it!"],
+	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get OVERDRIVE: enemies and bullets can't hurt you. Walls still can!"],
 	["YOU'RE READY", "Every 25 levels: a boss or a special event. Beat the final boss at level 100 to win and unlock the next map!"],
 ]
 const GATE_STEP := 5

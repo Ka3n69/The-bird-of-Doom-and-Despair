@@ -63,7 +63,6 @@ const MISSION_KINDS := {
 	"graze": ["Graze %d bullets", "graze", 15, 10],
 	"elite": ["Kill %d elites", "elite", 2, 12],
 	"combo": ["Hit a x%d combo", "max_combo", 20, 10],
-	"smash": ["Smash %d obstacles in Overdrive", "smash", 2, 12],
 	"stage": ["Reach stage %d", "stage", 2, 15],
 	"boss": ["Beat %s %%d time(s)" % "GRIMBEAK", "boss", 1, 20],
 }

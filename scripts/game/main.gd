@@ -39,8 +39,8 @@ var combo := 0
 var combo_t := 0.0
 var combo_pop := 0.0
 ## Overdrive: reaching rank B or higher makes the bird OP for a few seconds:
-## immune to enemies and their bullets, fires twice as fast, kills explode,
-## and smashes straight through obstacles.
+## immune to enemies and their bullets, fires twice as fast, kills explode.
+## Obstacles still hurt: the world speeds up, so steering matters even more.
 var frenzy := false
 var tutorial: Tutorial
 var overdrive_t := 0.0
@@ -746,10 +746,6 @@ func _collisions() -> void:
 				e.position += (e.position - bird.position).normalized() * 40.0
 	for o in obstacles_node.get_children():
 		var d: float = o.surface_distance(bird.position) - bird.radius * 0.8
-		if d < 0.0 and overdrive_t > 0.0:
-			# Overdrive shatters obstacles on contact
-			_smash_obstacle(o)
-			continue
 		if d < 0.0:
 			o.touched = true
 			bird.hurt(0.5)
