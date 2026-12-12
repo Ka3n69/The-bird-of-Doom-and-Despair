@@ -13,3 +13,5 @@ signal run_over
 signal beat(index: int)
 
 signal second_wind
+## An item reached max level (mastery bonus applied).
+signal item_maxed(u: Resource)

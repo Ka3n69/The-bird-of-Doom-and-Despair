@@ -72,6 +72,8 @@ func _show_banner(text: String) -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	for k in _slot_flash.keys():
+		_slot_flash[k] = maxf(0.0, _slot_flash[k] - delta * 1.5)
 	banner_t -= delta
 	if _pause_button:
 		_pause_button.visible = main.mode == "play"
@@ -154,6 +156,8 @@ func _draw() -> void:
 		draw_rect(Rect2(24, 146, (Arena.W - 48) * ch, 6), Color(g2, 0.35 if ch < 1.0 else 0.6 + 0.4 * sin(t * 8.0)))
 		if ch >= 1.0 and Style.rank() < 2:
 			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
+	if main.mode == "play":
+		_draw_inventory()
 	var live: Array = main.bosses.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if not live.is_empty() and main.mode == "play":
 		var hp := 0.0
@@ -241,6 +245,42 @@ func _draw() -> void:
 
 
 ## Ultrakill-style meter: big rank letter, its name, a draining bar, and a feed of bonuses.
+var _slot_flash := {}
+
+
+func flash_slot(id: String) -> void:
+	_slot_flash[id] = 1.0
+
+
+## Bottom strip: weapon and passive slots with level pips, like a survivors game,
+## so it's clear what's being built and how close each item is to MAX.
+func _draw_inventory() -> void:
+	var y0 := Arena.BOTTOM + 26.0
+	draw_rect(Rect2(0, Arena.BOTTOM + 24.0, Arena.W, Arena.H - Arena.BOTTOM - 24.0), Color(0.06, 0.06, 0.1, 0.85))
+	var groups := [[RunState.slot_items(true), RunState.WEAPON_SLOTS, 14.0], [RunState.slot_items(false), RunState.PASSIVE_SLOTS, Arena.W / 2.0 + 8.0]]
+	for g in groups:
+		var items: Array = g[0]
+		for i in int(g[1]):
+			var x: float = g[2] + i * 86.0
+			var cell := Rect2(x, y0, 80, 30)
+			if i >= items.size():
+				draw_rect(Rect2(x + 2, y0 + 2, 26, 26), Color(1, 1, 1, 0.08))
+				continue
+			var u: UpgradeData = items[i]
+			var lv := RunState.upgrade_level(u.id)
+			var maxed := lv >= u.max_level
+			var fl: float = _slot_flash.get(u.id, 0.0)
+			if fl > 0.0:
+				draw_rect(cell.grow(3), Color(0.98, 0.89, 0.69, fl * 0.6))
+			Pix.icon(self, u.id, Vector2(x + 16, y0 + 16), 2.0)
+			if maxed:
+				_text("MAX", Vector2(x + 36, y0 + 25), 18, Color("f9e2af"))
+			else:
+				for k in u.max_level:
+					var px := x + 36.0 + k * 9.0
+					draw_rect(Rect2(px, y0 + 8, 7, 16), Color("f9e2af") if k < lv else Color(1, 1, 1, 0.18))
+
+
 func _draw_style_meter() -> void:
 	if main.mode != "play":
 		return

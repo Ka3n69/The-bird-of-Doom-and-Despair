@@ -9,21 +9,21 @@ const SAVE_PATH := "user://save.cfg"
 const BIRDS := [
 	{
 		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 3,
-		"tagline": "The all-rounder. Blaster and hammer, nothing fancy.",
+		"tagline": "Brawler. Starts with Heavy Hammer and Hot Hammer: get close and smash.",
 		"body": Color(0.54, 0.86, 0.92), "wing": Color(0.42, 0.74, 0.84),
-		"mods": {}, "start": [],
+		"mods": {}, "start": ["heavy_hammer", "hot_hammer"],
 	},
 	{
 		"id": "boomer", "name": "BOOMER", "cost": 40, "hearts": 4,
-		"tagline": "Heavy tank. Starts with a Rocket Pod. 4 hearts, slow blaster, falls fast.",
+		"tagline": "Heavy tank. Starts with Rocket Pod and Heavy Rounds. 4 hearts, slow blaster.",
 		"body": Color("fab387"), "wing": Color("e07a4f"),
-		"mods": {"fire_interval": 1.3, "gravity": 1.12, "hammer_damage": 1.3}, "start": ["rocket_pod"],
+		"mods": {"fire_interval": 1.3, "gravity": 1.12, "hammer_damage": 1.3}, "start": ["rocket_pod", "heavy_rounds"],
 	},
 	{
 		"id": "zip", "name": "ZIP", "cost": 90, "hearts": 3,
-		"tagline": "Glass cannon. Starts with a Beamer. Shoots like crazy, hammer recharges fast.",
+		"tagline": "Glass cannon. Starts with Beamer and Rapid Fire. Shoots like crazy.",
 		"body": Color("f5c2e7"), "wing": Color("cba6f7"),
-		"mods": {"fire_interval": 0.7, "thrust": 1.1, "hammer_cooldown": 0.85}, "start": ["beamer"],
+		"mods": {"fire_interval": 0.7, "thrust": 1.1, "hammer_cooldown": 0.85}, "start": ["beamer", "rapid_fire"],
 	},
 ]
 

@@ -133,6 +133,7 @@ func _ready() -> void:
 	pickups_node = Node2D.new()
 	world.add_child(pickups_node)
 	Events.second_wind.connect(_on_second_wind)
+	Events.item_maxed.connect(_on_item_maxed)
 	weapons = Weapons.new()
 	weapons.main = self
 	world.add_child(weapons)
@@ -1109,10 +1110,9 @@ func _roll_rarity() -> int:
 func _roll_upgrades(count: int) -> Array:
 	var options: Array = []
 	var evolutions: Array = []
-	var weapons_owned := 0
-	for u in Catalog.UPGRADES:
-		if u.is_weapon() and RunState.upgrade_level(u.id) > 0:
-			weapons_owned += 1
+	var weapons_owned := RunState.slot_items(true).size()
+	var passives_owned := RunState.slot_items(false).size()
+	var owned: Array = []
 	for u in Catalog.UPGRADES:
 		if RunState.upgrade_level(u.id) >= u.max_level:
 			continue
@@ -1130,19 +1130,27 @@ func _roll_upgrades(count: int) -> Array:
 			if ready:
 				evolutions.append(u)
 			continue
-		if u.is_weapon() and RunState.upgrade_level(u.id) == 0 and weapons_owned >= 4:
-			continue
+		# full slots: only items you already have can still level up
+		if u.takes_slot() and RunState.upgrade_level(u.id) == 0:
+			if u.is_weapon() and weapons_owned >= RunState.WEAPON_SLOTS:
+				continue
+			if not u.is_weapon() and passives_owned >= RunState.PASSIVE_SLOTS:
+				continue
 		# stack-forever picks only show up once the build is mostly done
 		if u.id.begins_with("infinite_") and RunState.level < 30:
 			continue
-		options.append(u)
+		if RunState.upgrade_level(u.id) > 0 and u.takes_slot():
+			owned.append(u)
+		else:
+			options.append(u)
 	options.shuffle()
+	owned.shuffle()
 	evolutions.shuffle()
 	var out: Array = evolutions.slice(0, 1)
-	for u in options:
-		if out.size() >= count:
-			break
-		out.append(u)
+	# items you already own come up more often, so builds can actually be maxed
+	while out.size() < count and not (owned.is_empty() and options.is_empty()):
+		var from_owned := not owned.is_empty() and (options.is_empty() or randf() < 0.6)
+		out.append(owned.pop_back() if from_owned else options.pop_back())
 	out.shuffle()
 	return out
 
@@ -1397,6 +1405,19 @@ func _collect_pickup(p: Pickup) -> void:
 		Juice.burst(bird.position, Color("f9e2af"), 30, 500.0)
 		Sfx.play("powerup", 0.0)
 		Style.add(40.0, "+ CHEST")
+
+
+func _on_item_maxed(u: UpgradeData) -> void:
+	var gold := Color("f9e2af")
+	Juice.popup("%s MAXED!" % u.title.to_upper(), bird.position + Vector2(110, -120), gold, 44)
+	Juice.popup("+10% ALL DAMAGE", bird.position + Vector2(110, -70), Color("a6e3a1"), 32)
+	Juice.ring(bird.position, 220.0, gold)
+	Juice.burst(bird.position, gold, 40, 700.0)
+	Juice.flash(gold, 0.2)
+	Juice.hitstop(0.06)
+	Sfx.play("rankup", 0.0, 0.0, 1.4)
+	Style.add(80.0, "+ MAXED")
+	hud.flash_slot(u.id)
 
 
 func _on_second_wind() -> void:

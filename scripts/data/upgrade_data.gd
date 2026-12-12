@@ -23,5 +23,11 @@ func is_evolution() -> bool:
 	return not requires.is_empty()
 
 
+## Takes an inventory slot: everything except evolutions (they replace their
+## ingredients' slots), heals and the stack-forever picks.
+func takes_slot() -> bool:
+	return not is_evolution() and mode != "heal" and not id.begins_with("infinite_")
+
+
 func is_weapon() -> bool:
 	return stat in ["rockets", "well", "beam", "shield", "bouncer", "ring", "lightning", "mines", "screech"]

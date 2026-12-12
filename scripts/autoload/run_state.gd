@@ -240,8 +240,29 @@ func upgrade_level(id: String) -> int:
 
 
 ## mult comes from rarity: rare and legendary picks give more of the same stat.
+## Inventory limits: a few items maxed beats many items half-done.
+const WEAPON_SLOTS := 4
+const PASSIVE_SLOTS := 4
+## Every item taken to max level grants this much extra damage (all sources).
+const MASTERY_BONUS := 1.1
+
+
+func slot_items(weapons: bool) -> Array:
+	var out: Array = []
+	for u in Catalog.UPGRADES:
+		if upgrade_level(u.id) > 0 and u.takes_slot() and u.is_weapon() == weapons:
+			out.append(u)
+	return out
+
+
 func apply_upgrade(u: UpgradeData, mult := 1.0) -> void:
 	upgrades[u.id] = upgrade_level(u.id) + 1
+	# mastery: maxing an item out makes everything hit harder
+	if u.takes_slot() and upgrade_level(u.id) >= u.max_level and u.max_level < 50:
+		stats["bullet_damage"] = stat("bullet_damage") * MASTERY_BONUS
+		stats["hammer_damage"] = stat("hammer_damage") * MASTERY_BONUS
+		count("mastered")
+		Events.item_maxed.emit(u)
 	match u.mode:
 		"add":
 			stats[u.stat] = stat(u.stat) + u.amount * mult
