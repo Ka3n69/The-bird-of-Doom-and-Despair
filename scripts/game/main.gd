@@ -77,9 +77,52 @@ var touches := {}
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			# a tap on the pick bar picks; it doesn't count as holding to fly
+			var slot := pick_slot_at(event.position) if mode == "play" and not get_tree().paused else -1
+			if slot >= 0:
+				pick_powerup(slot)
+				get_viewport().set_input_as_handled()
+				return
 			touches[event.index] = true
 		else:
 			touches.erase(event.index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var slot := pick_slot_at(event.position) if mode == "play" and not get_tree().paused else -1
+			if slot >= 0:
+				ui_mouse_hold = true
+				pick_powerup(slot)
+		else:
+			ui_mouse_hold = false
+	elif event is InputEventKey and event.pressed and not event.echo and mode == "play" and not get_tree().paused:
+		# PC: 1 / 2 take a pick, 3 rolls new picks
+		match event.physical_keycode:
+			KEY_1, KEY_KP_1:
+				pick_powerup(0)
+			KEY_2, KEY_KP_2:
+				pick_powerup(1)
+			KEY_3, KEY_KP_3:
+				pick_powerup(2)
+
+
+var _auto_pick_t := 0.0
+## True while a mouse button that started on the pick bar is held, so a click
+## on a pick doesn't also make the bird thrust.
+var ui_mouse_hold := false
+
+
+## Index of the pick-bar slot at a screen point (0, 1, 2 = new picks), or -1.
+func pick_slot_at(p: Vector2) -> int:
+	if not gate_active() or p.y < Arena.BOTTOM:
+		return -1
+	if p.x < PICK_W + 12.0:
+		return 0
+	if p.x < 2.0 * PICK_W + 24.0:
+		return 1
+	return 2
+
+
+const PICK_W := 300.0
 
 
 func touching() -> bool:
@@ -698,7 +741,6 @@ func _edge_laser(delta: float) -> void:
 func _collisions() -> void:
 	var enemies := enemies_node.get_children()
 	var graze := Bird.HITBOX + 38.0
-	var ward := gate_ward()
 	for b in pool.bullets:
 		if not b.active:
 			continue
@@ -708,9 +750,6 @@ func _collisions() -> void:
 				if overdrive_t > 0.0:
 					_block(b.position, false)
 					Style.add(6.0, "+ BLOCK")
-					b.deactivate()
-				elif ward:
-					Juice.burst(b.position, Color("89dceb"), 6, 300.0)
 					b.deactivate()
 				elif bird.hurt(b.damage):
 					b.deactivate()
@@ -766,9 +805,12 @@ func _collisions() -> void:
 				charge_overdrive(1.5)
 				Sfx.play("close", -6.0)
 				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
-	for g in orbs_node.get_children():
-		if not g.resolved and g.position.x <= bird.position.x:
-			_take_powerup(g)
+	# test pilot: take a random pick after a moment
+	if _autoplay and gate_active():
+		_auto_pick_t += get_physics_process_delta_time()
+		if _auto_pick_t > 1.0:
+			_auto_pick_t = 0.0
+			pick_powerup(randi() % 2)
 	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 0.25 and gates_allowed():
 		_last_offer_check = _clock
 		_offer_powerups()
@@ -1054,8 +1096,9 @@ func _on_level_up_ready() -> void:
 	_offer_powerups()
 
 
-## Level-ups never pause the game: a gate split into a top and bottom zone
-## sweeps in, and whichever half the bird flies through is the upgrade it gets.
+## Level-ups never pause the game: two picks show in the bar at the bottom.
+## Press 1 / 2 or tap one to take it, 3 (or the arrows) for new picks.
+## More level-ups queue up and show one after another.
 func _offer_powerups() -> void:
 	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
 		return
@@ -1087,25 +1130,16 @@ func _offer_powerups() -> void:
 	elif best == ChoiceGate.LEGENDARY:
 		hud.show_banner("LEGENDARY PICK!")
 	else:
-		hud.show_banner("LEVEL UP!  PICK A SIDE")
-	g.position = Vector2(Arena.W + ChoiceGate.WIDTH, 0)
+		hud.show_banner("LEVEL UP!  TAP A PICK" if DisplayServer.is_touchscreen_available() else "LEVEL UP!  PRESS 1 OR 2")
+	# the gate is only the offer's data now: hidden, it doesn't move
+	g.visible = false
+	g.set_physics_process(false)
 	orbs_node.add_child(g)
 
 
 func gate_active() -> bool:
 	return orbs_node.get_child_count() > 0
 
-
-## Playtest ask: while a power-up gate is up and not yet picked, enemy bullets
-## can't hurt the bird. Obstacles and enemy bodies still can, so obstacles stay
-## independent of level-ups.
-func gate_ward() -> bool:
-	if RunState.tutorial:
-		return false
-	for g in orbs_node.get_children():
-		if not g.resolved:
-			return true
-	return false
 
 
 func _roll_rarity() -> int:
@@ -1169,20 +1203,29 @@ func _roll_upgrades(count: int) -> Array:
 	return out
 
 
-func _take_powerup(g: ChoiceGate) -> void:
+## Take pick 0 or 1 of the current offer, or 2 for new picks.
+func pick_powerup(i: int) -> void:
+	for g in orbs_node.get_children():
+		if not g.resolved:
+			_take_powerup(g, i)
+			return
+
+
+func _take_powerup(g: ChoiceGate, i: int) -> void:
 	g.resolved = true
-	if g.is_skip(bird.position.y):
+	var y := Arena.TOP + 10.0 if i == 0 else (Arena.BOTTOM - 10.0 if i == 1 else g.mid_y())
+	if i == 2:
 		# skipped: keep the level-up and roll a fresh gate
 		Sfx.play("block", -4.0, 0.05, 1.3)
-		Juice.popup("SKIPPED", bird.position + Vector2(90, -60), Color("cdd6f4"), 34)
+		Juice.popup("NEW PICKS", bird.position + Vector2(90, -60), Color("cdd6f4"), 34)
 		g.queue_free()
-		get_tree().create_timer(0.6).timeout.connect(_offer_powerups)
+		get_tree().create_timer(0.15).timeout.connect(_offer_powerups)
 		return
-	var u := g.pick_for(bird.position.y)
-	var rarity := g.rarity_for(bird.position.y)
+	var u := g.pick_for(y)
+	var rarity := g.rarity_for(y)
 	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
 	RunState.apply_upgrade(u, ChoiceGate.RARITY_MULT[rarity])
-	var cid := g.curse_for(bird.position.y)
+	var cid := g.curse_for(y)
 	if cid != "":
 		_take_curse(cid)
 	RunState.pending_levels -= 1
@@ -1203,7 +1246,7 @@ func _take_powerup(g: ChoiceGate) -> void:
 	Style.add(20.0, "+ POWER UP")
 	g.queue_free()
 	if RunState.pending_levels > 0:
-		get_tree().create_timer(0.8).timeout.connect(_offer_powerups)
+		get_tree().create_timer(0.25).timeout.connect(_offer_powerups)
 
 
 ## Pause button and Esc/P: freezes the run and shows the stats screen.

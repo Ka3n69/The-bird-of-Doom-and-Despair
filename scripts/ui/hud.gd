@@ -157,7 +157,10 @@ func _draw() -> void:
 		if ch >= 1.0 and Style.rank() < 2:
 			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
 	if main.mode == "play":
-		_draw_inventory()
+		if main.gate_active():
+			_draw_pick_bar()
+		else:
+			_draw_inventory()
 	var live: Array = main.bosses.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if not live.is_empty() and main.mode == "play":
 		var hp := 0.0
@@ -254,6 +257,75 @@ func flash_slot(id: String) -> void:
 
 ## Bottom strip: weapon and passive slots with level pips, like a survivors game,
 ## so it's clear what's being built and how close each item is to MAX.
+## Level-up picks in the bottom strip: 1 / 2 (or tap) to take, 3 for new picks.
+func _draw_pick_bar() -> void:
+	var g: ChoiceGate = null
+	for c in main.orbs_node.get_children():
+		if not c.resolved:
+			g = c
+	if g == null:
+		_draw_inventory()
+		return
+	var y0 := Arena.BOTTOM + 4.0
+	var h := Arena.H - y0 - 4.0
+	draw_rect(Rect2(0, Arena.BOTTOM - 34.0, Arena.W, Arena.H - Arena.BOTTOM + 34.0), Color(0.04, 0.04, 0.08, 0.92))
+	var more := RunState.pending_levels - 1
+	var head := "LEVEL UP!  PICK ONE" + ("   (+%d more)" % more if more > 0 else "")
+	var pulse := 0.75 + 0.25 * sin(t * 8.0)
+	_text(head, Vector2(Arena.W / 2.0, Arena.BOTTOM - 8.0), 16, Color(0.98, 0.89, 0.69, pulse), true)
+	var font := ThemeDB.fallback_font
+	for i in 2:
+		var u: UpgradeData = g.top_upgrade if i == 0 else g.bottom_upgrade
+		var rarity: int = g.top_rarity if i == 0 else g.bottom_rarity
+		var curse: String = g.top_curse if i == 0 else g.bottom_curse
+		var x: float = 6.0 + i * (main.PICK_W + 12.0)
+		var r := Rect2(x, y0, main.PICK_W, h)
+		var col: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("1e1e2e")
+		sb.border_color = col
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		draw_style_box(sb, r)
+		# key chip
+		draw_rect(Rect2(x + 6, y0 + 6, 24, 24), Color(col, 0.9))
+		draw_string(font, Vector2(x + 11, y0 + 26), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
+		Pix.icon(self, u.id, Vector2(x + 58, y0 + h / 2.0), 2.5)
+		var tx: float = x + 92.0
+		var tw: float = main.PICK_W - 98.0
+		_fit(font, u.title.to_upper(), Vector2(tx, y0 + 30), 30, tw, col if rarity != ChoiceGate.COMMON else Color.WHITE)
+		var sub := StatsText.preview(u, ChoiceGate.RARITY_MULT[rarity])
+		var sub_col := Color(1, 1, 1, 0.7)
+		if curse != "":
+			sub = "CURSED: " + RunState.CURSES[curse]
+			sub_col = Color("f38ba8")
+		elif rarity != ChoiceGate.COMMON:
+			sub = ChoiceGate.RARITY_NAMES[rarity] + "  " + sub
+		_fit(font, sub, Vector2(tx, y0 + 60), 20, tw, sub_col)
+	# new picks
+	var rx: float = 6.0 + 2.0 * (main.PICK_W + 12.0)
+	var rr := Rect2(rx, y0, Arena.W - rx - 6.0, h)
+	var sb2 := StyleBoxFlat.new()
+	sb2.bg_color = Color("1e1e2e")
+	sb2.border_color = Color("6c7086")
+	sb2.set_border_width_all(3)
+	sb2.set_corner_radius_all(10)
+	draw_style_box(sb2, rr)
+	draw_rect(Rect2(rx + 6, y0 + 6, 24, 24), Color("6c7086"))
+	draw_string(font, Vector2(rx + 11, y0 + 26), "3", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
+	draw_string(font, Vector2(rx, y0 + 52), "NEW", HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 20, Color("cdd6f4"))
+
+
+## One line of text, shrunk (then cut) to fit a width.
+func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: Color) -> void:
+	var sz := size
+	while sz > 20 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
+		sz -= 10
+	while s.length() > 3 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
+		s = s.substr(0, s.length() - 2) + "."
+	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, color)
+
+
 func _draw_inventory() -> void:
 	var y0 := Arena.BOTTOM + 26.0
 	draw_rect(Rect2(0, Arena.BOTTOM + 24.0, Arena.W, Arena.H - Arena.BOTTOM - 24.0), Color(0.06, 0.06, 0.1, 0.85))

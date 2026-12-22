@@ -132,7 +132,7 @@ func _snipe() -> void:
 	if along > 0.0 and off < Bird.HITBOX + 7.0:
 		if main.overdrive_t > 0.0:
 			main._block(bird.position, true)
-		elif not main.gate_ward():
+		else:
 			bird.hurt(0.5)
 
 

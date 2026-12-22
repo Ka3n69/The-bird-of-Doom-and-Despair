@@ -226,7 +226,7 @@ func _events(delta: float) -> void:
 				main.hud.show_banner("HUNT FAILED")
 			event = ""
 		return
-	if RunState.level < 30 or boss_active() or main.gate_active():
+	if RunState.level < 30 or boss_active():
 		return
 	event_t -= delta
 	if event_t > 0.0:
