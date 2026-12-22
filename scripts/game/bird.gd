@@ -210,6 +210,10 @@ func _draw() -> void:
 	_draw_gear(GEAR_BACK, a)
 	Pix.draw(self, sheet, Vector2.ZERO, fr, Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
 	_draw_gear(GEAR_FRONT, a)
+	# bullet ward while a power-up gate is up (see main.gate_ward)
+	if not preview and main.gate_ward():
+		var pulse := 0.5 + 0.5 * sin(anim * 0.6)
+		draw_arc(Vector2.ZERO, radius + 26.0, 0.0, TAU, 32, Color(0.54, 0.86, 0.92, 0.35 + 0.3 * pulse), 4.0)
 	# hitbox core: only this tiny dot gets hit by bullets
 	if not preview:
 		draw_circle(Vector2.ZERO, HITBOX + 2.0, Color(0, 0, 0, 0.8))

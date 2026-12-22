@@ -698,6 +698,7 @@ func _edge_laser(delta: float) -> void:
 func _collisions() -> void:
 	var enemies := enemies_node.get_children()
 	var graze := Bird.HITBOX + 38.0
+	var ward := gate_ward()
 	for b in pool.bullets:
 		if not b.active:
 			continue
@@ -707,6 +708,9 @@ func _collisions() -> void:
 				if overdrive_t > 0.0:
 					_block(b.position, false)
 					Style.add(6.0, "+ BLOCK")
+					b.deactivate()
+				elif ward:
+					Juice.burst(b.position, Color("89dceb"), 6, 300.0)
 					b.deactivate()
 				elif bird.hurt(b.damage):
 					b.deactivate()
@@ -1090,6 +1094,18 @@ func _offer_powerups() -> void:
 
 func gate_active() -> bool:
 	return orbs_node.get_child_count() > 0
+
+
+## Playtest ask: while a power-up gate is up and not yet picked, enemy bullets
+## can't hurt the bird. Obstacles and enemy bodies still can, so obstacles stay
+## independent of level-ups.
+func gate_ward() -> bool:
+	if RunState.tutorial:
+		return false
+	for g in orbs_node.get_children():
+		if not g.resolved:
+			return true
+	return false
 
 
 func _roll_rarity() -> int:
