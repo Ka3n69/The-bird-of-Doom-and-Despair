@@ -180,6 +180,10 @@ func hurt(amount: float) -> bool:
 	return true
 
 
+## Weapon stats that have a gear overlay sprite (assets/pixel/gear).
+const GEAR := ["well", "ring", "rockets", "mines", "bouncer", "shield", "screech", "lightning", "beam"]
+
+
 func _draw() -> void:
 	var a := 1.0
 	if iframes > 0.0 and int(iframes * 16.0) % 2 == 0:
@@ -202,6 +206,13 @@ func _draw() -> void:
 	var sheet := look_id + ("_fly" if thrusting or preview else "_idle")
 	var fr := Pix.loop_frame(sheet, anim / 9.0 * 1.3) if thrusting or preview else 0
 	Pix.draw(self, sheet, Vector2.ZERO, fr, Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
+	# weapon gear worn on the bird (playtest: show what you've picked up).
+	# Each gear sheet shares the bird's 32x32 grid, so it uses the same anchor.
+	if not preview:
+		for st in GEAR:
+			var g: String = "gear_" + st
+			if RunState.stat(st) > 0.0 and Pix.SHEETS.has(g):
+				Pix.draw(self, g, Vector2.ZERO, Pix.loop_frame(g, anim / 9.0), Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
 	# hitbox core: only this tiny dot gets hit by bullets
 	if not preview:
 		draw_circle(Vector2.ZERO, HITBOX + 2.0, Color(0, 0, 0, 0.8))

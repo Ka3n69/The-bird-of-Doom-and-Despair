@@ -3,7 +3,7 @@ extends Enemy
 ## Map bosses. Every boss hovers on the right and cycles its own attack list
 ## (see ORDERS); GRIMBEAK is the original: aimed fans (with a parryable shot),
 ## a spinning spiral, bullet walls, summons and a telegraphed lunge.
-## Below 60% health it enrages: faster and more bullets.
+## Below 45% health it enrages: faster and more bullets.
 
 const NAME := "GRIMBEAK"
 const HOME_X := Arena.W - 150.0
@@ -42,7 +42,13 @@ var _resist_pop := 0.0
 
 
 func min_fight() -> float:
-	return (65.0 if is_final() else 40.0) * (1.0 + 0.1 * RunState.doom)
+	return (45.0 if is_final() else 30.0) * (1.0 + 0.05 * RunState.doom)
+
+
+## Boss bullet speed: follows the run's threat, but capped and a bit slower
+## than normal enemies so boss patterns stay readable (playtest: too hard).
+func _bt() -> float:
+	return minf(RunState.threat(), 1.2) * 0.9
 
 var attack := ""
 var attack_t := 0.0
@@ -109,7 +115,7 @@ func hit(amount: float, _dir := Vector2.ZERO, source := "blaster") -> void:
 	# bosses don't get knocked around
 	super.hit(amount, Vector2.ZERO, source)
 	taken += maxf(0.0, before - hp)
-	if not enraged and hp < max_hp * 0.6 and not dead:
+	if not enraged and hp < max_hp * 0.45 and not dead:
 		enraged = true
 		Juice.popup("ENRAGED!", position + Vector2(-60, -120), Color("f38ba8"), 54)
 		Juice.flash(Color("f38ba8"), 0.25)
@@ -123,7 +129,8 @@ func _physics_process(delta: float) -> void:
 	if not entering:
 		alive_t += delta
 	var bird: Node2D = main.bird
-	var speed := 1.35 if enraged else 1.0
+	# overall attack tempo (playtest: all bosses too hard, so ~20% calmer)
+	var speed := (1.2 if enraged else 1.0) * 0.8
 	if entering:
 		position.x = move_toward(position.x, HOME_X, 260.0 * delta)
 		if position.x <= HOME_X + 1.0:
@@ -153,7 +160,7 @@ func _physics_process(delta: float) -> void:
 				var arms := 4 if enraged else 3
 				for i in arms:
 					var d := Vector2.from_angle(spin + TAU * i / arms)
-					main.pool.fire(position + d * radius, d * 230.0 * RunState.threat(), true, 10.0, 0.5, Color("cba6f7"))
+					main.pool.fire(position + d * radius, d * 230.0 * _bt(), true, 10.0, 0.5, Color("cba6f7"))
 			if attack_t <= 0.0:
 				_rest(0.7)
 		"walls":
@@ -165,7 +172,7 @@ func _physics_process(delta: float) -> void:
 				var y := Arena.TOP + 20.0
 				while y < Arena.BOTTOM:
 					if abs(y - gap_y) > 95.0:
-						main.pool.fire(Vector2(position.x - radius, y), Vector2(-300.0 * RunState.threat(), 0), true, 10.0, 0.5, Color("f38ba8"))
+						main.pool.fire(Vector2(position.x - radius, y), Vector2(-300.0 * _bt(), 0), true, 10.0, 0.5, Color("f38ba8"))
 					y += 44.0
 				Sfx.play("shoot", -4.0, 0.0, 0.5)
 			elif shots_left <= 0:
@@ -182,7 +189,7 @@ func _physics_process(delta: float) -> void:
 			# feathers/shards slanting in from the upper right
 			if fmod(t, 0.1 if enraged else 0.14) < delta:
 				var x := randf_range(Arena.W * 0.3, Arena.W + 220.0)
-				main.pool.fire(Vector2(x, Arena.TOP + 5.0), Vector2(-240.0, 230.0) * RunState.threat(), true, 9.0, 0.5, bullet_col)
+				main.pool.fire(Vector2(x, Arena.TOP + 5.0), Vector2(-240.0, 230.0) * _bt(), true, 9.0, 0.5, bullet_col)
 			if attack_t <= 0.0:
 				_rest(0.6)
 		"ring", "bubble_ring":
@@ -196,7 +203,7 @@ func _physics_process(delta: float) -> void:
 					if absf(wrapf(a - gap_a, -PI, PI)) < 0.38:
 						continue
 					var big := attack == "bubble_ring"
-					main.pool.fire(position + Vector2.from_angle(a) * radius * 0.6, Vector2.from_angle(a) * (170.0 if big else 250.0) * RunState.threat(), true, 15.0 if big else 10.0, 0.5, bullet_col, 0, big and i % 4 == 0)
+					main.pool.fire(position + Vector2.from_angle(a) * radius * 0.6, Vector2.from_angle(a) * (170.0 if big else 250.0) * _bt(), true, 15.0 if big else 10.0, 0.5, bullet_col, 0, big and i % 4 == 0)
 				Sfx.play("shoot", -5.0, 0.1, 0.7)
 				if attack == "ring":
 					Juice.anim("halo_ring", position, 4.0)
@@ -208,7 +215,7 @@ func _physics_process(delta: float) -> void:
 				shots_left -= 1
 				attack_t = 0.32 if enraged else 0.42
 				var d: Vector2 = (main.bird.position - position).normalized()
-				main.pool.fire(position + d * radius, d * 620.0 * RunState.threat(), true, 14.0, 0.5, Color("f9e2af"), 0, shots_left == 0)
+				main.pool.fire(position + d * radius, d * 620.0 * _bt(), true, 14.0, 0.5, Color("f9e2af"), 0, shots_left == 0)
 				Sfx.play("launch", -6.0, 0.1, 1.3)
 			elif shots_left <= 0:
 				_rest(0.5)
@@ -216,7 +223,7 @@ func _physics_process(delta: float) -> void:
 			# a weaving swarm of small shots
 			if fmod(t, 0.08) < delta:
 				var d: Vector2 = (main.bird.position - position).normalized().rotated(sin(t * 7.0) * 0.6)
-				main.pool.fire(position + d * radius, d * 300.0 * RunState.threat(), true, 9.0, 0.5, bullet_col)
+				main.pool.fire(position + d * radius, d * 300.0 * _bt(), true, 9.0, 0.5, bullet_col)
 			if attack_t <= 0.0:
 				_rest(0.6)
 		"cross":
@@ -255,7 +262,7 @@ func _physics_process(delta: float) -> void:
 			if fmod(t, 0.5) < delta:
 				for i in 6:
 					var d := Vector2.from_angle(TAU * i / 6.0 + t)
-					main.pool.fire(position + d * radius, d * 200.0 * RunState.threat(), true, 12.0, 0.5, bullet_col)
+					main.pool.fire(position + d * radius, d * 200.0 * _bt(), true, 12.0, 0.5, bullet_col)
 			if attack_t <= 0.0:
 				_rest(0.6)
 		"split":
@@ -301,7 +308,7 @@ func _physics_process(delta: float) -> void:
 				var y := Arena.TOP + 20.0
 				while y < Arena.BOTTOM:
 					if absf(y - gap_y) > 100.0:
-						main.pool.fire(Vector2(position.x - radius, y), Vector2(-320.0 * RunState.threat(), 0), true, 10.0, 0.5, bullet_col)
+						main.pool.fire(Vector2(position.x - radius, y), Vector2(-320.0 * _bt(), 0), true, 10.0, 0.5, bullet_col)
 					y += 44.0
 			elif shots_left <= 0:
 				shielded = false
