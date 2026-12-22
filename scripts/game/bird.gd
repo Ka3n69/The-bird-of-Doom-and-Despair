@@ -180,8 +180,10 @@ func hurt(amount: float) -> bool:
 	return true
 
 
-## Weapon stats that have a gear overlay sprite (assets/pixel/gear).
-const GEAR := ["well", "ring", "rockets", "mines", "bouncer", "shield", "screech", "lightning", "beam"]
+## Weapon stats that have a gear overlay sprite (assets/pixel/gear), drawn
+## behind the bird (GEAR_BACK) or in front of it (GEAR_FRONT), back to front.
+const GEAR_BACK := ["well", "rockets", "lightning", "beam"]
+const GEAR_FRONT := ["ring", "shield", "bouncer", "mines", "screech"]
 
 
 func _draw() -> void:
@@ -205,17 +207,23 @@ func _draw() -> void:
 	# pixel sprite: flap cycle with flame while thrusting, idle (no flame) otherwise
 	var sheet := look_id + ("_fly" if thrusting or preview else "_idle")
 	var fr := Pix.loop_frame(sheet, anim / 9.0 * 1.3) if thrusting or preview else 0
+	_draw_gear(GEAR_BACK, a)
 	Pix.draw(self, sheet, Vector2.ZERO, fr, Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
-	# weapon gear worn on the bird (playtest: show what you've picked up).
-	# Each gear sheet shares the bird's 32x32 grid, so it uses the same anchor.
-	if not preview:
-		for st in GEAR:
-			var g: String = "gear_" + st
-			if RunState.stat(st) > 0.0 and Pix.SHEETS.has(g):
-				Pix.draw(self, g, Vector2.ZERO, Pix.loop_frame(g, anim / 9.0), Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)
+	_draw_gear(GEAR_FRONT, a)
 	# hitbox core: only this tiny dot gets hit by bullets
 	if not preview:
 		draw_circle(Vector2.ZERO, HITBOX + 2.0, Color(0, 0, 0, 0.8))
 		draw_circle(Vector2.ZERO, HITBOX - 1.0, Color(1, 1, 1, 0.95))
 	if muzzle > 0.0:
 		Pix.draw(self, "muzzle_flash", Vector2(radius + 22, 6), int((1.0 - muzzle / 0.06) * 2.99))
+
+
+## Weapon gear worn on the bird (playtest: show what you've picked up).
+## Each gear sheet shares the bird's 32x32 grid, so it uses the same anchor.
+func _draw_gear(list: Array, a: float) -> void:
+	if preview:
+		return
+	for st in list:
+		var g: String = "gear_" + st
+		if RunState.stat(st) > 0.0 and Pix.SHEETS.has(g):
+			Pix.draw(self, g, Vector2.ZERO, Pix.loop_frame(g, anim / 9.0), Pix.SCALE, 0.0, Color(1, 1, 1, a), false, BODY_ANCHOR)

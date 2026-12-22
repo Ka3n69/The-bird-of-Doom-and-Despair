@@ -195,6 +195,15 @@ const SHEETS := {
 	"heaven_tank_fly": ["res://assets/pixel/enemies/heaven_tank_fly.png", 4, 32, 32, 110],
 	"heaven_warden_elite_fly": ["res://assets/pixel/enemies/heaven_warden_elite_fly.png", 4, 32, 32, 110],
 	"heaven_warden_fly": ["res://assets/pixel/enemies/heaven_warden_fly.png", 4, 32, 32, 110],
+	"gear_beam": ["res://assets/pixel/gear/gear_beam.png", 2, 32, 32, 160],
+	"gear_bouncer": ["res://assets/pixel/gear/gear_bouncer.png", 2, 32, 32, 160],
+	"gear_lightning": ["res://assets/pixel/gear/gear_lightning.png", 2, 32, 32, 160],
+	"gear_mines": ["res://assets/pixel/gear/gear_mines.png", 2, 32, 32, 160],
+	"gear_ring": ["res://assets/pixel/gear/gear_ring.png", 2, 32, 32, 160],
+	"gear_rockets": ["res://assets/pixel/gear/gear_rockets.png", 2, 32, 32, 160],
+	"gear_screech": ["res://assets/pixel/gear/gear_screech.png", 2, 32, 32, 160],
+	"gear_shield": ["res://assets/pixel/gear/gear_shield.png", 2, 32, 32, 160],
+	"gear_well": ["res://assets/pixel/gear/gear_well.png", 2, 32, 32, 160],
 	"zip_idle": ["res://assets/pixel/birds/zip_idle.png", 1, 32, 32, 100],
 }
 
