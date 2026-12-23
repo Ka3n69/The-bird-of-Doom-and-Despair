@@ -284,15 +284,15 @@ func _draw_pick_bar() -> void:
 		var col: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
 		# see-through: the game stays visible behind the card
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.07, 0.11, 0.45)
-		sb.border_color = Color(col, 0.75)
+		sb.bg_color = Color(0.07, 0.07, 0.11, 0.2)
+		sb.border_color = Color(col, 0.5)
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(10)
 		draw_style_box(sb, r)
 		# key chip
-		draw_rect(Rect2(x + 6, y0 + 6, 26, 26), Color(col, 0.9))
+		draw_rect(Rect2(x + 6, y0 + 6, 26, 26), Color(col, 0.7))
 		draw_string(font, Vector2(x + 12, y0 + 27), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
-		Pix.icon(self, u.id, Vector2(x + 60, y0 + h / 2.0 + 6), 2.5)
+		Pix.icon(self, u.id, Vector2(x + 60, y0 + h / 2.0 + 6), 2.5, Color(1, 1, 1, 0.8))
 		var tx: float = x + 96.0
 		var tw: float = r.size.x - 104.0
 		_fit(font, u.title.to_upper(), Vector2(tx, y0 + 42), 30, tw, col if rarity != ChoiceGate.COMMON else Color.WHITE)
