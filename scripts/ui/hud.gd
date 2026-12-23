@@ -216,7 +216,8 @@ func _draw() -> void:
 
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)
-		_text(banner, Vector2(c, 1130), 44, Color(1, 1, 1, a), true)
+		# lifted above the pick cards while they are up
+		_text(banner, Vector2(c, 850.0 if main.gate_active() else 1130.0), 44, Color(1, 1, 1, a), true)
 
 	if main.mode == "over":
 		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(0, 0, 0, 0.6))
@@ -255,9 +256,7 @@ func flash_slot(id: String) -> void:
 	_slot_flash[id] = 1.0
 
 
-## Bottom strip: weapon and passive slots with level pips, like a survivors game,
-## so it's clear what's being built and how close each item is to MAX.
-## Level-up picks in the bottom strip: 1 / 2 (or tap) to take one. No skipping.
+## Level-up picks: two see-through cards, lower left of the arena. 1 / 2 (or tap) to take one.
 func _draw_pick_bar() -> void:
 	var g: ChoiceGate = null
 	for c in main.orbs_node.get_children():
@@ -266,42 +265,45 @@ func _draw_pick_bar() -> void:
 	if g == null:
 		_draw_inventory()
 		return
-	var y0 := Arena.BOTTOM + 4.0
-	var h := Arena.H - y0 - 4.0
-	draw_rect(Rect2(0, Arena.BOTTOM - 34.0, Arena.W, Arena.H - Arena.BOTTOM + 34.0), Color(0.04, 0.04, 0.08, 0.92))
+	# the inventory stays in the bottom strip; the picks float over the arena
+	_draw_inventory()
 	var more := RunState.pending_levels - 1
-	var head := "LEVEL UP!  PICK ONE" + ("   (+%d more)" % more if more > 0 else "")
+	var head := "LEVEL UP!  1 OR 2" + ("  (+%d)" % more if more > 0 else "")
 	var pulse := 0.75 + 0.25 * sin(t * 8.0)
-	_text(head, Vector2(Arena.W / 2.0, Arena.BOTTOM - 8.0), 16, Color(0.98, 0.89, 0.69, pulse), true)
+	var r0: Rect2 = main.PICK_RECTS[0]
+	_text(head, Vector2(r0.position.x + 4, r0.position.y - 10), 18, Color(0.98, 0.89, 0.69, pulse))
 	var font := ThemeDB.fallback_font
 	for i in 2:
 		var u: UpgradeData = g.top_upgrade if i == 0 else g.bottom_upgrade
 		var rarity: int = g.top_rarity if i == 0 else g.bottom_rarity
 		var curse: String = g.top_curse if i == 0 else g.bottom_curse
-		var x: float = 6.0 + i * (main.PICK_W + 12.0)
-		var r := Rect2(x, y0, main.PICK_W, h)
+		var r: Rect2 = main.PICK_RECTS[i]
+		var x := r.position.x
+		var y0 := r.position.y
+		var h := r.size.y
 		var col: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
+		# see-through: the game stays visible behind the card
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("1e1e2e")
-		sb.border_color = col
+		sb.bg_color = Color(0.07, 0.07, 0.11, 0.45)
+		sb.border_color = Color(col, 0.75)
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(10)
 		draw_style_box(sb, r)
 		# key chip
-		draw_rect(Rect2(x + 6, y0 + 6, 24, 24), Color(col, 0.9))
-		draw_string(font, Vector2(x + 11, y0 + 26), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
-		Pix.icon(self, u.id, Vector2(x + 58, y0 + h / 2.0), 2.5)
-		var tx: float = x + 92.0
-		var tw: float = main.PICK_W - 98.0
-		_fit(font, u.title.to_upper(), Vector2(tx, y0 + 30), 30, tw, col if rarity != ChoiceGate.COMMON else Color.WHITE)
+		draw_rect(Rect2(x + 6, y0 + 6, 26, 26), Color(col, 0.9))
+		draw_string(font, Vector2(x + 12, y0 + 27), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
+		Pix.icon(self, u.id, Vector2(x + 60, y0 + h / 2.0 + 6), 2.5)
+		var tx: float = x + 96.0
+		var tw: float = r.size.x - 104.0
+		_fit(font, u.title.to_upper(), Vector2(tx, y0 + 42), 30, tw, col if rarity != ChoiceGate.COMMON else Color.WHITE)
 		var sub := StatsText.preview(u, ChoiceGate.RARITY_MULT[rarity])
-		var sub_col := Color(1, 1, 1, 0.7)
+		var sub_col := Color(1, 1, 1, 0.85)
 		if curse != "":
 			sub = "CURSED: " + RunState.CURSES[curse]
 			sub_col = Color("f38ba8")
 		elif rarity != ChoiceGate.COMMON:
 			sub = ChoiceGate.RARITY_NAMES[rarity] + "  " + sub
-		_fit(font, sub, Vector2(tx, y0 + 60), 20, tw, sub_col)
+		_fit(font, sub, Vector2(tx, y0 + 80), 20, tw, sub_col)
 
 
 ## One line of text, shrunk (then cut) to fit a width.
@@ -311,9 +313,12 @@ func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: C
 		sz -= 10
 	while s.length() > 3 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
 		s = s.substr(0, s.length() - 2) + "."
+	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Color(0, 0, 0, 0.75))
 	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, color)
 
 
+## Bottom strip: weapon and passive slots with level pips, like a survivors game,
+## so it's clear what's being built and how close each item is to MAX.
 func _draw_inventory() -> void:
 	var y0 := Arena.BOTTOM + 26.0
 	draw_rect(Rect2(0, Arena.BOTTOM + 24.0, Arena.W, Arena.H - Arena.BOTTOM - 24.0), Color(0.06, 0.06, 0.1, 0.85))

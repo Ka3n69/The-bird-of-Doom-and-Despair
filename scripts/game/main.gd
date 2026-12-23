@@ -111,12 +111,17 @@ var ui_mouse_hold := false
 
 ## Index of the pick-bar slot at a screen point (0 or 1), or -1.
 func pick_slot_at(p: Vector2) -> int:
-	if not gate_active() or p.y < Arena.BOTTOM:
+	if not gate_active():
 		return -1
-	return 0 if p.x < Arena.W / 2.0 else 1
+	for i in PICK_RECTS.size():
+		if PICK_RECTS[i].has_point(p):
+			return i
+	return -1
 
 
-const PICK_W := 348.0
+## Where the two pick cards sit: stacked, lower left of the arena (Shubham's
+## spot, zone E), see-through so enemies and obstacles show behind them.
+const PICK_RECTS := [Rect2(10, 922, 340, 112), Rect2(10, 1044, 340, 112)]
 
 
 func touching() -> bool:
@@ -1118,13 +1123,9 @@ func _offer_powerups() -> void:
 			g.bottom_curse = RunState.random_curse()
 	var best := maxi(mini(g.top_rarity, 3), mini(g.bottom_rarity, 3))
 	Sfx.play("levelup", -2.0, 0.0, 1.0 + 0.12 * best)
+	# no banner: it would sit on top of the pick cards; the cards show rarity
 	if best == ChoiceGate.EVOLUTION:
-		hud.show_banner("EVOLUTION READY!")
 		Juice.flash(ChoiceGate.RARITY_COLORS[best], 0.15)
-	elif best == ChoiceGate.LEGENDARY:
-		hud.show_banner("LEGENDARY PICK!")
-	else:
-		hud.show_banner("LEVEL UP!  TAP A PICK" if DisplayServer.is_touchscreen_available() else "LEVEL UP!  PRESS 1 OR 2")
 	# the gate is only the offer's data now: hidden, it doesn't move
 	g.visible = false
 	g.set_physics_process(false)
