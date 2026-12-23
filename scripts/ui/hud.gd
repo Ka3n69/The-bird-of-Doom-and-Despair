@@ -257,7 +257,7 @@ func flash_slot(id: String) -> void:
 
 ## Bottom strip: weapon and passive slots with level pips, like a survivors game,
 ## so it's clear what's being built and how close each item is to MAX.
-## Level-up picks in the bottom strip: 1 / 2 (or tap) to take, 3 for new picks.
+## Level-up picks in the bottom strip: 1 / 2 (or tap) to take one. No skipping.
 func _draw_pick_bar() -> void:
 	var g: ChoiceGate = null
 	for c in main.orbs_node.get_children():
@@ -302,18 +302,6 @@ func _draw_pick_bar() -> void:
 		elif rarity != ChoiceGate.COMMON:
 			sub = ChoiceGate.RARITY_NAMES[rarity] + "  " + sub
 		_fit(font, sub, Vector2(tx, y0 + 60), 20, tw, sub_col)
-	# new picks
-	var rx: float = 6.0 + 2.0 * (main.PICK_W + 12.0)
-	var rr := Rect2(rx, y0, Arena.W - rx - 6.0, h)
-	var sb2 := StyleBoxFlat.new()
-	sb2.bg_color = Color("1e1e2e")
-	sb2.border_color = Color("6c7086")
-	sb2.set_border_width_all(3)
-	sb2.set_corner_radius_all(10)
-	draw_style_box(sb2, rr)
-	draw_rect(Rect2(rx + 6, y0 + 6, 24, 24), Color("6c7086"))
-	draw_string(font, Vector2(rx + 11, y0 + 26), "3", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
-	draw_string(font, Vector2(rx, y0 + 52), "NEW", HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 20, Color("cdd6f4"))
 
 
 ## One line of text, shrunk (then cut) to fit a width.

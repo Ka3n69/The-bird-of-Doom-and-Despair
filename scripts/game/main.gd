@@ -95,14 +95,12 @@ func _input(event: InputEvent) -> void:
 		else:
 			ui_mouse_hold = false
 	elif event is InputEventKey and event.pressed and not event.echo and mode == "play" and not get_tree().paused:
-		# PC: 1 / 2 take a pick, 3 rolls new picks
+		# PC: 1 / 2 take a pick (no skipping: you always choose one)
 		match event.physical_keycode:
 			KEY_1, KEY_KP_1:
 				pick_powerup(0)
 			KEY_2, KEY_KP_2:
 				pick_powerup(1)
-			KEY_3, KEY_KP_3:
-				pick_powerup(2)
 
 
 var _auto_pick_t := 0.0
@@ -111,18 +109,14 @@ var _auto_pick_t := 0.0
 var ui_mouse_hold := false
 
 
-## Index of the pick-bar slot at a screen point (0, 1, 2 = new picks), or -1.
+## Index of the pick-bar slot at a screen point (0 or 1), or -1.
 func pick_slot_at(p: Vector2) -> int:
 	if not gate_active() or p.y < Arena.BOTTOM:
 		return -1
-	if p.x < PICK_W + 12.0:
-		return 0
-	if p.x < 2.0 * PICK_W + 24.0:
-		return 1
-	return 2
+	return 0 if p.x < Arena.W / 2.0 else 1
 
 
-const PICK_W := 300.0
+const PICK_W := 348.0
 
 
 func touching() -> bool:
@@ -1097,7 +1091,7 @@ func _on_level_up_ready() -> void:
 
 
 ## Level-ups never pause the game: two picks show in the bar at the bottom.
-## Press 1 / 2 or tap one to take it, 3 (or the arrows) for new picks.
+## Press 1 / 2 or tap one to take it. No skipping.
 ## More level-ups queue up and show one after another.
 func _offer_powerups() -> void:
 	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
@@ -1203,7 +1197,7 @@ func _roll_upgrades(count: int) -> Array:
 	return out
 
 
-## Take pick 0 or 1 of the current offer, or 2 for new picks.
+## Take pick 0 or 1 of the current offer.
 func pick_powerup(i: int) -> void:
 	for g in orbs_node.get_children():
 		if not g.resolved:
@@ -1213,14 +1207,8 @@ func pick_powerup(i: int) -> void:
 
 func _take_powerup(g: ChoiceGate, i: int) -> void:
 	g.resolved = true
-	var y := Arena.TOP + 10.0 if i == 0 else (Arena.BOTTOM - 10.0 if i == 1 else g.mid_y())
-	if i == 2:
-		# skipped: keep the level-up and roll a fresh gate
-		Sfx.play("block", -4.0, 0.05, 1.3)
-		Juice.popup("NEW PICKS", bird.position + Vector2(90, -60), Color("cdd6f4"), 34)
-		g.queue_free()
-		get_tree().create_timer(0.15).timeout.connect(_offer_powerups)
-		return
+	# the offer stores its picks as top (0) and bottom (1)
+	var y := Arena.TOP + 10.0 if i == 0 else Arena.BOTTOM - 10.0
 	var u := g.pick_for(y)
 	var rarity := g.rarity_for(y)
 	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
