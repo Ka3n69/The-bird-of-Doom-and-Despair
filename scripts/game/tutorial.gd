@@ -10,7 +10,7 @@ const STEPS := [
 	["YOU SHOOT BY YOURSELF", "Just steer. Line up with the birds to shoot them, then grab the gems they drop."],
 	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Smash the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
-	["LEVEL UP", "When you level up, two picks show at the bottom. Press 1 or 2 (or tap one) to take it. Extra level-ups wait their turn."],
+	["LEVEL UP", "When you level up, two picks show at the lower left. Press 1 or 2 (or tap one) to take it. Extra level-ups wait their turn."],
 	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get a short OVERDRIVE: nothing can hurt you and you SMASH through walls. Use it well!"],
 	["YOU'RE READY", "Every 25 levels: a boss or a special event. Beat the final boss at level 100 to win and unlock the next map!"],
 ]
@@ -220,9 +220,12 @@ func _draw() -> void:
 		Pix.draw(self, hoop, r[0], Pix.loop_frame(hoop, step_t), Pix.SCALE, 0.0, Color(1, 1, 1, 0.45) if r[1] and not r[2] else Color.WHITE)
 	if step < 0 or step >= STEPS.size():
 		return
-	# instruction card near the bottom of the arena
+	# instruction card near the bottom of the arena; in the level-up lesson it
+	# moves to the top so it doesn't cover the pick cards (lower left)
 	var font := ThemeDB.fallback_font
-	var rect := Rect2(30, Arena.BOTTOM - 200, Arena.W - 60, 180)
+	var py := Arena.TOP + 150.0 if step == GATE_STEP else Arena.BOTTOM - 200.0
+	var rect := Rect2(30, py, Arena.W - 60, 180)
+	_skip.position = Vector2(Arena.W - 230, py + 10.0)
 	Pix.nine(self, "panel_9slice", rect)
 	draw_string(font, rect.position + Vector2(24, 50), "%d/%d  %s" % [step + 1, STEPS.size(), STEPS[step][0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("f9e2af"))
 	draw_multiline_string(font, rect.position + Vector2(24, 92), STEPS[step][1], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48, 30, 4, Color.WHITE)
