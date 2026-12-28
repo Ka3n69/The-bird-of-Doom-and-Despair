@@ -6,12 +6,12 @@ extends Node2D
 
 const STEPS := [
 	["HOLD TO FLY", "Hold anywhere to fly up. Let go to fall. Fly through the 3 rings."],
-	["DODGE THE WALLS", "Walls and zappers can't be killed. Touch one and you lose a heart."],
+	["DODGE THE WALLS", "Walls and zappers can't be bopped. Touch one and you lose a heart."],
 	["YOU SHOOT BY YOURSELF", "Just steer. Line up with the birds to shoot them, then grab the gems they drop."],
-	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Smash the big one!"],
+	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Bonk the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
 	["LEVEL UP", "When you level up, two picks show at the lower left. Press 1 or 2 (or tap one) to take it. Extra level-ups wait their turn."],
-	["OVERDRIVE", "Kill, dodge and combo to raise your style rank. At rank B you get a short OVERDRIVE: nothing can hurt you and you SMASH through walls. Use it well!"],
+	["OVERDRIVE", "Bop, dodge and combo to raise your style rank. At rank B you get a short OVERDRIVE: nothing can hurt you and you bonk through walls. Use it well!"],
 	["YOU'RE READY", "Every 25 levels: a boss or a special event. Beat the final boss at level 100 to win and unlock the next map!"],
 ]
 const GATE_STEP := 5
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_skip = Button.new()
 	_skip.position = Vector2(Arena.W - 230, Arena.BOTTOM - 190)
 	_skip.size = Vector2(180, 50)
-	_skip.add_theme_font_size_override("font_size", 30)
+	_skip.add_theme_font_size_override("font_size", 28)
 	_skip.text = "SKIP"
 	_skip.pressed.connect(finish)
 	layer.add_child(_skip)
@@ -227,5 +227,5 @@ func _draw() -> void:
 	var rect := Rect2(30, py, Arena.W - 60, 180)
 	_skip.position = Vector2(Arena.W - 230, py + 10.0)
 	Pix.nine(self, "panel_9slice", rect)
-	draw_string(font, rect.position + Vector2(24, 50), "%d/%d  %s" % [step + 1, STEPS.size(), STEPS[step][0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("f9e2af"))
-	draw_multiline_string(font, rect.position + Vector2(24, 92), STEPS[step][1], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48, 30, 4, Color.WHITE)
+	draw_string(font, rect.position + Vector2(24, 50), "%d/%d  %s" % [step + 1, STEPS.size(), STEPS[step][0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("f9e2af"))
+	draw_multiline_string(font, rect.position + Vector2(24, 92), STEPS[step][1], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48, 25, 4, Color.WHITE)

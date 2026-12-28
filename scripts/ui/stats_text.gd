@@ -49,11 +49,11 @@ static func rows() -> Array:
 
 static func preview(u: UpgradeData, mult := 1.0) -> String:
 	if u.mode == "heal":
-		return "Hearts  %.1f → %.1f" % [RunState.hearts, min(RunState.max_hearts, RunState.hearts + u.amount * mult)]
+		return "Hearts  %.1f > %.1f" % [RunState.hearts, min(RunState.max_hearts, RunState.hearts + u.amount * mult)]
 	if u.is_evolution():
 		return "EVOLVED"
 	var now := RunState.stat(u.stat)
 	if u.is_weapon() and now <= 0.0:
 		return "NEW WEAPON"
 	var next := now + u.amount * mult if u.mode == "add" else now * pow(u.amount, mult)
-	return "%s  %s → %s" % [LABELS.get(u.stat, u.stat), fmt(u.stat, now), fmt(u.stat, next)]
+	return "%s  %s > %s" % [LABELS.get(u.stat, u.stat), fmt(u.stat, now), fmt(u.stat, next)]

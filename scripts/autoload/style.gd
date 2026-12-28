@@ -5,13 +5,13 @@ extends Node
 signal rank_changed(rank: int, went_up: bool)
 
 const RANKS := [
-	{"letter": "D", "name": "DULL", "color": Color("7f849c"), "at": 0.0},
-	{"letter": "C", "name": "CRUEL", "color": Color("89b4fa"), "at": 120.0},
-	{"letter": "B", "name": "BRUTAL", "color": Color("a6e3a1"), "at": 300.0},
-	{"letter": "A", "name": "APOCALYPTIC", "color": Color("f9e2af"), "at": 550.0},
-	{"letter": "S", "name": "SAVAGE", "color": Color("fab387"), "at": 850.0},
-	{"letter": "SS", "name": "SINISTER", "color": Color("f38ba8"), "at": 1250.0},
-	{"letter": "SSS", "name": "DOOM AND DESPAIR", "color": Color("cba6f7"), "at": 1700.0},
+	{"letter": "D", "name": "DOZY", "color": Color("c9c4ee"), "at": 0.0},
+	{"letter": "C", "name": "COOL", "color": Color("89b4fa"), "at": 120.0},
+	{"letter": "B", "name": "BONKERS", "color": Color("a6e3a1"), "at": 300.0},
+	{"letter": "A", "name": "AWESOME", "color": Color("f9e2af"), "at": 550.0},
+	{"letter": "S", "name": "SUPER", "color": Color("fab387"), "at": 850.0},
+	{"letter": "SS", "name": "SUPER SILLY", "color": Color("f38ba8"), "at": 1250.0},
+	{"letter": "SSS", "name": "TOTALLY GOOFY", "color": Color("cba6f7"), "at": 1700.0},
 ]
 const MAX_POINTS := 2200.0
 

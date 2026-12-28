@@ -250,7 +250,7 @@ func _events(delta: float) -> void:
 					e.hp *= 3.5
 					e.max_hp = e.hp
 				_hunt.append(e)
-			main.hud.show_banner("ELITE HUNT!  KILL ALL 3 IN 15s")
+			main.hud.show_banner("ELITE HUNT!  BOP ALL 3 IN 15s")
 		"rush":
 			event_left = 8.0
 			main.hud.show_banner("GOLD RUSH!")

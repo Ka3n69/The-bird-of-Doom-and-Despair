@@ -308,5 +308,5 @@ func _draw() -> void:
 	if state == 1:
 		draw_arc(Vector2.ZERO, r + 8.0 + timer * 40.0, 0.0, TAU, 32, Color(c, 0.7), 3.0)
 	if max_hp > 1.0 and hp < max_hp:
-		draw_rect(Rect2(-r, -r - 16, r * 2.0, 6), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-r - 1, -r - 17, r * 2.0 + 2, 8), Look.INK)
 		draw_rect(Rect2(-r, -r - 16, r * 2.0 * hp / max_hp, 6), c)

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "blood_feathers"
 title = "Blood Feathers"
-description = "Heal half a heart every so many kills."
+description = "Heal half a heart every so many bops."
 max_level = 3
 stat = "lifesteal"
 mode = "add"

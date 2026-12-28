@@ -5,16 +5,18 @@ extends Control
 var main: Node
 var banner := ""
 var banner_t := 0.0
+var _meter_box := Look.box(Color.TRANSPARENT, Color(Look.STRIP, 0.6), 18, 0)
 var t := 0.0
 var _pause_button: Button
 var _again: Button
 var _birds: Button
+var _mission_box := Look.box(Color.TRANSPARENT, Look.CARD, 20, 0)
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Events.wave_started.connect(func(s: int, w: int): _show_banner("STAGE %d  ·  WAVE %d" % [s, w]))
 	Events.wave_cleared.connect(func(_s: int, _w: int): _show_banner("WAVE CLEAR"))
 	Events.stage_cleared.connect(func(s: int): _show_banner("STAGE %d CLEAR" % s))
@@ -48,11 +50,7 @@ func _over_button(text: String, pos: Vector2, border: Color) -> Button:
 	b.position = pos
 	b.size = Vector2(Arena.W - 280, 105)
 	b.add_theme_font_size_override("font_size", Pix.fs(40))
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("1e1e2e")
-	st.border_color = border
-	st.set_border_width_all(4)
-	st.set_corner_radius_all(20)
+	var st := Look.box(border)
 	for k in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(k, st)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -84,12 +82,23 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Blackletter pixel title (Jacquard 12, crisp at multiples of 12).
-func _title(s: String, pos: Vector2, size: int, color: Color) -> void:
+const TITLE_COLORS := [Color("ff5d8f"), Color("ffb52e"), Color("ffe14d"), Color("4fe0b0"), Color("58c9ff")]
+
+
+## The game's name: big bouncing letters, each its own colour.
+func _title(s: String, pos: Vector2, size: int) -> void:
 	var font: Font = Pix.title_font
-	var p := pos - Vector2(font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0, 0)
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(0, 0, 0, 0.8))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var x := pos.x - font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	var spots: Array = []
+	for i in s.length():
+		var p := Vector2(x, pos.y + sin(t * 3.0 + i * 0.7) * 5.0)
+		spots.append(p)
+		x += font.get_string_size(s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		draw_string_outline(font, p + Vector2(0, 7), s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, 26, Look.INK)
+	for i in s.length():
+		draw_string_outline(font, spots[i], s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, 12, Color.WHITE)
+	for i in s.length():
+		draw_string(font, spots[i], s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, TITLE_COLORS[i % TITLE_COLORS.size()])
 
 
 func _text(s: String, pos: Vector2, size: int, color := Color.WHITE, center := false) -> void:
@@ -98,7 +107,7 @@ func _text(s: String, pos: Vector2, size: int, color := Color.WHITE, center := f
 	var p := pos
 	if center:
 		p.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(0, 0, 0, 0.8 * color.a))
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(Look.INK, color.a))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
@@ -119,12 +128,12 @@ func _heart_points(center: Vector2, scale: float, left_half_only: bool) -> Packe
 func _draw() -> void:
 	var c := Arena.W / 2.0
 	if main.mode == "title":
-		_title("The Bird of", Vector2(c, 150), 48, Color("89dceb"))
-		_title("Doom and Despair", Vector2(c, 214), 60, Color("f38ba8"))
+		_title("BONK BIRD", Vector2(c, 200), 104)
+		draw_style_box(_mission_box, Rect2(22, 230, 350, 112))
 		_text("MISSIONS", Vector2(40, 258), 20, Color("f9e2af"))
 		var my := 284.0
 		for m in Meta.missions:
-			_text("· %s   +%d" % [m["text"], m["reward"]], Vector2(40, my), 20, Color(1, 1, 1, 0.75))
+			_text("· %s   +%d" % [m["text"], m["reward"]], Vector2(40, my), 20)
 			my += 26.0
 		return
 
@@ -171,7 +180,7 @@ func _draw() -> void:
 			mx += bb.max_hp
 			rage = rage or bb.enraged
 		var r := Rect2(40, 1206, Arena.W - 80, 18)
-		draw_rect(r.grow(4), Color(0, 0, 0, 0.6))
+		draw_rect(r.grow(4), Look.INK)
 		draw_rect(Rect2(r.position, Vector2(r.size.x * hp / mx, r.size.y)), Color("f38ba8") if rage else Color("cba6f7"))
 		var bn: String = live[0].boss_name() if not live.is_empty() else ""
 		var nm: String = bn if main.bosses.size() <= 1 else "TWIN %s  ·  %d LEFT" % [bn, live.size()]
@@ -217,18 +226,21 @@ func _draw() -> void:
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)
 		# lifted above the pick cards while they are up
-		_text(banner, Vector2(c, 850.0 if main.gate_active() else 1130.0), 44, Color(1, 1, 1, a), true)
+		var bs := 44
+		while bs > 20 and ThemeDB.fallback_font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, Pix.fs(bs)).x > Arena.W - 30.0:
+			bs -= 4
+		_text(banner, Vector2(c, 850.0 if main.gate_active() else 1130.0), bs, Color(1, 1, 1, a), true)
 
 	if main.mode == "over":
-		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(Look.INK, 0.72))
 		if RunState.won:
 			_text("VICTORY", Vector2(c, 470), 96, Color("f9e2af"), true)
 			if RunState.endless:
 				_text("Endless HEAT %d" % RunState.heat, Vector2(c, 395), 32, Color("fab387"), true)
 		else:
-			_text("DOOMED", Vector2(c, 470), 96, Color("f38ba8"), true)
+			_text("BONKED!", Vector2(c, 470), 96, Color("f38ba8"), true)
 		_text("Stage %d  ·  Wave %d" % [RunState.stage, RunState.wave], Vector2(c, 580), 36, Color.WHITE, true)
-		_text("%d kills  ·  level %d  ·  %ds" % [RunState.kills, RunState.level, int(RunState.time)], Vector2(c, 640), 32, Color(1, 1, 1, 0.75), true)
+		_text("%d bops  ·  level %d  ·  %ds" % [RunState.kills, RunState.level, int(RunState.time)], Vector2(c, 640), 32, Color(1, 1, 1, 0.75), true)
 		if Meta.daily:
 			var dl := "NEW DAILY BEST!" if Meta.daily_new_best else "Daily best %d" % Meta.daily_best
 			_text(dl, Vector2(c, 420), 30, Color("89b4fa"), true)
@@ -284,14 +296,14 @@ func _draw_pick_bar() -> void:
 		var col: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
 		# see-through: the game stays visible behind the card
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.07, 0.11, 0.2)
-		sb.border_color = Color(col, 0.5)
+		sb.bg_color = Color(Look.STRIP, 0.55)
+		sb.border_color = Color(col, 0.8)
 		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(10)
+		sb.set_corner_radius_all(20)
 		draw_style_box(sb, r)
 		# key chip
 		draw_rect(Rect2(x + 6, y0 + 6, 26, 26), Color(col, 0.7))
-		draw_string(font, Vector2(x + 12, y0 + 27), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("11111b"))
+		draw_string(font, Vector2(x + 12, y0 + 27), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
 		Pix.icon(self, u.id, Vector2(x + 60, y0 + h / 2.0 + 6), 2.5, Color(1, 1, 1, 0.8))
 		var tx: float = x + 96.0
 		var tw: float = r.size.x - 104.0
@@ -309,11 +321,11 @@ func _draw_pick_bar() -> void:
 ## One line of text, shrunk (then cut) to fit a width.
 func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: Color) -> void:
 	var sz := size
-	while sz > 20 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
-		sz -= 10
+	while sz > 15 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
+		sz -= 1
 	while s.length() > 3 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
 		s = s.substr(0, s.length() - 2) + "."
-	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Color(0, 0, 0, 0.75))
+	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Look.INK)
 	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, color)
 
 
@@ -321,7 +333,7 @@ func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: C
 ## so it's clear what's being built and how close each item is to MAX.
 func _draw_inventory() -> void:
 	var y0 := Arena.BOTTOM + 26.0
-	draw_rect(Rect2(0, Arena.BOTTOM + 24.0, Arena.W, Arena.H - Arena.BOTTOM - 24.0), Color(0.06, 0.06, 0.1, 0.85))
+	draw_rect(Rect2(0, Arena.BOTTOM + 24.0, Arena.W, Arena.H - Arena.BOTTOM - 24.0), Look.STRIP)
 	var groups := [[RunState.slot_items(true), RunState.WEAPON_SLOTS, 14.0], [RunState.slot_items(false), RunState.PASSIVE_SLOTS, Arena.W / 2.0 + 8.0]]
 	for g in groups:
 		var items: Array = g[0]
@@ -353,7 +365,7 @@ func _draw_style_meter() -> void:
 	var col: Color = info["color"]
 	var x := Arena.W - 250.0
 	var y := Arena.TOP + 16.0
-	draw_rect(Rect2(x - 12, y, 250, 112), Color(0, 0, 0, 0.35))
+	draw_style_box(_meter_box, Rect2(x - 12, y, 250, 112))
 	var wobble := sin(t * 10.0) * (1.5 + Style.rank())
 	_text(info["letter"], Vector2(x + wobble * 0.3, y + 62), 60, col)
 	_text(info["name"], Vector2(x + 4, y + 92), 20 if info["name"].length() > 12 else 24, col)

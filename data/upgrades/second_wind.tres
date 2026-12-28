@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "second_wind"
 title = "Second Wind"
-description = "Once per run, come back from a killing blow with half a heart."
+description = "Once per run, come back from a knockout with half a heart."
 max_level = 1
 stat = "second_wind"
 mode = "add"

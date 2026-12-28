@@ -9,7 +9,7 @@ const SAVE_PATH := "user://save.cfg"
 const BIRDS := [
 	{
 		"id": "grit", "name": "GRIT", "cost": 0, "hearts": 3,
-		"tagline": "Brawler. Starts with Heavy Hammer and Hot Hammer: get close and smash.",
+		"tagline": "Brawler. Starts with Heavy Hammer and Hot Hammer: get close and bonk.",
 		"body": Color(0.54, 0.86, 0.92), "wing": Color(0.42, 0.74, 0.84),
 		"mods": {}, "start": ["heavy_hammer", "hot_hammer"],
 	},
@@ -57,11 +57,11 @@ const TRACK_COSTS := [15, 30, 50, 80, 120]
 ## Mission kinds: text, counter, base target, base reward. All are "in one run".
 ## Targets and rewards grow with how many missions you have finished.
 const MISSION_KINDS := {
-	"kills": ["Kill %d enemies", "kills", 40, 10],
+	"kills": ["Bop %d enemies", "kills", 40, 10],
 	"parry": ["Parry %d shots", "parry", 3, 12],
 	"risky": ["Grab %d risky gold gems", "risky", 6, 10],
 	"graze": ["Graze %d bullets", "graze", 15, 10],
-	"elite": ["Kill %d elites", "elite", 2, 12],
+	"elite": ["Bop %d elites", "elite", 2, 12],
 	"combo": ["Hit a x%d combo", "max_combo", 20, 10],
 	"stage": ["Reach stage %d", "stage", 2, 15],
 	"boss": ["Beat %s %%d time(s)" % "GRIMBEAK", "boss", 1, 20],
@@ -73,8 +73,8 @@ const UNLOCKS := {
 	"gravity_well": ["Beat GRIMBEAK once", "bosses_beaten", 1],
 	"beamer": ["Reach level 25 in a run", "best_level", 25],
 	"bubble_shield": ["Survive 5 minutes in one run", "best_time", 300],
-	"piercing": ["Kill 500 enemies in total", "total_kills", 500],
-	"volatile": ["Kill 1,500 enemies in total", "total_kills", 1500],
+	"piercing": ["Bop 500 enemies in total", "total_kills", 500],
+	"volatile": ["Bop 1,500 enemies in total", "total_kills", 1500],
 	"blood_feathers": ["Parry 25 shots in total", "total_parry", 25],
 	"infinite_damage": ["Win a run (beat a final boss)", "wins", 1],
 	"infinite_hammer": ["Win a run (beat a final boss)", "wins", 1],

@@ -36,7 +36,7 @@ func _ready() -> void:
 
 	_upgrades = RichTextLabel.new()
 	_upgrades.bbcode_enabled = true
-	_upgrades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_upgrades.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_upgrades.position = Vector2(56, 880)
 	_upgrades.size = Vector2(Arena.W - 112, 130)
 	_upgrades.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -49,11 +49,7 @@ func _ready() -> void:
 	resume.position = Vector2(60, 1020)
 	resume.custom_minimum_size = Vector2(340, 110)
 	resume.add_theme_font_size_override("font_size", Pix.fs(44))
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color("1e1e2e")
-	s.border_color = Color("a6e3a1")
-	s.set_border_width_all(4)
-	s.set_corner_radius_all(20)
+	var s := Look.box(Color("a6e3a1"))
 	resume.add_theme_stylebox_override("normal", s)
 	resume.add_theme_stylebox_override("hover", s)
 	resume.add_theme_stylebox_override("pressed", s)
@@ -121,15 +117,15 @@ func open() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-400, -400, Arena.W + 800, Arena.H + 800), Color(0.02, 0.02, 0.05, 0.94))
+	draw_rect(Rect2(-400, -400, Arena.W + 800, Arena.H + 800), Look.DIM)
 
 
 ## Stats as a table on a solid dark panel, so the game behind never hides them.
 func _draw_table() -> void:
 	var r := TABLE
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("11111b")
-	bg.border_color = Color("45475a")
+	bg.bg_color = Look.STRIP
+	bg.border_color = Look.PANEL
 	bg.set_border_width_all(3)
 	bg.set_corner_radius_all(14)
 	_table.draw_style_box(bg, r)
@@ -138,7 +134,7 @@ func _draw_table() -> void:
 	var font := ThemeDB.fallback_font
 	var pad := 22.0
 	var row_h := minf(44.0, (r.size.y - 16.0) / _rows.size())
-	var fsz := 30 if row_h >= 34.0 else 20
+	var fsz := 26 if row_h >= 34.0 else 19
 	var y := r.position.y + 8.0
 	for i in _rows.size():
 		var rr := Rect2(r.position.x + 6, y, r.size.x - 12, row_h)

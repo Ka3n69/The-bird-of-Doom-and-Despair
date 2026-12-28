@@ -31,7 +31,7 @@ window/handheld/orientation=1
 
 [gui]
 
-theme/custom_font="res://assets/fonts/Jersey10-Regular.ttf"
+theme/custom_font="res://assets/fonts/Fredoka-SemiBold.ttf"
 
 [input_devices]
 
