@@ -166,10 +166,7 @@ func _draw() -> void:
 		if ch >= 1.0 and Style.rank() < 2:
 			_text("OVERDRIVE READY: REACH B RANK", Vector2(24, 178), 18, Color(g2, 0.7))
 	if main.mode == "play":
-		if main.gate_active():
-			_draw_pick_bar()
-		else:
-			_draw_inventory()
+		_draw_inventory()
 	var live: Array = main.bosses.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if not live.is_empty() and main.mode == "play":
 		var hp := 0.0
@@ -225,11 +222,10 @@ func _draw() -> void:
 
 	if banner_t > 0.0 and main.mode == "play":
 		var a := clampf(banner_t * 2.0, 0.0, 1.0)
-		# lifted above the pick cards while they are up
 		var bs := 44
 		while bs > 20 and ThemeDB.fallback_font.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, Pix.fs(bs)).x > Arena.W - 30.0:
 			bs -= 4
-		_text(banner, Vector2(c, 850.0 if main.gate_active() else 1130.0), bs, Color(1, 1, 1, a), true)
+		_text(banner, Vector2(c, 1130), bs, Color(1, 1, 1, a), true)
 
 	if main.mode == "over":
 		draw_rect(Rect2(0, 0, Arena.W, Arena.H), Color(Look.INK, 0.72))
@@ -266,67 +262,6 @@ var _slot_flash := {}
 
 func flash_slot(id: String) -> void:
 	_slot_flash[id] = 1.0
-
-
-## Level-up picks: two see-through cards, lower left of the arena. 1 / 2 (or tap) to take one.
-func _draw_pick_bar() -> void:
-	var g: ChoiceGate = null
-	for c in main.orbs_node.get_children():
-		if not c.resolved:
-			g = c
-	if g == null:
-		_draw_inventory()
-		return
-	# the inventory stays in the bottom strip; the picks float over the arena
-	_draw_inventory()
-	var more := RunState.pending_levels - 1
-	var head := "LEVEL UP!  1 OR 2" + ("  (+%d)" % more if more > 0 else "")
-	var pulse := 0.75 + 0.25 * sin(t * 8.0)
-	var r0: Rect2 = main.PICK_RECTS[0]
-	_text(head, Vector2(r0.position.x + 4, r0.position.y - 10), 18, Color(0.98, 0.89, 0.69, pulse))
-	var font := ThemeDB.fallback_font
-	for i in 2:
-		var u: UpgradeData = g.top_upgrade if i == 0 else g.bottom_upgrade
-		var rarity: int = g.top_rarity if i == 0 else g.bottom_rarity
-		var curse: String = g.top_curse if i == 0 else g.bottom_curse
-		var r: Rect2 = main.PICK_RECTS[i]
-		var x := r.position.x
-		var y0 := r.position.y
-		var h := r.size.y
-		var col: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
-		# see-through: the game stays visible behind the card
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(Look.STRIP, 0.55)
-		sb.border_color = Color(col, 0.8)
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(20)
-		draw_style_box(sb, r)
-		# key chip
-		draw_rect(Rect2(x + 6, y0 + 6, 26, 26), Color(col, 0.7))
-		draw_string(font, Vector2(x + 12, y0 + 27), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
-		Pix.icon(self, u.id, Vector2(x + 60, y0 + h / 2.0 + 6), 2.5, Color(1, 1, 1, 0.8))
-		var tx: float = x + 96.0
-		var tw: float = r.size.x - 104.0
-		_fit(font, u.title.to_upper(), Vector2(tx, y0 + 42), 30, tw, col if rarity != ChoiceGate.COMMON else Color.WHITE)
-		var sub := StatsText.preview(u, ChoiceGate.RARITY_MULT[rarity])
-		var sub_col := Color(1, 1, 1, 0.85)
-		if curse != "":
-			sub = "CURSED: " + RunState.CURSES[curse]
-			sub_col = Color("f38ba8")
-		elif rarity != ChoiceGate.COMMON:
-			sub = ChoiceGate.RARITY_NAMES[rarity] + "  " + sub
-		_fit(font, sub, Vector2(tx, y0 + 80), 20, tw, sub_col)
-
-
-## One line of text, shrunk (then cut) to fit a width.
-func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: Color) -> void:
-	var sz := size
-	while sz > 15 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
-		sz -= 1
-	while s.length() > 3 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
-		s = s.substr(0, s.length() - 2) + "."
-	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Look.INK)
-	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, color)
 
 
 ## Bottom strip: weapon and passive slots with level pips, like a survivors game,

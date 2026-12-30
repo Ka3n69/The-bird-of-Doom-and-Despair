@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	if preview:
 		return
 	iframes = max(0.0, iframes - delta)
-	thrusting = (Input.is_action_pressed("thrust") and not main.ui_mouse_hold) or main.touching()
+	thrusting = Input.is_action_pressed("thrust") or main.touching()
 	if autoplay:
 		# Test pilot: weave up and down through the middle of the screen.
 		thrusting = position.y > _pilot_goal() and vel_y > -300.0

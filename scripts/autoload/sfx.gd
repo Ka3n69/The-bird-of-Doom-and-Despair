@@ -17,6 +17,9 @@ const SOUNDS := {
 	"start": preload("res://assets/sfx/start.wav"),
 	"powerup": preload("res://assets/sfx/powerup.wav"),
 	"block": preload("res://assets/sfx/block.wav"),
+	"tick": preload("res://assets/sfx/tick.wav"),
+	"ding": preload("res://assets/sfx/ding.wav"),
+	"jackpot": preload("res://assets/sfx/jackpot.wav"),
 }
 
 const MUSIC := preload("res://assets/music/placeholder_loop_128bpm.wav")

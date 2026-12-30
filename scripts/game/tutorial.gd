@@ -10,7 +10,7 @@ const STEPS := [
 	["YOU SHOOT BY YOURSELF", "Just steer. Line up with the birds to shoot them, then grab the gems they drop."],
 	["HAMMER TIME", "Fly close to an enemy and your hammer swings by itself. Bonk the big one!"],
 	["PARRY!", "Pink shots can be hit back. Let your hammer swing at the pink shot."],
-	["LEVEL UP", "When you level up, two picks show at the lower left. Press 1 or 2 (or tap one) to take it. Extra level-ups wait their turn."],
+	["LEVEL UP", "When you level up, the game stops and 3 picks spin in. Press 1, 2 or 3 (or tap a card) to take one."],
 	["OVERDRIVE", "Bop, dodge and combo to raise your style rank. At rank B you get a short OVERDRIVE: nothing can hurt you and you bonk through walls. Use it well!"],
 	["YOU'RE READY", "Every 25 levels: a boss or a special event. Beat the final boss at level 100 to win and unlock the next map!"],
 ]
@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 			elif _alive() == 0:
 				_enemy("shooter", Arena.H * 0.45, 8.0)
 		5:
-			if step_t > 1.0 and RunState.pending_levels <= 0 and main.orbs_node.get_child_count() == 0:
+			if step_t > 1.0 and RunState.pending_levels <= 0 and not main.level_screen.visible:
 				_next()
 		6:
 			if step_t > 8.0:
@@ -220,10 +220,9 @@ func _draw() -> void:
 		Pix.draw(self, hoop, r[0], Pix.loop_frame(hoop, step_t), Pix.SCALE, 0.0, Color(1, 1, 1, 0.45) if r[1] and not r[2] else Color.WHITE)
 	if step < 0 or step >= STEPS.size():
 		return
-	# instruction card near the bottom of the arena; in the level-up lesson it
-	# moves to the top so it doesn't cover the pick cards (lower left)
+	# instruction card near the bottom of the arena
 	var font := ThemeDB.fallback_font
-	var py := Arena.TOP + 150.0 if step == GATE_STEP else Arena.BOTTOM - 200.0
+	var py := Arena.BOTTOM - 200.0
 	var rect := Rect2(30, py, Arena.W - 60, 180)
 	_skip.position = Vector2(Arena.W - 230, py + 10.0)
 	Pix.nine(self, "panel_9slice", rect)
