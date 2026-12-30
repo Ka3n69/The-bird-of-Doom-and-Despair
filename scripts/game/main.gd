@@ -20,6 +20,7 @@ var fx: Fx
 var hud: Hud
 var orbs_node: Node2D
 var stats_panel: StatsPanel
+var level_screen: LevelUpScreen
 var pulse := 0.0
 
 const PALETTES := [
@@ -77,51 +78,9 @@ var touches := {}
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			# a tap on the pick bar picks; it doesn't count as holding to fly
-			var slot := pick_slot_at(event.position) if mode == "play" and not get_tree().paused else -1
-			if slot >= 0:
-				pick_powerup(slot)
-				get_viewport().set_input_as_handled()
-				return
 			touches[event.index] = true
 		else:
 			touches.erase(event.index)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			var slot := pick_slot_at(event.position) if mode == "play" and not get_tree().paused else -1
-			if slot >= 0:
-				ui_mouse_hold = true
-				pick_powerup(slot)
-		else:
-			ui_mouse_hold = false
-	elif event is InputEventKey and event.pressed and not event.echo and mode == "play" and not get_tree().paused:
-		# PC: 1 / 2 take a pick (no skipping: you always choose one)
-		match event.physical_keycode:
-			KEY_1, KEY_KP_1:
-				pick_powerup(0)
-			KEY_2, KEY_KP_2:
-				pick_powerup(1)
-
-
-var _auto_pick_t := 0.0
-## True while a mouse button that started on the pick bar is held, so a click
-## on a pick doesn't also make the bird thrust.
-var ui_mouse_hold := false
-
-
-## Index of the pick-bar slot at a screen point (0 or 1), or -1.
-func pick_slot_at(p: Vector2) -> int:
-	if not gate_active():
-		return -1
-	for i in PICK_RECTS.size():
-		if PICK_RECTS[i].has_point(p):
-			return i
-	return -1
-
-
-## Where the two pick cards sit: stacked, lower left of the arena (Shubham's
-## spot, zone E), see-through so enemies and obstacles show behind them.
-const PICK_RECTS := [Rect2(10, 922, 340, 112), Rect2(10, 1044, 340, 112)]
 
 
 func touching() -> bool:
@@ -203,6 +162,9 @@ func _ready() -> void:
 	stats_panel.resumed.connect(toggle_pause)
 	stats_panel.exited.connect(exit_run)
 	ui.add_child(stats_panel)
+	level_screen = LevelUpScreen.new()
+	level_screen.picked.connect(_on_pick)
+	ui.add_child(level_screen)
 	win_panel = WinPanel.new()
 	win_panel.claimed.connect(_claim_win)
 	win_panel.endless.connect(_continue_endless)
@@ -804,13 +766,7 @@ func _collisions() -> void:
 				charge_overdrive(1.5)
 				Sfx.play("close", -6.0)
 				Juice.popup("CLOSE!", bird.position + Vector2(0, -50), Color("89dceb"), 30)
-	# test pilot: take a random pick after a moment
-	if _autoplay and gate_active():
-		_auto_pick_t += get_physics_process_delta_time()
-		if _auto_pick_t > 1.0:
-			_auto_pick_t = 0.0
-			pick_powerup(randi() % 2)
-	if RunState.pending_levels > 0 and orbs_node.get_child_count() == 0 and _clock - _last_offer_check > 0.25 and gates_allowed():
+	if RunState.pending_levels > 0 and not level_screen.visible and _clock - _last_offer_check > 0.25 and gates_allowed():
 		_last_offer_check = _clock
 		_offer_powerups()
 	var magnet := RunState.stat("magnet")
@@ -1095,46 +1051,58 @@ func _on_level_up_ready() -> void:
 	_offer_powerups()
 
 
-## Level-ups never pause the game: two picks show in the bar at the bottom.
-## Press 1 / 2 or tap one to take it. No skipping.
-## More level-ups queue up and show one after another.
-func _offer_powerups() -> void:
-	if RunState.pending_levels <= 0 or orbs_node.get_child_count() > 0:
+## Level-up: the run stops and a jackpot screen rolls three picks (Shubham,
+## 30 Dec, after VS-style feedback). Pick with 1 / 2 / 3 or a tap. Extra
+## level-ups roll straight on, one screen after another.
+func _offer_powerups(quick := false) -> void:
+	if RunState.pending_levels <= 0 or level_screen.visible or mode != "play":
 		return
-	# obstacles and level-ups are independent: the gate just sweeps over whatever is there
-	var choices := _roll_upgrades(2)
-	if choices.is_empty():
+	var roll := _roll_offer()
+	if roll.is_empty():
 		RunState.pending_levels = 0
 		return
-	if choices.size() == 1:
-		choices.append(choices[0])
-	var g := ChoiceGate.new()
-	g.top_upgrade = choices[0]
-	g.bottom_upgrade = choices[1]
-	g.top_rarity = ChoiceGate.EVOLUTION if choices[0].is_evolution() else _roll_rarity()
-	g.bottom_rarity = ChoiceGate.EVOLUTION if choices[1].is_evolution() else _roll_rarity()
-	# from level 40, some gates turn one side cursed: a huge pick plus a curse
+	get_tree().paused = true
+	level_screen.open(roll[0], roll[1], roll[2], RunState.pending_levels - 1, quick)
+
+
+## [upgrades, rarities, curses] for up to three picks, or [] if nothing is left.
+func _roll_offer() -> Array:
+	var choices := _roll_upgrades(3)
+	if choices.is_empty():
+		return []
+	var rar: Array = []
+	var cur: Array = []
+	for u in choices:
+		rar.append(ChoiceGate.EVOLUTION if u.is_evolution() else _roll_rarity())
+		cur.append("")
+	# from level 40, some rolls have a cursed pick: a huge dose plus a curse
 	if RunState.level >= 40 and randf() < 0.3:
-		if randf() < 0.5 and g.top_rarity != ChoiceGate.EVOLUTION:
-			g.top_rarity = ChoiceGate.CURSED
-			g.top_curse = RunState.random_curse()
-		elif g.bottom_rarity != ChoiceGate.EVOLUTION:
-			g.bottom_rarity = ChoiceGate.CURSED
-			g.bottom_curse = RunState.random_curse()
-	var best := maxi(mini(g.top_rarity, 3), mini(g.bottom_rarity, 3))
-	Sfx.play("levelup", -2.0, 0.0, 1.0 + 0.12 * best)
-	# no banner: it would sit on top of the pick cards; the cards show rarity
-	if best == ChoiceGate.EVOLUTION:
-		Juice.flash(ChoiceGate.RARITY_COLORS[best], 0.15)
-	# the gate is only the offer's data now: hidden, it doesn't move
-	g.visible = false
-	g.set_physics_process(false)
-	orbs_node.add_child(g)
+		var i := randi() % choices.size()
+		if rar[i] != ChoiceGate.EVOLUTION:
+			rar[i] = ChoiceGate.CURSED
+			cur[i] = RunState.random_curse()
+	return [choices, rar, cur]
 
 
 func gate_active() -> bool:
-	return orbs_node.get_child_count() > 0
+	return level_screen != null and level_screen.visible
 
+
+func _on_pick(i: int) -> void:
+	var u: UpgradeData = level_screen.choices[i]
+	var rarity: int = level_screen.rarities[i]
+	var cid: String = level_screen.curses[i]
+	_apply_pick(u, rarity, cid)
+	if RunState.pending_levels > 0:
+		# next level-up rolls straight on, with a shorter spin
+		var roll := _roll_offer()
+		if not roll.is_empty():
+			level_screen.open(roll[0], roll[1], roll[2], RunState.pending_levels - 1, true)
+			return
+		RunState.pending_levels = 0
+	level_screen.close()
+	if not stats_panel.visible:
+		get_tree().paused = false
 
 
 func _roll_rarity() -> int:
@@ -1198,23 +1166,10 @@ func _roll_upgrades(count: int) -> Array:
 	return out
 
 
-## Take pick 0 or 1 of the current offer.
-func pick_powerup(i: int) -> void:
-	for g in orbs_node.get_children():
-		if not g.resolved:
-			_take_powerup(g, i)
-			return
-
-
-func _take_powerup(g: ChoiceGate, i: int) -> void:
-	g.resolved = true
-	# the offer stores its picks as top (0) and bottom (1)
-	var y := Arena.TOP + 10.0 if i == 0 else Arena.BOTTOM - 10.0
-	var u := g.pick_for(y)
-	var rarity := g.rarity_for(y)
+## Apply a chosen pick. The juice plays out once the run resumes.
+func _apply_pick(u: UpgradeData, rarity: int, cid: String) -> void:
 	var c: Color = ChoiceGate.color_for(u) if rarity == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rarity]
 	RunState.apply_upgrade(u, ChoiceGate.RARITY_MULT[rarity])
-	var cid := g.curse_for(y)
 	if cid != "":
 		_take_curse(cid)
 	RunState.pending_levels -= 1
@@ -1233,14 +1188,11 @@ func _take_powerup(g: ChoiceGate, i: int) -> void:
 	Juice.flash(c, 0.18)
 	Juice.popup(u.title.to_upper() + "!", bird.position + Vector2(90, -60), c, 40)
 	Style.add(20.0, "+ POWER UP")
-	g.queue_free()
-	if RunState.pending_levels > 0:
-		get_tree().create_timer(0.25).timeout.connect(_offer_powerups)
 
 
 ## Pause button and Esc/P: freezes the run and shows the stats screen.
 func toggle_pause() -> void:
-	if mode != "play":
+	if mode != "play" or level_screen.visible:
 		return
 	if stats_panel.visible:
 		stats_panel.close()
