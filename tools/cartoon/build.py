@@ -6,7 +6,7 @@ Give sheet names to rebuild only those. Sheets keep the pixel art's names and
 frame layout, so Pix picks them up without further changes.
 """
 import json, pathlib, subprocess, sys, tempfile
-import lib, birds, enemies, props, icons  # noqa: F401  (importing draws the sheets)
+import lib, birds, enemies, props, icons, maps  # noqa: F401  (importing draws the sheets)
 
 here = pathlib.Path(__file__).resolve().parent
 out = here.parent.parent / 'assets' / 'cartoon'

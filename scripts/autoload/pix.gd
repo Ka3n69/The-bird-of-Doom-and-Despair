@@ -1,7 +1,6 @@
 extends Node
-## All sprites. Sizes are in art units, drawn at SCALE game pixels each. The cartoon
-## sheets (tools/cartoon) hold several texels per unit, and the maps still waiting
-## for cartoon art use the old pixel sheets enlarged 3x so they stay crisp.
+## All sprites. Sizes are in art units, drawn at SCALE game pixels each. The sheets
+## are drawn by tools/cartoon and hold several texels per unit.
 ## Every sheet is a horizontal strip: [path, frames, frame width, frame height, ms per frame].
 
 const SCALE := 3.0
@@ -109,94 +108,92 @@ const SHEETS := {
 	"hoop_passed": ["res://assets/cartoon/hoop_passed.png", 2, 48, 48, 160],
 	"hoop_unpassed": ["res://assets/cartoon/hoop_unpassed.png", 2, 48, 48, 160],
 	"panel_9slice": ["res://assets/cartoon/panel_9slice.png", 1, 24, 24, 100],
-	"bg_aero_far": ["res://assets/pixel/maps/bg_aero_far.png", 1, 240, 428, 100],
-	"bg_aero_mid": ["res://assets/pixel/maps/bg_aero_mid.png", 1, 240, 428, 100],
-	"bg_aero_near": ["res://assets/pixel/maps/bg_aero_near.png", 1, 240, 428, 100],
-	"bg_castle_far": ["res://assets/pixel/maps/bg_castle_far.png", 1, 240, 428, 100],
-	"bg_castle_mid": ["res://assets/pixel/maps/bg_castle_mid.png", 1, 240, 428, 100],
-	"bg_castle_near": ["res://assets/pixel/maps/bg_castle_near.png", 1, 240, 428, 100],
-	"bg_heaven_far": ["res://assets/pixel/maps/bg_heaven_far.png", 1, 240, 428, 100],
-	"bg_heaven_mid": ["res://assets/pixel/maps/bg_heaven_mid.png", 1, 240, 428, 100],
-	"bg_heaven_near": ["res://assets/pixel/maps/bg_heaven_near.png", 1, 240, 428, 100],
-	"globule_attack": ["res://assets/pixel/bosses/globule_attack.png", 2, 64, 64, 130],
-	"globule_enraged_attack": ["res://assets/pixel/bosses/globule_enraged_attack.png", 2, 64, 64, 130],
-	"globule_enraged_idle": ["res://assets/pixel/bosses/globule_enraged_idle.png", 2, 64, 64, 220],
-	"globule_idle": ["res://assets/pixel/bosses/globule_idle.png", 2, 64, 64, 220],
-	"globule_split": ["res://assets/pixel/bosses/globule_split.png", 2, 32, 32, 200],
-	"globule_split_enraged": ["res://assets/pixel/bosses/globule_split_enraged.png", 2, 32, 32, 200],
+	"bg_aero_far": ["res://assets/cartoon/bg_aero_far.png", 1, 240, 428, 100],
+	"bg_aero_mid": ["res://assets/cartoon/bg_aero_mid.png", 1, 240, 428, 100],
+	"bg_aero_near": ["res://assets/cartoon/bg_aero_near.png", 1, 240, 428, 100],
+	"bg_castle_far": ["res://assets/cartoon/bg_castle_far.png", 1, 240, 428, 100],
+	"bg_castle_mid": ["res://assets/cartoon/bg_castle_mid.png", 1, 240, 428, 100],
+	"bg_castle_near": ["res://assets/cartoon/bg_castle_near.png", 1, 240, 428, 100],
+	"bg_heaven_far": ["res://assets/cartoon/bg_heaven_far.png", 1, 240, 428, 100],
+	"bg_heaven_mid": ["res://assets/cartoon/bg_heaven_mid.png", 1, 240, 428, 100],
+	"bg_heaven_near": ["res://assets/cartoon/bg_heaven_near.png", 1, 240, 428, 100],
+	"globule_attack": ["res://assets/cartoon/globule_attack.png", 2, 64, 64, 130],
+	"globule_enraged_attack": ["res://assets/cartoon/globule_enraged_attack.png", 2, 64, 64, 130],
+	"globule_enraged_idle": ["res://assets/cartoon/globule_enraged_idle.png", 2, 64, 64, 220],
+	"globule_idle": ["res://assets/cartoon/globule_idle.png", 2, 64, 64, 220],
+	"globule_split": ["res://assets/cartoon/globule_split.png", 2, 32, 32, 200],
+	"globule_split_enraged": ["res://assets/cartoon/globule_split_enraged.png", 2, 32, 32, 200],
 	"hollow_king_attack": ["res://assets/cartoon/hollow_king_attack.png", 2, 96, 96, 130],
 	"hollow_king_enraged_attack": ["res://assets/cartoon/hollow_king_enraged_attack.png", 2, 96, 96, 130],
 	"hollow_king_enraged_idle": ["res://assets/cartoon/hollow_king_enraged_idle.png", 2, 96, 96, 220],
 	"hollow_king_idle": ["res://assets/cartoon/hollow_king_idle.png", 2, 96, 96, 220],
-	"tidecaller_attack": ["res://assets/pixel/bosses/tidecaller_attack.png", 2, 96, 96, 130],
-	"tidecaller_enraged_attack": ["res://assets/pixel/bosses/tidecaller_enraged_attack.png", 2, 96, 96, 130],
-	"tidecaller_enraged_idle": ["res://assets/pixel/bosses/tidecaller_enraged_idle.png", 2, 96, 96, 220],
-	"tidecaller_enraged_leap": ["res://assets/pixel/bosses/tidecaller_enraged_leap.png", 1, 96, 96, 100],
-	"tidecaller_idle": ["res://assets/pixel/bosses/tidecaller_idle.png", 2, 96, 96, 220],
-	"tidecaller_leap": ["res://assets/pixel/bosses/tidecaller_leap.png", 1, 96, 96, 100],
-	"archangel_attack": ["res://assets/pixel/bosses/archangel_attack.png", 2, 96, 96, 130],
-	"archangel_enraged_attack": ["res://assets/pixel/bosses/archangel_enraged_attack.png", 2, 96, 96, 130],
-	"archangel_enraged_idle": ["res://assets/pixel/bosses/archangel_enraged_idle.png", 2, 96, 96, 220],
-	"archangel_idle": ["res://assets/pixel/bosses/archangel_idle.png", 2, 96, 96, 220],
-	"coffin_tile": ["res://assets/pixel/bosses/coffin_tile.png", 1, 24, 16, 100],
-	"countess_attack": ["res://assets/pixel/bosses/countess_attack.png", 2, 64, 64, 130],
-	"countess_enraged_attack": ["res://assets/pixel/bosses/countess_enraged_attack.png", 2, 64, 64, 130],
-	"countess_enraged_idle": ["res://assets/pixel/bosses/countess_enraged_idle.png", 2, 64, 64, 220],
-	"countess_idle": ["res://assets/pixel/bosses/countess_idle.png", 2, 64, 64, 220],
-	"cross_laser": ["res://assets/pixel/bosses/cross_laser.png", 2, 8, 8, 100],
-	"feather_spear": ["res://assets/pixel/bosses/feather_spear.png", 2, 16, 6, 100],
-	"halo_ring": ["res://assets/pixel/bosses/halo_ring.png", 4, 48, 48, 100],
-	"pale_lord_attack": ["res://assets/pixel/bosses/pale_lord_attack.png", 2, 96, 96, 130],
-	"pale_lord_enraged_attack": ["res://assets/pixel/bosses/pale_lord_enraged_attack.png", 2, 96, 96, 130],
-	"pale_lord_enraged_idle": ["res://assets/pixel/bosses/pale_lord_enraged_idle.png", 2, 96, 96, 220],
-	"pale_lord_idle": ["res://assets/pixel/bosses/pale_lord_idle.png", 2, 96, 96, 220],
-	"seraph_attack": ["res://assets/pixel/bosses/seraph_attack.png", 2, 64, 64, 130],
-	"seraph_enraged_attack": ["res://assets/pixel/bosses/seraph_enraged_attack.png", 2, 64, 64, 130],
-	"seraph_enraged_idle": ["res://assets/pixel/bosses/seraph_enraged_idle.png", 2, 64, 64, 220],
-	"seraph_idle": ["res://assets/pixel/bosses/seraph_idle.png", 2, 64, 64, 220],
-	"teleport_mist": ["res://assets/pixel/bosses/teleport_mist.png", 4, 48, 48, 100],
-	"aero_normie_elite_fly": ["res://assets/pixel/enemies/aero_normie_elite_fly.png", 4, 24, 24, 110],
-	"aero_normie_fly": ["res://assets/pixel/enemies/aero_normie_fly.png", 4, 24, 24, 110],
-	"aero_shooter_elite_fly": ["res://assets/pixel/enemies/aero_shooter_elite_fly.png", 4, 24, 24, 110],
-	"aero_shooter_fly": ["res://assets/pixel/enemies/aero_shooter_fly.png", 4, 24, 24, 110],
-	"aero_sniper_elite_fly": ["res://assets/pixel/enemies/aero_sniper_elite_fly.png", 4, 24, 24, 110],
-	"aero_sniper_fly": ["res://assets/pixel/enemies/aero_sniper_fly.png", 4, 24, 24, 110],
-	"aero_spinner_elite_fly": ["res://assets/pixel/enemies/aero_spinner_elite_fly.png", 3, 28, 28, 100],
-	"aero_spinner_fly": ["res://assets/pixel/enemies/aero_spinner_fly.png", 3, 28, 28, 100],
-	"aero_splitter_elite_fly": ["res://assets/pixel/enemies/aero_splitter_elite_fly.png", 4, 28, 28, 110],
-	"aero_splitter_fly": ["res://assets/pixel/enemies/aero_splitter_fly.png", 4, 28, 28, 110],
-	"aero_tank_elite_fly": ["res://assets/pixel/enemies/aero_tank_elite_fly.png", 4, 32, 32, 110],
-	"aero_tank_fly": ["res://assets/pixel/enemies/aero_tank_fly.png", 4, 32, 32, 110],
-	"aero_warden_elite_fly": ["res://assets/pixel/enemies/aero_warden_elite_fly.png", 4, 32, 32, 110],
-	"aero_warden_fly": ["res://assets/pixel/enemies/aero_warden_fly.png", 4, 32, 32, 110],
-	"castle_normie_elite_fly": ["res://assets/pixel/enemies/castle_normie_elite_fly.png", 4, 24, 24, 110],
-	"castle_normie_fly": ["res://assets/pixel/enemies/castle_normie_fly.png", 4, 24, 24, 110],
-	"castle_shooter_elite_fly": ["res://assets/pixel/enemies/castle_shooter_elite_fly.png", 4, 24, 24, 110],
-	"castle_shooter_fly": ["res://assets/pixel/enemies/castle_shooter_fly.png", 4, 24, 24, 110],
-	"castle_sniper_elite_fly": ["res://assets/pixel/enemies/castle_sniper_elite_fly.png", 4, 24, 24, 110],
-	"castle_sniper_fly": ["res://assets/pixel/enemies/castle_sniper_fly.png", 4, 24, 24, 110],
-	"castle_spinner_elite_fly": ["res://assets/pixel/enemies/castle_spinner_elite_fly.png", 3, 28, 28, 100],
-	"castle_spinner_fly": ["res://assets/pixel/enemies/castle_spinner_fly.png", 3, 28, 28, 100],
-	"castle_splitter_elite_fly": ["res://assets/pixel/enemies/castle_splitter_elite_fly.png", 4, 28, 28, 110],
-	"castle_splitter_fly": ["res://assets/pixel/enemies/castle_splitter_fly.png", 4, 28, 28, 110],
-	"castle_tank_elite_fly": ["res://assets/pixel/enemies/castle_tank_elite_fly.png", 4, 32, 32, 110],
-	"castle_tank_fly": ["res://assets/pixel/enemies/castle_tank_fly.png", 4, 32, 32, 110],
-	"castle_warden_elite_fly": ["res://assets/pixel/enemies/castle_warden_elite_fly.png", 4, 32, 32, 110],
-	"castle_warden_fly": ["res://assets/pixel/enemies/castle_warden_fly.png", 4, 32, 32, 110],
-	"heaven_normie_elite_fly": ["res://assets/pixel/enemies/heaven_normie_elite_fly.png", 4, 24, 24, 110],
-	"heaven_normie_fly": ["res://assets/pixel/enemies/heaven_normie_fly.png", 4, 24, 24, 110],
-	"heaven_shooter_elite_fly": ["res://assets/pixel/enemies/heaven_shooter_elite_fly.png", 4, 24, 24, 110],
-	"heaven_shooter_fly": ["res://assets/pixel/enemies/heaven_shooter_fly.png", 4, 24, 24, 110],
-	"heaven_sniper_elite_fly": ["res://assets/pixel/enemies/heaven_sniper_elite_fly.png", 4, 24, 24, 110],
-	"heaven_sniper_fly": ["res://assets/pixel/enemies/heaven_sniper_fly.png", 4, 24, 24, 110],
-	"heaven_spinner_elite_fly": ["res://assets/pixel/enemies/heaven_spinner_elite_fly.png", 3, 28, 28, 100],
-	"heaven_spinner_fly": ["res://assets/pixel/enemies/heaven_spinner_fly.png", 3, 28, 28, 100],
-	"heaven_splitter_elite_fly": ["res://assets/pixel/enemies/heaven_splitter_elite_fly.png", 4, 28, 28, 110],
-	"heaven_splitter_fly": ["res://assets/pixel/enemies/heaven_splitter_fly.png", 4, 28, 28, 110],
-	"heaven_tank_elite_fly": ["res://assets/pixel/enemies/heaven_tank_elite_fly.png", 4, 32, 32, 110],
-	"heaven_tank_fly": ["res://assets/pixel/enemies/heaven_tank_fly.png", 4, 32, 32, 110],
-	"heaven_warden_elite_fly": ["res://assets/pixel/enemies/heaven_warden_elite_fly.png", 4, 32, 32, 110],
-	"heaven_warden_fly": ["res://assets/pixel/enemies/heaven_warden_fly.png", 4, 32, 32, 110],
+	"tidecaller_attack": ["res://assets/cartoon/tidecaller_attack.png", 2, 96, 96, 130],
+	"tidecaller_enraged_attack": ["res://assets/cartoon/tidecaller_enraged_attack.png", 2, 96, 96, 130],
+	"tidecaller_enraged_idle": ["res://assets/cartoon/tidecaller_enraged_idle.png", 2, 96, 96, 220],
+	"tidecaller_enraged_leap": ["res://assets/cartoon/tidecaller_enraged_leap.png", 1, 96, 96, 100],
+	"tidecaller_idle": ["res://assets/cartoon/tidecaller_idle.png", 2, 96, 96, 220],
+	"tidecaller_leap": ["res://assets/cartoon/tidecaller_leap.png", 1, 96, 96, 100],
+	"archangel_attack": ["res://assets/cartoon/archangel_attack.png", 2, 96, 96, 130],
+	"archangel_enraged_attack": ["res://assets/cartoon/archangel_enraged_attack.png", 2, 96, 96, 130],
+	"archangel_enraged_idle": ["res://assets/cartoon/archangel_enraged_idle.png", 2, 96, 96, 220],
+	"archangel_idle": ["res://assets/cartoon/archangel_idle.png", 2, 96, 96, 220],
+	"coffin_tile": ["res://assets/cartoon/coffin_tile.png", 1, 24, 16, 100],
+	"countess_attack": ["res://assets/cartoon/countess_attack.png", 2, 64, 64, 130],
+	"countess_enraged_attack": ["res://assets/cartoon/countess_enraged_attack.png", 2, 64, 64, 130],
+	"countess_enraged_idle": ["res://assets/cartoon/countess_enraged_idle.png", 2, 64, 64, 220],
+	"countess_idle": ["res://assets/cartoon/countess_idle.png", 2, 64, 64, 220],
+	"halo_ring": ["res://assets/cartoon/halo_ring.png", 4, 48, 48, 100],
+	"pale_lord_attack": ["res://assets/cartoon/pale_lord_attack.png", 2, 96, 96, 130],
+	"pale_lord_enraged_attack": ["res://assets/cartoon/pale_lord_enraged_attack.png", 2, 96, 96, 130],
+	"pale_lord_enraged_idle": ["res://assets/cartoon/pale_lord_enraged_idle.png", 2, 96, 96, 220],
+	"pale_lord_idle": ["res://assets/cartoon/pale_lord_idle.png", 2, 96, 96, 220],
+	"seraph_attack": ["res://assets/cartoon/seraph_attack.png", 2, 64, 64, 130],
+	"seraph_enraged_attack": ["res://assets/cartoon/seraph_enraged_attack.png", 2, 64, 64, 130],
+	"seraph_enraged_idle": ["res://assets/cartoon/seraph_enraged_idle.png", 2, 64, 64, 220],
+	"seraph_idle": ["res://assets/cartoon/seraph_idle.png", 2, 64, 64, 220],
+	"teleport_mist": ["res://assets/cartoon/teleport_mist.png", 4, 48, 48, 100],
+	"aero_normie_elite_fly": ["res://assets/cartoon/aero_normie_elite_fly.png", 4, 24, 24, 110],
+	"aero_normie_fly": ["res://assets/cartoon/aero_normie_fly.png", 4, 24, 24, 110],
+	"aero_shooter_elite_fly": ["res://assets/cartoon/aero_shooter_elite_fly.png", 4, 24, 24, 110],
+	"aero_shooter_fly": ["res://assets/cartoon/aero_shooter_fly.png", 4, 24, 24, 110],
+	"aero_sniper_elite_fly": ["res://assets/cartoon/aero_sniper_elite_fly.png", 4, 24, 24, 110],
+	"aero_sniper_fly": ["res://assets/cartoon/aero_sniper_fly.png", 4, 24, 24, 110],
+	"aero_spinner_elite_fly": ["res://assets/cartoon/aero_spinner_elite_fly.png", 3, 28, 28, 100],
+	"aero_spinner_fly": ["res://assets/cartoon/aero_spinner_fly.png", 3, 28, 28, 100],
+	"aero_splitter_elite_fly": ["res://assets/cartoon/aero_splitter_elite_fly.png", 4, 28, 28, 110],
+	"aero_splitter_fly": ["res://assets/cartoon/aero_splitter_fly.png", 4, 28, 28, 110],
+	"aero_tank_elite_fly": ["res://assets/cartoon/aero_tank_elite_fly.png", 4, 32, 32, 110],
+	"aero_tank_fly": ["res://assets/cartoon/aero_tank_fly.png", 4, 32, 32, 110],
+	"aero_warden_elite_fly": ["res://assets/cartoon/aero_warden_elite_fly.png", 4, 32, 32, 110],
+	"aero_warden_fly": ["res://assets/cartoon/aero_warden_fly.png", 4, 32, 32, 110],
+	"castle_normie_elite_fly": ["res://assets/cartoon/castle_normie_elite_fly.png", 4, 24, 24, 110],
+	"castle_normie_fly": ["res://assets/cartoon/castle_normie_fly.png", 4, 24, 24, 110],
+	"castle_shooter_elite_fly": ["res://assets/cartoon/castle_shooter_elite_fly.png", 4, 24, 24, 110],
+	"castle_shooter_fly": ["res://assets/cartoon/castle_shooter_fly.png", 4, 24, 24, 110],
+	"castle_sniper_elite_fly": ["res://assets/cartoon/castle_sniper_elite_fly.png", 4, 24, 24, 110],
+	"castle_sniper_fly": ["res://assets/cartoon/castle_sniper_fly.png", 4, 24, 24, 110],
+	"castle_spinner_elite_fly": ["res://assets/cartoon/castle_spinner_elite_fly.png", 3, 28, 28, 100],
+	"castle_spinner_fly": ["res://assets/cartoon/castle_spinner_fly.png", 3, 28, 28, 100],
+	"castle_splitter_elite_fly": ["res://assets/cartoon/castle_splitter_elite_fly.png", 4, 28, 28, 110],
+	"castle_splitter_fly": ["res://assets/cartoon/castle_splitter_fly.png", 4, 28, 28, 110],
+	"castle_tank_elite_fly": ["res://assets/cartoon/castle_tank_elite_fly.png", 4, 32, 32, 110],
+	"castle_tank_fly": ["res://assets/cartoon/castle_tank_fly.png", 4, 32, 32, 110],
+	"castle_warden_elite_fly": ["res://assets/cartoon/castle_warden_elite_fly.png", 4, 32, 32, 110],
+	"castle_warden_fly": ["res://assets/cartoon/castle_warden_fly.png", 4, 32, 32, 110],
+	"heaven_normie_elite_fly": ["res://assets/cartoon/heaven_normie_elite_fly.png", 4, 24, 24, 110],
+	"heaven_normie_fly": ["res://assets/cartoon/heaven_normie_fly.png", 4, 24, 24, 110],
+	"heaven_shooter_elite_fly": ["res://assets/cartoon/heaven_shooter_elite_fly.png", 4, 24, 24, 110],
+	"heaven_shooter_fly": ["res://assets/cartoon/heaven_shooter_fly.png", 4, 24, 24, 110],
+	"heaven_sniper_elite_fly": ["res://assets/cartoon/heaven_sniper_elite_fly.png", 4, 24, 24, 110],
+	"heaven_sniper_fly": ["res://assets/cartoon/heaven_sniper_fly.png", 4, 24, 24, 110],
+	"heaven_spinner_elite_fly": ["res://assets/cartoon/heaven_spinner_elite_fly.png", 3, 28, 28, 100],
+	"heaven_spinner_fly": ["res://assets/cartoon/heaven_spinner_fly.png", 3, 28, 28, 100],
+	"heaven_splitter_elite_fly": ["res://assets/cartoon/heaven_splitter_elite_fly.png", 4, 28, 28, 110],
+	"heaven_splitter_fly": ["res://assets/cartoon/heaven_splitter_fly.png", 4, 28, 28, 110],
+	"heaven_tank_elite_fly": ["res://assets/cartoon/heaven_tank_elite_fly.png", 4, 32, 32, 110],
+	"heaven_tank_fly": ["res://assets/cartoon/heaven_tank_fly.png", 4, 32, 32, 110],
+	"heaven_warden_elite_fly": ["res://assets/cartoon/heaven_warden_elite_fly.png", 4, 32, 32, 110],
+	"heaven_warden_fly": ["res://assets/cartoon/heaven_warden_fly.png", 4, 32, 32, 110],
 	"gear_beam": ["res://assets/cartoon/gear_beam.png", 2, 32, 32, 160],
 	"gear_bouncer": ["res://assets/cartoon/gear_bouncer.png", 2, 32, 32, 160],
 	"gear_lightning": ["res://assets/cartoon/gear_lightning.png", 2, 32, 32, 160],
@@ -212,6 +209,13 @@ const SHEETS := {
 }
 
 var _tex := {}
+## Characters and props only one map uses, by how their sheet names start.
+const MAP_ART := {
+	"bg_aero": ["aero_", "globule", "tidecaller"],
+	"bg_castle": ["castle_", "countess", "pale_lord", "coffin_tile"],
+	"bg_heaven": ["heaven_", "seraph", "archangel"],
+	"bg_stage1": ["grimbeak", "hollow_king"],
+}
 var _icons := {}
 
 
@@ -225,8 +229,7 @@ var _res := {}  # texels per art unit
 
 func _ready() -> void:
 	for k in SHEETS:
-		# skies are big, so only the current map's are kept (see use_sky)
-		if not k.begins_with("bg_"):
+		if _map_of(k) == "":
 			_load(k)
 	ThemeDB.fallback_font = load(FONT_PATH)
 	title_font = load(TITLE_FONT_PATH)
@@ -240,15 +243,30 @@ func _load(name: String) -> void:
 	_res[name] = _tex[name].get_width() / float(SHEETS[name][1] * SHEETS[name][2])
 
 
-## Loads one sky's three layers and lets go of the others.
+## The map a sheet belongs to (its sky's name), or "" for art every map shares.
+func _map_of(name: String) -> String:
+	if name.begins_with("bg_"):
+		return name.get_slice("_", 0) + "_" + name.get_slice("_", 1)
+	for map in MAP_ART:
+		for prefix in MAP_ART[map]:
+			if name.begins_with(prefix):
+				return map
+	return ""
+
+
+## Loads one map's sky, enemies and bosses and lets go of the other maps', to save
+## phone memory. A sheet from another map still loads by itself when it is drawn.
 func use_sky(base: String) -> void:
 	if _tex.has(base + "_far"):
 		return
 	for k in _tex.keys():
-		if k.begins_with("bg_"):
+		var map := _map_of(k)
+		if map != "" and map != base:
 			_tex.erase(k)
-	for layer in ["_far", "_mid", "_near"]:
-		_load(base + layer)
+			_res.erase(k)
+	for k in SHEETS:
+		if _map_of(k) == base and not _tex.has(k):
+			_load(k)
 
 
 func frames(name: String) -> int:
@@ -272,6 +290,8 @@ func draw(ci: CanvasItem, name: String, pos: Vector2, frame := 0, scale := SCALE
 	var s: Array = SHEETS[name]
 	var w: float = s[2]
 	var h: float = s[3]
+	if not _res.has(name):
+		_load(name)
 	var rs: float = _res[name]
 	var src := Rect2(w * (frame % int(s[1])) * rs, 0, w * rs, h * rs)
 	var a := anchor if anchor.x >= 0.0 else Vector2(w, h) / 2.0
@@ -288,6 +308,8 @@ func tile_v(ci: CanvasItem, name: String, r: Rect2, frame := 0, mod := Color.WHI
 	var s: Array = SHEETS[name]
 	var w: float = s[2]
 	var h: float = s[3]
+	if not _res.has(name):
+		_load(name)
 	var rs: float = _res[name]
 	var th := h * scale
 	var y := r.position.y
@@ -302,6 +324,8 @@ func tile_line(ci: CanvasItem, name: String, a: Vector2, b: Vector2, frame := 0,
 	var s: Array = SHEETS[name]
 	var w: float = s[2]
 	var h: float = s[3]
+	if not _res.has(name):
+		_load(name)
 	var rs: float = _res[name]
 	var len := a.distance_to(b)
 	ci.draw_set_transform(a, (b - a).angle(), Vector2.ONE)
@@ -324,6 +348,8 @@ func nine(ci: CanvasItem, name: String, r: Rect2, corner := 8.0, scale := SCALE,
 	var s: Array = SHEETS[name]
 	var w: float = s[2]
 	var h: float = s[3]
+	if not _res.has(name):
+		_load(name)
 	var rs: float = _res[name]
 	var c := corner * scale
 	var xs := [r.position.x, r.position.x + c, r.end.x - c, r.end.x]

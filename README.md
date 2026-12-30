@@ -20,8 +20,8 @@ Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse but
 
 ## Art
 
-- Birds, power-ups, menus and the first map are smooth cartoon art, drawn as code in `tools/cartoon`. `python3 tools/cartoon/build.py [names]` renders the sheets to `assets/cartoon` (needs Node with Playwright). For new sheets, import once, run `python3 tools/cartoon/import_settings.py`, then import again.
-- The other three maps still use pixel art, in `assets/pixel`. `tools/import_pixel.py` brings in new pixel sheets.
+- Everything is smooth cartoon art, drawn as code in `tools/cartoon`. `python3 tools/cartoon/build.py [names]` renders the sheets to `assets/cartoon` (needs Node with Playwright). For new sheets, import once, run `python3 tools/cartoon/import_settings.py`, then import again.
+- `enemies.py` holds the first map's enemies and bosses, `maps.py` the other three maps, `props.py` effects, obstacles and the first sky, `icons.py` the power-up icons.
 - `scripts/autoload/pix.gd` lists every sheet and draws it. `scripts/ui/look.gd` holds the menu colours. The font is Fredoka (`assets/fonts`).
 
 ## Dev tools

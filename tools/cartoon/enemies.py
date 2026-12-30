@@ -16,30 +16,41 @@ def crown(x, y, k=1.):
     return pa(f'M{x - 3 * k} {y} L{x - 3.4 * k} {y - 3 * k} L{x - 1.5 * k} {y - 1.6 * k} L{x} {y - 3.8 * k} L{x + 1.5 * k} {y - 1.6 * k} L{x + 3.4 * k} {y - 3 * k} L{x + 3 * k} {y}Z', '#ffe14d', O, .7)
 
 
-def foe(n, kind, fr, elite):
-    p = PAL[kind]
+def foe(n, kind, fr, elite, pal=PAL, theme=''):
+    """theme: '' (map 1), 'aero' (swim goggles), 'castle' (bat costume), 'heaven' (halo)."""
+    p = pal[kind]
     k = {24: 1, 28: 1.17, 32: 1.33}[n]
     cx, cy, r = {24: (12.5, 12.8, 7.6), 28: (14.6, 15, 9.4), 32: (16.2, 17, 11.4)}[n]
     ol, ow = (GOLD, 1.5) if elite else (O, .95)
     hat = cy - r
     s = ''
     if kind == 'spinner':
-        return spinner(fr, elite)
+        return spinner(fr, elite, theme)
     s += pa(f'M{cx + r * .7} {cy - 1 * k} Q{cx + r + 4 * k} {cy - 1.5 * k} {cx + r + 2.6 * k} {cy + 1.4 * k} Q{cx + r + 4 * k} {cy + 3.4 * k} {cx + r * .7} {cy + 4 * k}Z', p[2], ol, .8)
-    if kind in ('normie', 'shooter') and not elite:
+    if theme == 'castle':  # bat-costume ears
+        for m in (-1, 1):
+            s += pa(f'M{cx + m * r * .82} {cy - r * .5} L{cx + m * r * .78} {hat - 3 * k} L{cx + m * r * .2} {hat + 1.2 * k}Z', p[2], ol, .9) + pa(f'M{cx + m * r * .68} {cy - r * .72} L{cx + m * r * .69} {hat - .9 * k} L{cx + m * r * .4} {hat + 1.2 * k}Z', p[3], None)
+    if theme == 'heaven' and not elite:
+        hy = hat - (3.6 if kind == 'tank' else 3.2 if kind == 'splitter' else 1.6 * k)
+        s += el(cx + 1, hy, 4.6 * k, 1.35 * k, 'none', 0, O, 2.3) + el(cx + 1, hy, 4.6 * k, 1.35 * k, 'none', 0, '#ffd23f', 1.2)
+    if theme == 'aero' and kind not in ('tank', 'warden'):  # snorkel
+        s += pa(f'M{cx + r * .55} {cy - 1} L{cx + r * .72} {hat - 1.6 * k}', 'none', O, 3) + pa(f'M{cx + r * .55} {cy - 1} L{cx + r * .72} {hat - 1.6 * k}', 'none', '#ff4f6d', 1.5)
+    if kind in ('normie', 'shooter') and not elite and theme in ('', 'aero'):
         s += pa(f'M{cx - 2.6} {hat + 1} Q{cx - 4} {hat - 2.6} {cx - 1.6} {hat - 2.4} Q{cx - .2} {hat - 4} {cx + 1} {hat - 1.8} Q{cx + 3.4} {hat - 2} {cx + 2.4} {hat + 1}Z', p[2], O, .8)
     s += el(cx, cy, r, r * .97, 'url(#b)', 0, ol, ow)
     s += f'<clipPath id="k"><ellipse cx="{cx}" cy="{cy}" rx="{r - .45}" ry="{r * .97 - .45}"/></clipPath>' + g(el(cx - 2 * k, cy + r * .8, r * .68, r * .5, p[3]), '', 'clip-path="url(#k)"')
     s += el(cx + r * .35, cy - r * .6, 1.7 * k, .8 * k, '#fff', 25, x='opacity=".7"')
     if kind == 'tank':  # saucepan helmet
         s += pa(f'M{cx - r - .6} {cy - 4.4} Q{cx - r + 1} {hat - 2.4} {cx} {hat - 2.4} Q{cx + r - 1} {hat - 2.4} {cx + r + .6} {cy - 4.4} Q{cx} {cy - 7.4} {cx - r - .6} {cy - 4.4}Z', '#9fd8e8', ol, .95)
-        s += '' if elite else el(cx, hat - 2.6, 1.7, 1.5, '#ff5d8f', 0, O, .8)
+        s += '' if elite or theme == 'heaven' else el(cx, hat - 2.6, 1.7, 1.5, '#ff5d8f', 0, O, .8)
         s += el(cx - 4.5, cy - 9.2, 2.6, 1, '#fff', -22, x='opacity=".8"')
     if kind == 'splitter':  # just hatched: shell cap on top, shell pants below
         s += pa(f'M{cx - 6} {hat + 3.4} Q{cx - 5.6} {hat - 2.4} {cx} {hat - 2.4} Q{cx + 5.6} {hat - 2.4} {cx + 6} {hat + 3.4} L{cx + 3.4} {hat + 1.8} L{cx + 1.2} {hat + 3.8} L{cx - 1.2} {hat + 1.8} L{cx - 3.4} {hat + 3.8}Z', '#fff8e6', O, .8)
         s += el(cx - 1.8, hat - .4, 1, .7, '#ffd0e4') + el(cx + 2.6, hat + .2, .8, .6, '#bfe8ff')
     q = {24: 2.7, 28: 3.2, 32: 3.6}[n]
     ex, ey = cx - 3.2 * k, cy - 1.6 * k + (1.4 if kind == 'tank' else .4 if kind == 'splitter' else 0)
+    if theme == 'aero' and kind != 'sniper':  # swim goggles
+        s += pa(f'M{ex + 6 * k} {ey} L{cx + r * .96} {ey + .4}', 'none', '#2b6fe0', 1.7 * k) + rc(ex - q * 1.35, ey - q * 1.4, 4.6 * k + q * 2.5, q * 2.85, '#8fe9ff', q * 1.2, O, .9)
     s += eye(ex + 4.6 * k, ey + .2, q * .88, -.7 * k, .4)
     if kind == 'sniper':  # big toy spyglass on one eye
         s += rc(ex - 7.6, ey - 2, 5.2, 4, '#ffd23f', .8, O, .8) + rc(ex - 3.4, ey - 2.9, 4.6, 5.8, '#58c9ff', 1.2, O, .8) + rc(ex - 9, ey - 2.6, 1.9, 5.2, '#ff4f6d', .7, O, .8) + pa(star(ex - 1.1, ey, 1.6), '#fff', None)
@@ -54,22 +65,29 @@ def foe(n, kind, fr, elite):
     else:
         z = cx - r
         s += pa(f'M{z + 3.6 * k} {cy + .8 * k} Q{z - 1 * k} {cy + .6 * k} {z - 2.2 * k} {cy + 2.9 * k} Q{z + .6 * k} {cy + 4.6 * k} {z + 3.6 * k} {cy + 4.3 * k}Z', '#ffd23f', O, .8)
+    if theme == 'castle' and kind != 'shooter':  # two tiny fangs under the beak
+        for m in (2.2, 4):
+            s += pa(f'M{cx - r + m * k} {cy + 4.1 * k} l{1.5 * k} 0 l{-.7 * k} {1.9 * k}Z', '#fff', O, .5)
     if kind == 'splitter':
         s += pa(f'M{cx - r * .96} {cy + 4.4} L{cx - 5.4} {cy + 3} L{cx - 2.8} {cy + 5.2} L{cx} {cy + 3.2} L{cx + 2.8} {cy + 5.2} L{cx + 5.4} {cy + 3} L{cx + r * .96} {cy + 4.4} Q{cx + r * .7} {cy + r + .3} {cx} {cy + r + .3} Q{cx - r * .7} {cy + r + .3} {cx - r * .96} {cy + 4.4}Z', '#fff8e6', ol, .85) + el(cx - 3, cy + 7, 1, .7, '#bfe8ff') + el(cx + 3.4, cy + 7, 1.1, .8, '#ffd0e4')
     if kind == 'warden':  # dustbin-lid shield with a star
         s += el(3.6, 17, 2.9, 12.4, 'url(#sh)', 0, O, 1) + el(3.1, 17, 1.5, 9.4, 'none', 0, '#eaffff', .7) + pa(star(3.3, 17, 2.4, k=.5), '#ffe14d', O, .5)
     a = [35, 0, -35, 0][fr]
     wx, wy = cx + 4.4 * k, cy + 2.6 * k
-    s += g(pa(f'M{wx - 2.6 * k} {wy - 1.6 * k} Q{wx + 2 * k} {wy - 2.8 * k} {wx + 4 * k} {wy + .2 * k} Q{wx + 2.8 * k} {wy + .8 * k} {wx + 2.2 * k} {wy + 1.6 * k} Q{wx - 2.6 * k} {wy + 3 * k} {wx - 2.6 * k} {wy - 1.6 * k}Z', p[1], O, .8), f'rotate({-a} {wx - 2} {wy})')
+    if theme == 'castle':
+        s += g(pa(f'M{wx - 2.6 * k} {wy - 2 * k} L{wx + 4.6 * k} {wy - 2.6 * k} Q{wx + 3 * k} {wy - .4 * k} {wx + 3.6 * k} {wy + 1.6 * k} Q{wx + 1.8 * k} {wy + .8 * k} {wx + 1 * k} {wy + 3 * k} Q{wx - .8 * k} {wy + 1.4 * k} {wx - 2.6 * k} {wy + 2 * k}Z', p[2], O, .8), f'rotate({-a} {wx - 2} {wy})')
+    else:
+        s += g(pa(f'M{wx - 2.6 * k} {wy - 1.6 * k} Q{wx + 2 * k} {wy - 2.8 * k} {wx + 4 * k} {wy + .2 * k} Q{wx + 2.8 * k} {wy + .8 * k} {wx + 2.2 * k} {wy + 1.6 * k} Q{wx - 2.6 * k} {wy + 3 * k} {wx - 2.6 * k} {wy - 1.6 * k}Z', p[1], O, .8), f'rotate({-a} {wx - 2} {wy})')
     if elite:
         s += crown(cx + .5, hat + (-1.6 if kind in ('tank', 'splitter') else .9), {24: .85, 28: .8, 32: .9}[n])
     return s
 
 
-def spinner(fr, elite):
+def spinner(fr, elite, theme=''):
     """A dizzy ball-bird in a spiky star rubber ring."""
     ol = GOLD if elite else O
-    s = pa(star(14, 14, 13, 8, .68, -90 + fr * 15), '#ffe14d', ol, 1.2 if elite else .9) + el(14, 14, 8.2, 8, 'url(#b)', 0, O, .9)
+    ring = {'aero': '#ff7ab0', 'castle': '#a8ef6a', 'heaven': '#fff'}.get(theme, '#ffe14d')
+    s = pa(star(14, 14, 13, 8, .68, -90 + fr * 15), ring, ol, 1.2 if elite else .9) + el(14, 14, 8.2, 8, 'url(#b)', 0, O, .9)
     s += g(pa('M14 6 Q18 10 14 14 Q10 18 14 22', 'none', '#d6eeff', 1.6, 'opacity=".55"'), f'rotate({fr * 40} 14 14)')
     s += eye(16.6, 12.6, 2.5, -.4, .3) + eye(11.4, 12.4, 2.9, -.4, .5)
     s += pa('M8.4 15.4 Q5.4 15.6 5 17.4 Q7.4 18.8 9.6 18Z', '#ffd23f', O, .7) + el(14.6, 17.4, 1.3, .8, '#d6eeff')
