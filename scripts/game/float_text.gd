@@ -1,6 +1,6 @@
 class_name FloatText
 extends Node2D
-## Popup text like SMASH or PARRY that floats up and fades.
+## Popup text like BONK or PARRY that floats up and fades.
 
 var text := ""
 var color := Color.WHITE
@@ -22,5 +22,5 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var fsz := Pix.fs(size)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	draw_string_outline(font, Vector2(-w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 8, Color(0, 0, 0, 0.85))
+	draw_string_outline(font, Vector2(-w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 8, Look.INK)
 	draw_string(font, Vector2(-w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, color)

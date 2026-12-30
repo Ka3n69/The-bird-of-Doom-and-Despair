@@ -14,7 +14,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.03, 0.06, 0.9)
+	dim.color = Look.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var title := _label("YOU WIN!", Vector2(0, 190), 96, Color("f9e2af"))
@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_info.text = "Level %d reached in %d:%02d\n%d kills  ·  score %d\n\nEndless: HEAT rises every 30 seconds and enemies get 30%% tougher each time. How long can you last?" % [RunState.level, int(RunState.time) / 60, int(RunState.time) % 60, RunState.kills, Style.score]
+	_info.text = "Level %d reached in %d:%02d\n%d bops  ·  score %d\n\nEndless: HEAT rises every 30 seconds and enemies get 30%% tougher each time. How long can you last?" % [RunState.level, int(RunState.time) / 60, int(RunState.time) % 60, RunState.kills, Style.score]
 	if Meta.last_doom_unlock > 0:
 		var d: Array = RunState.DOOMS[Meta.last_doom_unlock - 1]
 		_info.text = "DOOM %d UNLOCKED: %s\n%s\n\n" % [Meta.last_doom_unlock, d[0], d[1]] + _info.text
@@ -60,11 +60,7 @@ func _button(text: String, pos: Vector2, border: Color) -> Button:
 	b.position = pos
 	b.size = Vector2(Arena.W - 220, 120)
 	b.add_theme_font_size_override("font_size", Pix.fs(40))
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("1e1e2e")
-	st.border_color = border
-	st.set_border_width_all(4)
-	st.set_corner_radius_all(20)
+	var st := Look.box(border)
 	for k in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(k, st)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())

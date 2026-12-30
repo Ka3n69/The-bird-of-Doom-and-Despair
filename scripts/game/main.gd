@@ -119,8 +119,8 @@ func _ready() -> void:
 	Style.reset()
 
 	world = Node2D.new()
-	world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(world)
 	obstacles_node = Node2D.new()
@@ -625,13 +625,13 @@ func hammer_swing(pos: Vector2, reach: float) -> void:
 			Juice.hitstop(0.07)
 		Juice.add_shake(14.0)
 		Sfx.play("smash")
-		Juice.popup("SMASH", pos + Vector2(40, -40), Color.WHITE, 46)
-		Style.add(35.0 * smashed, "+ SMASH" if smashed == 1 else "+ SMASH x%d" % smashed)
+		Juice.popup("BONK", pos + Vector2(40, -40), Color.WHITE, 46)
+		Style.add(35.0 * smashed, "+ BONK" if smashed == 1 else "+ BONK x%d" % smashed)
 	if launched > 0:
 		Sfx.play("launch", -4.0)
 		Style.add(8.0 * launched, "+ LAUNCH" if launched == 1 else "+ LAUNCH x%d" % launched)
 	if cleared > 0:
-		Style.add(4.0 * cleared, "+ BULLET CLEAR x%d" % cleared)
+		Style.add(4.0 * cleared, "+ SHOT CLEAR x%d" % cleared)
 		if cleared >= 4:
 			Juice.popup("CLEAR x%d" % cleared, pos + Vector2(-20, 60), Color("89b4fa"), 36)
 	var hits := smashed + parried
@@ -809,36 +809,36 @@ func _on_enemy_killed(e: Node2D, source: String) -> void:
 		Juice.hitstop(0.06)
 		Juice.add_shake(14.0)
 		Sfx.play("parry", -4.0, 0.0, 0.7)
-		Style.add(60.0, "+ ELITE KILL")
+		Style.add(60.0, "+ ELITE BOP")
 	Juice.burst(e.position, e.data.color, 22, 460.0)
 	Juice.burst(e.position, Color.WHITE, 6, 200.0)
 	Juice.add_shake(7.0)
 	Sfx.play("kill", -4.0)
 	match source:
 		"launch":
-			Style.add(40.0, "+ LAUNCH KILL")
+			Style.add(40.0, "+ LAUNCH BOP")
 		"parry":
-			Style.add(60.0, "+ PARRY KILL")
+			Style.add(60.0, "+ PARRY BOP")
 		"hammer":
-			Style.add(25.0, "+ HAMMER KILL")
+			Style.add(25.0, "+ HAMMER BOP")
 		"blast":
 			Style.add(30.0, "+ CHAIN BLAST")
 		"ram":
-			Style.add(35.0, "+ RAM KILL")
+			Style.add(35.0, "+ RAM BOP")
 		"rocket":
-			Style.add(22.0, "+ ROCKET KILL")
+			Style.add(22.0, "+ ROCKET BOP")
 		"beam":
 			Style.add(18.0, "+ LASERED")
 		"well":
 			Style.add(26.0, "+ CRUSHED")
 		_:
-			Style.add(12.0, "+ KILL")
+			Style.add(12.0, "+ BOP")
 	_recent_kills.append(_clock)
 	while not _recent_kills.is_empty() and _clock - _recent_kills[0] > 0.7:
 		_recent_kills.pop_front()
 	if _recent_kills.size() >= 3:
-		Style.add(15.0 * _recent_kills.size(), "+ MULTIKILL x%d" % _recent_kills.size())
-		Juice.popup("MULTIKILL", e.position + Vector2(0, -50), Color("cba6f7"), 40)
+		Style.add(15.0 * _recent_kills.size(), "+ MULTIBOP x%d" % _recent_kills.size())
+		Juice.popup("MULTIBOP", e.position + Vector2(0, -50), Color("cba6f7"), 40)
 	for i in e.data.xp * (4 if e.elite else 1):
 		_spawn_gem(e.position + Vector2(randf_range(-20, 20), randf_range(-20, 20)), 1)
 	combo += 1
@@ -900,7 +900,7 @@ func _boss_down(e: Node2D) -> void:
 	Juice.add_shake(34.0)
 	Sfx.play("death", 0.0, 0.0, 0.7)
 	Sfx.play("parry", 0.0, 0.0, 0.6)
-	Style.add(400.0, "+ BOSS KILL")
+	Style.add(400.0, "+ BOSS BOP")
 	# clear the screen of enemy bullets and turn them into XP
 	for b in pool.bullets:
 		if b.active and b.hostile:
@@ -1309,7 +1309,7 @@ func _draw() -> void:
 		_draw_factory()
 		return
 	if true:
-		# the map's pixel parallax sky (far, mid, near); maps without art yet use
+		# the map's parallax sky (far, mid, near); maps without art yet use
 		# the first map's sky tinted. Blood Moon turns everything red.
 		var mp := Maps.current()
 		var base: String = mp["bg"]
@@ -1317,6 +1317,7 @@ func _draw() -> void:
 		if not Pix.SHEETS.has(base + "_far"):
 			base = "bg_stage1"
 			tint = mp["tint"]
+		Pix.use_sky(base)
 		if director and director.milestone == "bloodmoon":
 			tint = tint * Color(1.5, 0.45, 0.45)
 		tint = tint.lerp(Color.from_hsv(fmod(_clock * 0.6, 1.0), 0.4, 1.0), od * 0.6)
@@ -1348,7 +1349,7 @@ func _draw() -> void:
 	for i in range(-1, 8):
 		var x := i * 120.0 - near
 		draw_rect(Rect2(x, Arena.BOTTOM, 60, Arena.H - Arena.BOTTOM), Color(line_col, 0.12 + 0.2 * pulse))
-	draw_rect(Rect2(0, 0, Arena.W, Arena.TOP), Color("181825"))
+	draw_rect(Rect2(0, 0, Arena.W, Arena.TOP), Look.PANEL)
 	draw_line(Vector2(0, Arena.TOP), Vector2(Arena.W, Arena.TOP), Color(line_col, 0.35 + 0.5 * pulse), 3)
 	draw_line(Vector2(0, Arena.BOTTOM), Vector2(Arena.W, Arena.BOTTOM), Color(line_col, 0.35 + 0.5 * pulse), 3)
 
@@ -1437,8 +1438,9 @@ func combo_mult() -> float:
 	return 1.0 + 0.006 * cf * mini(combo, 50)
 
 
-## Tutorial backdrop: the white factory, pixel parallax plus an animated conveyor.
+## Tutorial backdrop: the toy factory, parallax plus an animated conveyor.
 func _draw_factory() -> void:
+	Pix.use_sky("bg_factory")
 	var lw := 240.0 * Pix.SCALE
 	for layer in [["far", 0.1], ["mid", 0.3], ["near", 0.6]]:
 		var off := fmod(scroll * float(layer[1]), lw)
@@ -1451,3 +1453,4 @@ func _draw_factory() -> void:
 	while x < Arena.W:
 		Pix.draw(self, "conveyor_tile", Vector2(x, Arena.BOTTOM), fr, Pix.SCALE, 0.0, Color.WHITE, false, Vector2.ZERO)
 		x += tw
+	draw_rect(Rect2(0, 0, Arena.W, Arena.TOP), Look.PANEL)

@@ -22,6 +22,7 @@ var _map_btns: Array = []
 var _doom_info: Label
 var _doom_btns: Array = []
 var t := 0.0
+var _card := Look.box(Color.TRANSPARENT, Look.CARD, 28, 0)
 
 
 func _ready() -> void:
@@ -35,25 +36,25 @@ func _ready() -> void:
 	preview.set_physics_process(false)
 	preview.position = Vector2(Arena.W / 2.0, 470)
 	preview.scale = Vector2(1.8, 1.8)
-	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(preview)
 
 	_feathers = _label(Vector2(0, 30), Vector2(Arena.W - 30, 50), 30, Color("f9e2af"), HORIZONTAL_ALIGNMENT_RIGHT)
 	_name = _label(Vector2(0, 560), Vector2(Arena.W, 70), 58, Color.WHITE)
-	_tagline = _label(Vector2(70, 630), Vector2(Arena.W - 140, 80), 26, Color(1, 1, 1, 0.75))
+	_tagline = _label(Vector2(70, 630), Vector2(Arena.W - 140, 80), 26, Color.WHITE)
 	_tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stats = _label(Vector2(0, 710), Vector2(Arena.W, 40), 26, Color("f38ba8"))
 
-	var left := _button("<", Vector2(30, 410), Vector2(110, 120), Color("6c7086"), 60)
+	var left := _button("<", Vector2(30, 410), Vector2(110, 120), Color("cba6f7"), 60)
 	left.pressed.connect(func(): _flip(-1))
-	var right := _button(">", Vector2(Arena.W - 140, 410), Vector2(110, 120), Color("6c7086"), 60)
+	var right := _button(">", Vector2(Arena.W - 140, 410), Vector2(110, 120), Color("cba6f7"), 60)
 	right.pressed.connect(func(): _flip(1))
 
 	for i in Meta.TRACKS.size():
 		var tr: Dictionary = Meta.TRACKS[i]
 		var y := 762.0 + i * 82.0
 		var l := _label(Vector2(60, y), Vector2(330, 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-		var info := _label(Vector2(60, y + 36), Vector2(380, 30), 19, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+		var info := _label(Vector2(60, y + 36), Vector2(380, 30), 19, Color("e0d8ff"), HORIZONTAL_ALIGNMENT_LEFT)
 		info.text = tr["info"]
 		var b := _button("", Vector2(Arena.W - 250, y), Vector2(190, 70), Color("f9e2af"), 26)
 		b.pressed.connect(func(): _buy(tr["id"]))
@@ -73,7 +74,7 @@ func _ready() -> void:
 	dr.pressed.connect(func(): _doom(1))
 	_doom_btns = [dl, dr]
 	_doom_l = _label(Vector2(120, 1008), Vector2(Arena.W - 240, 40), 28, Color("f38ba8"))
-	_doom_info = _label(Vector2(120, 1046), Vector2(Arena.W - 240, 40), 18, Color(1, 1, 1, 0.7))
+	_doom_info = _label(Vector2(120, 1046), Vector2(Arena.W - 240, 40), 18, Color.WHITE)
 	_doom_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_unlock = _button("", Vector2(110, 800), Vector2(Arena.W - 220, 130), Color("f9e2af"), 36)
 	_unlock.pressed.connect(_do_unlock)
@@ -115,7 +116,7 @@ func _label(pos: Vector2, size: Vector2, font_size: int, color: Color, align := 
 	l.add_theme_font_size_override("font_size", Pix.fs(font_size))
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_constant_override("outline_size", 8)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_color_override("font_outline_color", Look.INK)
 	add_child(l)
 	return l
 
@@ -126,11 +127,7 @@ func _button(text: String, pos: Vector2, size: Vector2, border: Color, font_size
 	b.position = pos
 	b.size = size
 	b.add_theme_font_size_override("font_size", Pix.fs(font_size))
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("1e1e2e")
-	st.border_color = border
-	st.set_border_width_all(4)
-	st.set_corner_radius_all(20)
+	var st := Look.box(border)
 	var pressed := st.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color(border, 0.35)
 	var off := st.duplicate() as StyleBoxFlat
@@ -279,6 +276,10 @@ func _refresh() -> void:
 	(_doom_btns[1] as Button).disabled = Meta.doom >= Meta.doom_unlocked
 	var played := Meta.daily_day == Meta.today()
 	_daily.text = "DAILY RUN\nbest %d" % Meta.daily_best if played else "DAILY RUN\n+%d first try" % Meta.DAILY_BONUS
+
+
+func _draw() -> void:
+	draw_style_box(_card, Rect2(20, 560, Arena.W - 40, 520))
 
 
 func _process(delta: float) -> void:

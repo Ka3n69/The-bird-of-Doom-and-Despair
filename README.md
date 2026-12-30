@@ -1,4 +1,6 @@
-# The Bird of Doom and Despair
+# Bonk Bird
+
+The repository, web address and save folder keep the first name, The Bird of Doom and Despair. Do not change `config/name` in `project.godot`: it names the save folder, so players would lose their progress.
 
 A one-button, survivors-style roguelite for phones and browsers. Hold to fly; the bird's weapons fire on their own. Built with Godot 4.8 (Compatibility renderer, 2D only, portrait 720x1280).
 
@@ -15,6 +17,12 @@ Open the folder in Godot 4.8 and press F5. Hold Space, W, Up, the left mouse but
 | `scripts/autoload` | Always-loaded systems: `Events` (signals), `RunState` (hearts, XP, upgrades, stats), `Juice` (shake, hitstop, popups), `Platform` (the only code that talks to itch.io or CrazyGames). |
 | `scripts/game` | The bird, enemies, pooled bullets, XP gems, wave director, effects, and `main.gd`, which wires it all together. |
 | `scripts/ui` | HUD and the level-up cards. |
+
+## Art
+
+- Birds, power-ups, menus and the first map are smooth cartoon art, drawn as code in `tools/cartoon`. `python3 tools/cartoon/build.py [names]` renders the sheets to `assets/cartoon` (needs Node with Playwright). For new sheets, import once, run `python3 tools/cartoon/import_settings.py`, then import again.
+- The other three maps still use pixel art, in `assets/pixel`. `tools/import_pixel.py` brings in new pixel sheets.
+- `scripts/autoload/pix.gd` lists every sheet and draws it. `scripts/ui/look.gd` holds the menu colours. The font is Fredoka (`assets/fonts`).
 
 ## Dev tools
 

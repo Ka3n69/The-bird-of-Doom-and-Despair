@@ -37,7 +37,7 @@ var _icon_pool: Array = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	position = Vector2.ZERO
 	size = Vector2(Arena.W, Arena.H)
@@ -220,14 +220,14 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var title_font: Font = Pix.title_font if Pix.title_font else font
 	# backdrop + slowly turning sunburst rays
-	draw_rect(Rect2(-400, -400, Arena.W + 800, Arena.H + 800), Color(0.03, 0.02, 0.08, 0.86))
+	draw_rect(Rect2(-400, -400, Arena.W + 800, Arena.H + 800), Look.DIM)
 	var center := Vector2(Arena.W / 2.0, 560.0)
 	var rays := 16
 	var gold := Color("f9e2af")
 	for k in rays:
 		var a0 := t * 0.35 + k * TAU / rays
 		var pts := PackedVector2Array([center, center + Vector2.from_angle(a0) * 1100.0, center + Vector2.from_angle(a0 + TAU / rays * 0.5) * 1100.0])
-		draw_colored_polygon(pts, Color(gold, 0.05 if not jackpot or spinning() else 0.1))
+		draw_colored_polygon(pts, Color(gold, 0.08 if not jackpot or spinning() else 0.16))
 	# title, bouncing in
 	var pop := minf(1.0, t / 0.25)
 	var bounce := 1.0 + 0.15 * sin(pop * PI) + 0.03 * sin(t * 6.0)
@@ -236,7 +236,7 @@ func _draw() -> void:
 	var hs := int(96 * bounce)
 	var hw := title_font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 	var hp := Vector2(Arena.W / 2.0 - hw / 2.0, 250.0)
-	draw_string_outline(title_font, hp, head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, 14, Color(0, 0, 0, 0.9))
+	draw_string_outline(title_font, hp, head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, 18, Look.INK)
 	draw_string(title_font, hp, head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, hcol)
 	var sub := "PICK ONE" + ("   ·   %d MORE TO GO" % more if more > 0 else "")
 	_centered(font, sub, 300.0, 30, Color(1, 1, 1, 0.8))
@@ -259,7 +259,7 @@ func _draw_card(font: Font, i: int) -> void:
 	var done: bool = landed[i]
 	var col: Color = ChoiceGate.color_for(u) if rar == ChoiceGate.COMMON else ChoiceGate.RARITY_COLORS[rar]
 	if not done:
-		col = Color("6c7086")
+		col = Color("a99be0")
 	# pop when a reel lands
 	var since: float = t - stops[i]
 	var s := 1.0
@@ -273,22 +273,16 @@ func _draw_card(font: Font, i: int) -> void:
 		var g := 6.0 + 4.0 * sin(t * 6.0)
 		var glow := StyleBoxFlat.new()
 		glow.bg_color = Color(col, 0.25)
-		glow.set_corner_radius_all(24)
+		glow.set_corner_radius_all(34)
 		draw_style_box(glow, rr.grow(g))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("1e1e2e")
-	sb.border_color = col
-	sb.set_border_width_all(5 if done and i == _hover else 4)
-	sb.set_corner_radius_all(18)
-	draw_style_box(sb, rr)
+	draw_style_box(Look.box(col, Look.PANEL, 28, 7 if done and i == _hover else 5), rr)
 	# key chip
 	var chip := Rect2(rr.position + Vector2(14, 14), Vector2(40, 40))
-	draw_rect(chip, col)
-	draw_string(font, chip.position + Vector2(11, 33), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("11111b"))
+	draw_style_box(Look.box(col, col, 12, 0), chip)
+	draw_string(font, chip.position + Vector2(0, 32), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 40, 32, Look.INK)
 	# reel window with the icon
 	var win := Rect2(rr.position + Vector2(66, 30), Vector2(130, 130))
-	draw_rect(win, Color(0, 0, 0, 0.45))
-	draw_rect(win, Color(col, 0.6), false, 3.0)
+	draw_style_box(Look.box(Color(col, 0.6), Look.STRIP, 22, 3), win)
 	var id: String = _reel_ids[i]
 	if id != "":
 		var off := 0.0
@@ -302,7 +296,7 @@ func _draw_card(font: Font, i: int) -> void:
 		return
 	var line_y := rr.position.y + 62
 	if rar != ChoiceGate.COMMON:
-		_fit(font, ChoiceGate.RARITY_NAMES[rar] + "!", Vector2(tx, rr.position.y + 44), 26, tw, col)
+		_fit(font, ChoiceGate.RARITY_NAMES[rar] + "!", Vector2(tx, rr.position.y + 44), 26, tw, Color("ff8fa3") if rar == ChoiceGate.CURSED else col)
 		line_y += 14
 	_fit(font, u.title.to_upper(), Vector2(tx, line_y + 30), 48, tw, Color.WHITE)
 	var desc := StatsText.preview(u, ChoiceGate.RARITY_MULT[rar])
@@ -315,7 +309,7 @@ func _draw_card(font: Font, i: int) -> void:
 func _centered(font: Font, s: String, y: float, size: int, color: Color) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := Vector2(Arena.W / 2.0 - w / 2.0, y)
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(0, 0, 0, 0.8))
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Look.INK)
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
@@ -326,5 +320,5 @@ func _fit(font: Font, s: String, pos: Vector2, size: int, width: float, color: C
 		sz -= 4
 	while s.length() > 3 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width:
 		s = s.substr(0, s.length() - 2) + "."
-	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Color(0, 0, 0, 0.75))
+	draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 6, Look.INK)
 	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, color)

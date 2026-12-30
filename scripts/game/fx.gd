@@ -64,7 +64,7 @@ func _draw() -> void:
 	for p in parts:
 		var t: float = 1.0 - p[2] / p[3]
 		var s: float = p[5] * t
-		draw_rect(Rect2(p[0] - Vector2(s, s), Vector2(s, s) * 2.0), Color(p[4], t))
+		Pix.draw(self, "dot", p[0], 0, s / 4.0, 0.0, Color(p[4], t))
 	for r in rings:
 		var t: float = r[2] / r[3]
 		draw_arc(r[0], r[1] * (0.4 + 0.6 * t), 0.0, TAU, 28, Color(r[4], 1.0 - t), 6.0 * (1.0 - t) + 1.0)

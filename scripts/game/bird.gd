@@ -180,7 +180,7 @@ func hurt(amount: float) -> bool:
 	return true
 
 
-## Weapon stats that have a gear overlay sprite (assets/pixel/gear), drawn
+## Weapon stats that have a gear overlay sprite (gear_*), drawn
 ## behind the bird (GEAR_BACK) or in front of it (GEAR_FRONT), back to front.
 const GEAR_BACK := ["well", "rockets", "lightning", "beam"]
 const GEAR_FRONT := ["ring", "shield", "bouncer", "mines", "screech"]
@@ -197,11 +197,10 @@ func _draw() -> void:
 		var dir := Vector2.from_angle(swing_angle - rotation + sweep)
 		var reach := hammer_range()
 		draw_arc(Vector2.ZERO, reach * 0.85, swing_angle - rotation - 1.6, swing_angle - rotation + sweep, 24, Color(1, 1, 1, 0.35 * (1.0 - p)), 18.0)
-		draw_line(Vector2.ZERO, dir * reach * 0.8, Color("bac2de"), 7.0)
+		draw_line(Vector2.ZERO, dir * reach * 0.8, Look.INK, 13.0)
+		draw_line(Vector2.ZERO, dir * reach * 0.8, Color("ffb52e"), 7.0)
 		var head := dir * reach * 0.85
-		var side := dir.orthogonal() * 22.0
-		var back := dir * 18.0
-		draw_colored_polygon(PackedVector2Array([head - side - back, head + side - back, head + side + back, head - side + back]), Color("cdd6f4"))
+		Pix.draw(self, "hammer_head", head, 0, Pix.SCALE, dir.angle())
 	if not preview and main.frenzy:
 		Pix.draw(self, "overdrive_aura", Vector2.ZERO, Pix.loop_frame("overdrive_aura", anim / 9.0))
 	# pixel sprite: flap cycle with flame while thrusting, idle (no flame) otherwise

@@ -138,5 +138,5 @@ func _label(text: String, pos: Vector2, size: int, color: Color) -> void:
 	var font := ThemeDB.fallback_font
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := pos - Vector2(w / 2.0, 0)
-	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color(0, 0, 0, 0.9))
+	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Look.INK)
 	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

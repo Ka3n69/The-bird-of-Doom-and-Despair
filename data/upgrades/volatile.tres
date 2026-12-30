@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "volatile"
 title = "Volatile"
-description = "Enemies explode when they die, hurting others nearby."
+description = "Enemies pop with a bang when bopped, hurting others nearby."
 max_level = 3
 stat = "volatile"
 mode = "add"

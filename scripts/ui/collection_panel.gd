@@ -10,7 +10,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.03, 0.06, 0.98)
+	dim.color = Look.DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var title := Label.new()
@@ -31,7 +31,7 @@ func _ready() -> void:
 	_body.bbcode_enabled = true
 	_body.fit_content = true
 	_body.scroll_active = false
-	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_body.custom_minimum_size = Vector2(Arena.W - 140, 0)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_font_size_override("normal_font_size", Pix.fs(25))
@@ -42,11 +42,7 @@ func _ready() -> void:
 	close.position = Vector2(160, 1080)
 	close.size = Vector2(Arena.W - 320, 110)
 	close.add_theme_font_size_override("font_size", Pix.fs(44))
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("1e1e2e")
-	st.border_color = Color("f9e2af")
-	st.set_border_width_all(4)
-	st.set_corner_radius_all(20)
+	var st := Look.box(Color("f9e2af"))
 	for k in ["normal", "hover", "pressed"]:
 		close.add_theme_stylebox_override(k, st)
 	close.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
